@@ -11,6 +11,7 @@ module tb_usb2_axis;
   parameter int ROLE = 0, NUM_EP = 4, NUM_HC = 4, UTMI_W = 8, AXI_DATA_W = 32, FIFO_DEPTH = 1024;
   parameter int NUM_DMA_CH = 4;                     // AXI-slave builds: number of window channels
   parameter int SG_EN = 0, LPM_EN = 0, SPLIT_EN = 0, TSCALE = 256, PIPE = 0;
+  parameter int HOST_CHQ_EN = 0, HOST_CHQ_WORDS = 128;     // one host OUT queue per channel and its rows
   parameter real T_PHY = (UTMI_W == 16) ? 33.333 : 16.667;     // ns
   localparam int DB = AXI_DATA_W / 8;
 
@@ -22,6 +23,8 @@ module tb_usb2_axis;
   // nc_silent: no packet of the DUT reaches the checks; nc_data: one payload bit of every data packet of the DUT is flipped and
   // the CRC16 recomputed (only a payload comparison can see it); nc_mem: one bit of every AXI write beat is flipped in the memory
   // model. stop1: the run ends at the first failed check.
+  bit mem_alias;                    // +mem_alias: addresses above 1 MB alias into the memory model (op WIN checks the upper bits)
+  initial mem_alias = $test$plusargs("mem_alias");
   bit nc_dead, nc_silent, nc_data, nc_mem, stop1; int nc_data_n = 0, nc_mem_n = 0, nc_pkt_n = 0;
   initial begin
     nc_dead = $test$plusargs("nc_dead"); nc_silent = $test$plusargs("nc_silent"); nc_data = $test$plusargs("nc_data");
@@ -70,7 +73,7 @@ module tb_usb2_axis;
     .PARA_USB2_AXI_DATA_W(AXI_DATA_W), .PARA_USB2_FIFO_DEPTH(FIFO_DEPTH), .PARA_USB2_SG_EN(SG_EN), .PARA_USB2_LPM_EN(LPM_EN),
     .PARA_USB2_SPLIT_EN(SPLIT_EN), .PARA_USB2_TSCALE(TSCALE), .PARA_USB2_PIPE_PHY_IN(PIPE), .PARA_USB2_PIPE_RX(PIPE),
     .PARA_USB2_PIPE_CRC(PIPE), .PARA_USB2_PIPE_MODE(PIPE), .PARA_USB2_PIPE_XREG(PIPE), .PARA_USB2_RAM_1P(PIPE), .PARA_USB2_PIPE_AXS(PIPE),
-    .PARA_USB2_NUM_DMA_CH(NUM_DMA_CH)) dut (
+    .PARA_USB2_NUM_DMA_CH(NUM_DMA_CH), .PARA_USB2_HOST_CHQ_EN(HOST_CHQ_EN), .PARA_USB2_HOST_CHQ_WORDS(HOST_CHQ_WORDS)) dut (
     .i_clk_phy(clk_phy), .i_clk_bus(clk_bus), .i_rst_n_phy(rst_dut), .i_rst_n_bus(rst_dut), .o_phy_rst_n(phy_rst_n),
     .i_apb_paddr(paddr), .i_apb_pwdata(pwdata), .i_apb_pwrite(pwrite), .i_apb_penable(penable), .i_apb_psel(psel),
     .i_apb_pstrb(pstrb), .i_apb_pprot(pprot), .o_apb_pready(pready), .o_apb_pslverr(pslverr), .o_apb_prdata(prdata),
@@ -176,13 +179,16 @@ module tb_usb2_axis;
     chk(bad == 0, $sformatf("line %0d: %0d read beat(s) differ from the expected data, first beat %0d", line_no, bad, first));
     rready <= 1; ax_rd_bursts++; act_axim++; act_axs++;
   endtask
-  // a_dmareq (REQ-IF-009, DEC-036): a request that falls while no burst is in progress must have been answered by an acknowledge
-  logic [3:0] dreq_d = 0, dack_d = 0; int act_dmareq_chk = 0;
+  // a_dmareq (REQ-IF-009, DEC-036): a request that falls while no burst is in progress must have been answered by an acknowledge,
+  // unless software has disabled the core (write of u2_ctrl with core_en = 0 withdraws the requests, DEC-050)
+  logic [3:0] dreq_d = 0, dack_d = 0; int act_dmareq_chk = 0; logic sw_core_en = 0;
+  always @(posedge clk_bus)
+    if (psel && pwrite && paddr == 16'h0004 && pstrb[0]) sw_core_en <= pwdata[0];   // from the setup phase
   always @(posedge clk_bus) begin
     if (rst_n) begin
       for (int c = 0; c < NUM_DMA_CH; c++) begin
         if (dreq_d[c]) act_dmareq_chk++;
-        if (dreq_d[c] && !dma_req[c] && !dack_d[c] && aw_open == 0 && ar_open == 0 && !awvalid && !arvalid && !wvalid)
+        if (dreq_d[c] && !dma_req[c] && !dack_d[c] && sw_core_en && aw_open == 0 && ar_open == 0 && !awvalid && !arvalid && !wvalid)
           a_fail("a_dmareq", $sformatf("o_dma_req[%0d] fell without an acknowledge and without a burst", c));
       end
     end

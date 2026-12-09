@@ -102,3 +102,31 @@
   delivered CSR (generated with a8fb7d4 plus a local VLSIT_SYNTHESIS guard). The new field was generated with a8fb7d4 and
   spec/csr/csr_guard.py; with the old workbook this flow reproduces the delivered file byte for byte, and the new file differs only
   by u2_hport.ext_vbus. The workbook tool `fill` drops row 9 "Register Event Sideband"; it was restored by hand.
+- BUG-054 (open 2026-12-08, RTL, found by t_dir_xfr_count r0640, reduced to t_dir_abort_tx): the transmit fill of m_usb2_dma ends a job
+  only when xsize is used up (or on a window error). ep_dis of an IN endpoint, a halted OUT channel and a transmit flush do not end it,
+  so a transfer larger than its FIFO region that software aborts keeps the shared transmit DMA. Device (run r0643): after ep_dis and
+  flush, endpoint 2 only answers NAK and endpoint 1 armed again sends stale data. Host (run r0647): after STALL and flush, OUT channel 1
+  sends data of the aborted transfer on the bus and the device acknowledges it. Control cases that fit the region pass (r0642, r0646).
+  Only AXI master builds have this DMA. NOT FIXED: the RTL change needs the decision of the user; a human has not confirmed the cause.
+- BUG-055 (open 2026-12-09, RTL, found while analyzing BUG-054): the transmit fill of m_usb2_dma serves one transfer until it is used up
+  and waits in T_CRED for room of that one region. Without any abort, an IN transfer larger than its region that the host does not read
+  makes every other IN endpoint answer NAK, EP0 included (probes hol, ep0), and a rarely polled interrupt OUT channel stops a bulk OUT
+  channel of the host (probe hhol). Repro: review/2026-12-09_dma_repro. NOT FIXED; cause not confirmed by a human.
+- BUG-056 (open 2026-12-09, RTL): a transmit job that is still waiting for the DMA is not removed by ep_dis (reg_job_i, reg_job_h). It
+  is filled later, after the flush, and the endpoint then sends the data of the withdrawn transfer (probe pend). Repro:
+  review/2026-12-09_dma_repro. NOT FIXED.
+- BUG-057 (open 2026-12-09, RTL and specification): the host sends the OUT channel with the lowest index of a class, but the shared queue
+  holds the data in the order the DMA filled it. A channel armed behind a higher numbered one sends that channel's data to its own
+  endpoint (probe horder). DEC-008 asks software to arm in channel order, which a driver that resubmits transfers cannot keep, and
+  nothing reports the violation. Repro: review/2026-12-09_dma_repro. NOT FIXED.
+- BUG-058 (open 2026-12-09, RTL): in the AXI master builds the done flag of a received transfer is raised by the packet engine in CLK-PHY
+  while the DMA is still writing the data: at the first read of done 367 of 512 bytes are missing (probe rx). Existing tests wait before
+  they check memory and do not see it. Repro: review/2026-12-09_dma_repro. NOT FIXED.
+- BUG-059 (open 2026-12-09, RTL): m_usb2_axs has no flush input, so the transmit credit of a region is not restored when software flushes
+  it; after a flush of a full region o_dma_req of its write window never rises again until core_en = 0 (probe axs). Repro:
+  review/2026-12-09_dma_repro. NOT FIXED.
+- BUG-060 (open, found 2026-12-09): AXI slave builds, host role: the request of a write window of a host region (30, 31) is computed from `region[3:0] + 1`, a queue that does not exist, so `o_dma_req` does not follow the host queue (probe `probe_axshost.py bug`: region 31 with size 0 still requests). No build of the matrix had the host role with AXI slave windows. RTL `m_usb2_axs.sv` `p_com_cond`.
+- BUG-061 (open, found 2026-12-09 by reading): writing `u2_hc_ctrl.ch_dis` does not raise `u2_hc_int.ch_halt`, although the CSR description says that hardware clears the bit and raises ch_halt. No test used ch_dis. RTL `m_usb2_host.sv` `o_hc_int_set` bit 1.
+- BUG-062 (open, found 2026-12-09 by t_dma_abort checkpoint DABT-CORE): clearing `u2_ctrl.core_en` does not empty the transmit queues in CLK-PHY while the DMA and the write windows restore their credit to the full size; after the core is enabled again an IN endpoint sends the data queued before. Present in the baseline RTL (probes `probe_coreoff.py bug`, `probe_axs_coreoff.py bug`).
+- BUG-063 (open, found 2026-12-09 while analyzing BUG-062): `u2_ctrl.swrst` resets only the CLK-PHY side of the three FIFOs of m_usb2_cdc_fifo, so their Gray pointers disagree afterwards. After any traffic, every later IN transfer sends wrong data and received packets reach memory wrong (probe `probe_swrst.py bug`; t_swrst on the baseline RTL). The existing soft-reset checks did not move data after the reset. Present in the baseline RTL.
+- BUG-064 (open 2026-12-09, RTL, ULPI builds; found by t_dev_ulpi_traffic r0931 at DSL-SWRST): `m_usb2_phyif_ulpi` is reset by `u2_ctrl.swrst` (`w_rst_n_core`) while it owns a transaction on the bus of a PHY that is not reset. By the reset moment: a register write before the data byte leaves 00h in Function Control (SuspendM 0) and the PHY waiting for STP; after the data byte the STP is lost and the interface hangs; during a transmit the PHY keeps sending 00h bytes and takes the next register write as packet data; in low power the link forgets that the PHY sleeps and writes without a wake. Present in the baseline RTL (probe `probe_ulpi_swrst.py`, cases fc, tx, lp). The BUG-063 change moved the soft reset one CLK-BUS cycle later, which moved the back-to-back writes of the test (core_en 0, then swrst) into the window. NOT FIXED: needs the decision of the user; the cause is not confirmed by a human.

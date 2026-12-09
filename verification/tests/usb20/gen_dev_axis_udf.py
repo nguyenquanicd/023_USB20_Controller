@@ -15,7 +15,7 @@ Functional checkpoints and assertions (R-286; ID | requirement | trigger | expec
   DAU-NAK | REQ-FUNC-027, ERR-006 | IN token with half a packet in the queue | NAK (no short or corrupt DATA packet) | TB XH | 600 CLK-PHY | a data packet or no answer
 Shared checkpoints also reached: DBU-VER, DBR-CHIRP, DBR-HS, DBU-ENUM.
 Expected outcome: NAK; the incomplete packet is never sent.
-Known gaps: the XP 0 0 0 op before the NAK has mask 0 and checks nothing; fifo_udf and epi_int.unf are only printed (RP), so the
+Known gaps: fifo_udf and epi_int.unf are only printed (RP), so the
   "underflow flag" branch of the docstring before 2026-11-25 is not verified.
 Defect/fault targeted: an IN packet started before its data is complete (BUG-037).
 Checker/oracle: REQ-FUNC-027 in this script; harness AW (AXI BFM), XH.
@@ -44,7 +44,6 @@ s.emit('AW', 1, 0x0000, 8, 0, *words)
 s.idle_bus(400)
 s.chk('DAU-NAK')
 s.token(IN, ADDR, 1)
-s.emit('XP', 0, 0, 0)
 s.xh(NAK, tmo=600)
 s.idle_bus(300)
 s.show('irq_raw'); s.show('epi_int', 1)

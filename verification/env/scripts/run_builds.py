@@ -1,4 +1,4 @@
-"""t_dir_param_builds: elaboration of every configuration of the plan and of illegal parameter sets (REQ-PARAM-001..004,
+"""t_dir_param_builds: elaboration of every configuration of the plan and of illegal parameter sets (REQ-PARAM-001..005,
 REQ-FUNC-028). Creates one run folder with the commands, tool versions and one result line per case.
 Run from the sim folder:  python scripts/run_builds.py"""
 import os
@@ -30,6 +30,8 @@ CONFIGS = {
     'cfg_dual_utmi8_axim': ('m_usb2_top_utmi_axim', 'ROLE=2 NUM_EP=4 NUM_HC=4 FIFO_DEPTH=1024'),
     'cfg_all_pipe': ('m_usb2_top_utmi_axim', 'ROLE=0 NUM_EP=4 PIPE_PHY_IN=1 PIPE_RX=1 PIPE_CRC=1 PIPE_XREG=1 PIPE_MODE=1 PIPE_AXS=1 RAM_1P=1'),
     'cfg_max_counts': ('m_usb2_top_utmi_axim', 'ROLE=2 NUM_EP=15 NUM_HC=15 FIFO_DEPTH=4096'),
+    'cfg_host_chq_axim': ('m_usb2_top_utmi_axim', 'ROLE=1 NUM_HC=8 HOST_CHQ_EN=1 HOST_CHQ_WORDS=64 FIFO_DEPTH=1024'),
+    'cfg_dual_chq_utmi16_axis': ('m_usb2_top_utmi_axis', 'ROLE=2 NUM_EP=15 NUM_HC=15 HOST_CHQ_EN=1 HOST_CHQ_WORDS=128 UTMI_W=16 AXI_DATA_W=64 FIFO_DEPTH=4096'),
 }
 # (name, parameters of m_usb2_cfgchk, expected o_cfg_err, requirement)
 CHK = [('legal default', '', 0, 'REQ-PARAM-001'),
@@ -44,7 +46,13 @@ CHK = [('legal default', '', 0, 'REQ-PARAM-001'),
        ('depth 256 at the minimum', 'PARA_USB2_FIFO_DEPTH=256', 0, 'REQ-PARAM-004'),
        ('TSCALE illegal', 'PARA_USB2_TSCALE=100', 1, 'REQ-PARAM-001'),
        ('TSCALE 4096', 'PARA_USB2_TSCALE=4096', 0, 'REQ-PARAM-001'),
-       ('AXI width not 4 x UTMI width', 'PARA_USB2_AXI_DATA_W=64', 1, 'REQ-PARAM-001')]
+       ('AXI width not 4 x UTMI width', 'PARA_USB2_AXI_DATA_W=64', 1, 'REQ-PARAM-001'),
+       ('queue per channel legal', 'PARA_USB2_HOST_CHQ_EN=1 PARA_USB2_ROLE=1 PARA_USB2_NUM_HC=8 PARA_USB2_HOST_CHQ_WORDS=64 PARA_USB2_FIFO_DEPTH=1024', 0, 'REQ-PARAM-005'),
+       ('queue option value 2', 'PARA_USB2_HOST_CHQ_EN=2', 1, 'REQ-PARAM-005'),
+       ('channel queue below 16 words', 'PARA_USB2_HOST_CHQ_EN=1 PARA_USB2_ROLE=1 PARA_USB2_HOST_CHQ_WORDS=8', 1, 'REQ-PARAM-005'),
+       ('odd channel queue with 16-bit UTMI', 'PARA_USB2_HOST_CHQ_EN=1 PARA_USB2_ROLE=1 PARA_USB2_UTMI_W=16 PARA_USB2_AXI_DATA_W=64 PARA_USB2_NUM_HC=4 PARA_USB2_HOST_CHQ_WORDS=65', 1, 'REQ-PARAM-005'),
+       ('channel queues larger than the RAM', 'PARA_USB2_HOST_CHQ_EN=1 PARA_USB2_ROLE=1 PARA_USB2_NUM_HC=8 PARA_USB2_HOST_CHQ_WORDS=256 PARA_USB2_FIFO_DEPTH=1024', 1, 'REQ-PARAM-005'),
+       ('channel queue values ignored in device role', 'PARA_USB2_HOST_CHQ_EN=1 PARA_USB2_ROLE=0 PARA_USB2_HOST_CHQ_WORDS=8', 0, 'REQ-PARAM-005')]
 
 
 def main():

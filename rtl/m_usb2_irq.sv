@@ -14,9 +14,9 @@
 
 module m_usb2_irq #(
   // Parameter Description: number of interrupt causes of u2_irq_raw.
-  // Parameter values: 25 (section 6.4); default is 25.
+  // Parameter values: 27 (section 6.4); default is 27.
   // Parameter unit: count
-  parameter logic [31:0] PARA_USB2_IRQ_N = 25
+  parameter logic [31:0] PARA_USB2_IRQ_N = 27
 ) (
   // Clock and reset
   input  wire                        i_clk_bus,

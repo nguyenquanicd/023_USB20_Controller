@@ -33,6 +33,16 @@ module m_usb2_host #(
   // Parameter values: 1 to 18; default is 10.
   // Parameter unit: none
   parameter logic [31:0] PARA_USB2_HQ_NP = 10,
+  // Parameter Description: 0 reads the two host class queues; 1 reads one queue per channel, queue
+  // PARA_USB2_HQ_NP + channel (DEC-051).
+  // Parameter values: 0 or 1; default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_USB2_HOST_CHQ_EN = 0,
+  // Parameter Description: 1 serves the owner channel of a shared class queue (AXI master DMA);
+  // 0 serves the lowest armed channel of the class (software writes the queue, DEC-008).
+  // Parameter values: 0 or 1; default is 1.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_USB2_HQ_OWN_EN = 1,
   // Parameter Description: wait for the answer of the device, in CLK-PHY cycles.
   // Parameter values: 32 to 1023; default is 160.
   // Parameter unit: cycle
@@ -85,7 +95,9 @@ module m_usb2_host #(
   localparam logic [31:0] LPARA_RES_NYET  = 3,
   localparam logic [31:0] LPARA_RES_STALL = 4,
   localparam logic [31:0] LPARA_RES_ERR   = 5,
-  localparam logic [31:0] LPARA_RES_TOG   = 6
+  localparam logic [31:0] LPARA_RES_TOG   = 6,
+  localparam logic [31:0] LPARA_HQ_N = (PARA_USB2_HOST_CHQ_EN != 32'd0) ? PARA_USB2_NHC : 32'd2,
+  localparam logic [31:0] LPARA_PQ_LSB = (LPARA_HQ_N > 32'd1) ? 32'd17 : 32'd0
 ) (
   // Clock and reset
   input  wire                            i_clk_phy,
@@ -131,7 +143,9 @@ module m_usb2_host #(
   output logic [11:0]                    o_txr_len,
   output logic                           o_txr_commit,
   output logic                           o_txr_cancel,
-  input  wire  [33:0]                    i_q_cnt,
+  input  wire  [LPARA_HQ_N*17-1:0]       i_q_cnt,
+  input  wire  [7:0]                     i_hq_own,
+  output logic                           o_hq_busy,
 
   // Shadow CSR words
   input  wire  [31:0]                    i_hport,
@@ -248,6 +262,9 @@ module m_usb2_host #(
   logic [3:0]                               w_pick_ch;
   logic [PARA_USB2_NHC-1:0]                 w_head_np;
   logic [PARA_USB2_NHC-1:0]                 w_head_p;
+  logic [PARA_USB2_NHC-1:0]                 w_srv;
+  logic [PARA_USB2_NHC-1:0]                 w_dat_ok;
+  logic [PARA_USB2_NHC-1:0][16:0]           w_chq_cnt;
   logic [PARA_USB2_NHC-1:0]                 w_is_p;
   logic [PARA_USB2_NHC-1:0]                 w_is_out;
   logic [PARA_USB2_NHC-1:0][11:0]           w_len_c;
@@ -309,6 +326,19 @@ module m_usb2_host #(
                      (reg_pid[w_pick_ch] == 2'd2) ? LPARA_PID_DATA2[3:0] :
                      (reg_pid[w_pick_ch] == 2'd3) ? LPARA_PID_MDATA[3:0] : LPARA_PID_DATA0[3:0];
 
+  // Fill level of the queue of each channel when every channel has its own host OUT queue.
+  generate
+    for (genvar gen_q = 0; gen_q < PARA_USB2_NHC; gen_q++) begin : gen_chq_cnt
+      if (PARA_USB2_HOST_CHQ_EN != 32'd0) begin : gen_own
+        // Rows held in the queue of this channel.
+        assign w_chq_cnt[gen_q] = i_q_cnt[gen_q*17 +: 17];
+      end else begin : gen_none
+        // Not used with shared class queues.
+        assign w_chq_cnt[gen_q] = 17'd0;
+      end
+    end
+  endgenerate
+
   // Scheduler: for each channel, class (periodic), direction, head-of-line of its OUT queue and
   // whether it can start now (armed, not waiting, due, data or space available, time left).
   always_comb begin : p_com_elig
@@ -318,6 +348,8 @@ module m_usb2_host #(
     w_is_out   = '0;
     w_head_np  = '0;
     w_head_p   = '0;
+    w_srv      = '0;
+    w_dat_ok   = '0;
     w_elig     = '0;
     w_elig_p   = '0;
     w_len_c    = '0;
@@ -349,9 +381,20 @@ module m_usb2_host #(
       w_est[idx]  = w_est[idx] >> $clog2(PARA_USB2_TSCALE);
       w_blk[idx]  = w_elig[idx] & w_is_p[idx] & ~(reg_uf_cnt > w_est[idx]);
       w_elig[idx] = w_elig[idx] & (reg_uf_cnt > w_est[idx]);
+      // Data of an OUT channel. One queue per channel: its own rows. Shared class queues with an
+      // owner: the rows belong to the owner channel; a packet without data needs no owner. Shared
+      // queues written by software: the head of the class only (DEC-008).
+      if (PARA_USB2_HOST_CHQ_EN != 32'd0) begin
+        w_srv[idx]    = 1'b1;
+        w_dat_ok[idx] = (w_chq_cnt[idx] >= w_rows_c[idx]);
+      end else begin
+        w_srv[idx]    = (PARA_USB2_HQ_OWN_EN != 32'd0) | (w_is_p[idx] ? w_head_p[idx] : w_head_np[idx]);
+        w_dat_ok[idx] = ((w_is_p[idx] ? i_q_cnt[LPARA_PQ_LSB +: 17] : i_q_cnt[16:0]) >= w_rows_c[idx]) &
+                        ((PARA_USB2_HQ_OWN_EN == 32'd0) | (w_rows_c[idx] == 17'd0) |
+                         ((w_is_p[idx] ? i_hq_own[7:4] : i_hq_own[3:0]) == idx[3:0]));
+      end
       if (w_is_out[idx]) begin
-        w_elig[idx] = w_elig[idx] & (w_is_p[idx] ? w_head_p[idx] : w_head_np[idx]) &
-                      (reg_csplit[idx] | ((w_is_p[idx] ? i_q_cnt[33:17] : i_q_cnt[16:0]) >= w_rows_c[idx]));
+        w_elig[idx] = w_elig[idx] & w_srv[idx] & (reg_csplit[idx] | w_dat_ok[idx]);
       end
       w_elig_p[idx] = w_elig[idx] & w_is_p[idx];
     end
@@ -838,6 +881,25 @@ module m_usb2_host #(
       logic        w_res_me;
       logic [31:0] w_clr;
       logic [15:0] w_ival;
+      logic        reg_dis_pend;
+      logic        w_dis_done;
+
+      // ch_dis raises ch_halt once no transaction of the channel is running (BUG-061).
+      assign w_dis_done = reg_dis_pend & ~((reg_fsm_host_current_state != ENUM_ST_IDLE) & (reg_ch == gen_ch[3:0]));
+
+      // Set by ch_dis, cleared by a new ch_en (priority) and when the halt has been raised.
+      always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_dis
+        if (!i_rst_n_core) begin
+          reg_dis_pend <= 1'b0;
+        end else begin
+          casez ({w_edge[31], w_edge[30], w_dis_done})
+            3'b1??:  reg_dis_pend <= 1'b0;
+            3'b01?:  reg_dis_pend <= 1'b1;
+            3'b001:  reg_dis_pend <= 1'b0;
+            default: reg_dis_pend <= reg_dis_pend;
+          endcase
+        end
+      end
 
       assign w_cc      = i_hc_ctrl[gen_ch];
       assign w_edge    = w_cc & ~reg_cmd_seen[gen_ch];
@@ -962,7 +1024,7 @@ module m_usb2_host #(
                                      (w_res_me & (reg_res == LPARA_RES_NYET[2:0])),
                                      (w_res_me & (reg_res == LPARA_RES_NAK[2:0])),
                                      (w_res_me & (reg_res == LPARA_RES_ERR[2:0]) & reg_to & ~reg_iso),
-                                     w_halt_hit[gen_ch], w_set_done};
+                                     (w_halt_hit[gen_ch] | w_dis_done), w_set_done};
       // Missed poll (due at the last tick and still unserved) and microframe overrun (a due
       // periodic
       // channel did not fit into the time that was left).
@@ -998,7 +1060,10 @@ module m_usb2_host #(
   assign o_tx_fld     = reg_tx_fld;
   assign o_tx_len     = reg_tx_len;
   assign o_txr_start  = reg_txr_start;
-  assign o_txr_q      = reg_periodic ? (PARA_USB2_HQ_NP[4:0] + 5'd1) : PARA_USB2_HQ_NP[4:0];
+  assign o_txr_q      = (PARA_USB2_HOST_CHQ_EN != 32'd0) ? (PARA_USB2_HQ_NP[4:0] + {1'b0, reg_ch}) :
+                        (reg_periodic ? (PARA_USB2_HQ_NP[4:0] + 5'd1) : PARA_USB2_HQ_NP[4:0]);
+  // An OUT transaction reads the queue o_txr_q: a flush of that queue waits (DEC-051).
+  assign o_hq_busy    = (reg_fsm_host_current_state != ENUM_ST_IDLE) & (reg_fsm_host_current_state != ENUM_ST_SOF) & ~reg_dir_in;
   assign o_txr_len    = reg_len;
   assign o_txr_commit = reg_txr_commit;
   assign o_txr_cancel = reg_txr_cancel;

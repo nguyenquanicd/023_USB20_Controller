@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="790" viewBox="0 0 1100 790" font-family="Arial" font-size="13">
+<title>Testbench structure</title>
+<rect width="100%" height="100%" fill="white"/>
+<rect x="20" y="20" width="1060" height="560" rx="4" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="550" y="38" text-anchor="middle">module tb_usb2_utmi_axim (top module of the build)</text>
+<rect x="50" y="80" width="250" height="70" rx="4" fill="#dae8fc" stroke="#1f4e99" stroke-width="1.5"/>
+<text x="175" y="103" text-anchor="middle">clk_phy (16.667 ns, 33.333 ns</text>
+<text x="175" y="119" text-anchor="middle">for 16-bit), clk_bus (10 ns),</text>
+<text x="175" y="135" text-anchor="middle">rst_n; ops PCLK, CLK, RST</text>
+<rect x="50" y="180" width="250" height="62" rx="4" fill="#f5f5f5" stroke="#555555" stroke-width="1"/>
+<text x="175" y="207" text-anchor="middle">plusargs: +ops +out +seed</text>
+<text x="175" y="223" text-anchor="middle">+vcd, nc_*, stop1</text>
+<rect x="50" y="280" width="250" height="62" rx="4" fill="#dae8fc" stroke="#1f4e99" stroke-width="1.5"/>
+<text x="175" y="307" text-anchor="middle">operation interpreter</text>
+<text x="175" y="323" text-anchor="middle">chk(), cp_close(), finish_run()</text>
+<rect x="50" y="390" width="250" height="80" rx="4" fill="#dae8fc" stroke="#1f4e99" stroke-width="1.5"/>
+<text x="175" y="418" text-anchor="middle">apb_xfer, phy_send,</text>
+<text x="175" y="434" text-anchor="middle">axi_mem_model,</text>
+<text x="175" y="450" text-anchor="middle">ulpi_phy_bfm (ULPI builds)</text>
+<rect x="420" y="150" width="270" height="300" rx="4" fill="#fff2cc" stroke="#b8860b" stroke-width="3"/>
+<text x="555" y="168" text-anchor="middle">dut: m_usb2_top_*</text>
+<text x="555" y="184" text-anchor="middle">parameters from builds.json</text>
+<text x="555" y="200" text-anchor="middle">(ROLE, NUM_EP, NUM_HC, UTMI_W,</text>
+<text x="555" y="216" text-anchor="middle">SG_EN, LPM_EN, TSCALE, PIPE)</text>
+<rect x="450" y="300" width="210" height="110" rx="4" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="555" y="318" text-anchor="middle">u_core: u_regs/u_irq,</text>
+<text x="555" y="334" text-anchor="middle">gen_utmi.u_utmilp or</text>
+<text x="555" y="350" text-anchor="middle">gen_ulpi.u_phyif</text>
+<rect x="800" y="110" width="250" height="62" rx="4" fill="#d5e8d4" stroke="#2f6b2f" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text x="925" y="145" text-anchor="middle">mon_usb: queues q_pkt</text>
+<rect x="800" y="220" width="250" height="110" rx="4" fill="#d5e8d4" stroke="#2f6b2f" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text x="925" y="255" text-anchor="middle">port assertions: a_apb,</text>
+<text x="925" y="271" text-anchor="middle">a_axim, a_axim_win, a_utmi_tx,</text>
+<text x="925" y="287" text-anchor="middle">a_utmi_w16, a_utmi_mode,</text>
+<text x="925" y="303" text-anchor="middle">a_phy_row</text>
+<rect x="800" y="380" width="250" height="62" rx="4" fill="#f8cecc" stroke="#a31f1f" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text x="925" y="415" text-anchor="middle">a_irq_level, a_susp_handoff</text>
+<rect x="420" y="490" width="270" height="56" rx="4" fill="#d5e8d4" stroke="#2f6b2f" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text x="555" y="522" text-anchor="middle">watchdog (op WD)</text>
+<rect x="50" y="620" width="520" height="70" rx="4" fill="#dae8fc" stroke="#1f4e99" stroke-width="1.5"/>
+<text x="310" y="651" text-anchor="middle">test layer: one generator per test (tests/usb20/gen_*.py),</text>
+<text x="310" y="667" text-anchor="middle">registered in testlist.csv; selects a build and writes the .ops file</text>
+<rect x="420" y="20" width="270" height="56" rx="4" fill="#dae8fc" stroke="#1f4e99" stroke-width="1.5"/>
+<text x="555" y="44" text-anchor="middle">separate tops: tb_xreg, tb_cfgchk,</text>
+<text x="555" y="60" text-anchor="middle">env/formal/fml_*.sby</text>
+<rect x="700" y="620" width="350" height="70" rx="4" fill="#f5f5f5" stroke="#555555" stroke-width="1"/>
+<text x="875" y="651" text-anchor="middle">models/reference_models/sram_fault.sv</text>
+<text x="875" y="667" text-anchor="middle">(replaces the RAM cell in the fault build)</text>
+<polyline points="247,150 420,234" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="420,234 409,233 413,226" fill="#333"/>
+<polyline points="175,242 175,280" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="175,280 171,270 179,270" fill="#333"/>
+<polyline points="175,342 175,390" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="175,390 171,380 179,380" fill="#333"/>
+<polyline points="292,390 420,346" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="420,346 412,353 409,346" fill="#333"/>
+<polyline points="690,242 853,172" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="853,172 845,180 842,172" fill="#333"/>
+<polyline points="690,291 800,283" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="800,283 790,288 790,280" fill="#333"/>
+<polyline points="660,371 800,392" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="800,392 790,395 791,387" fill="#333"/>
+<polyline points="504,490 232,342" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="232,342 243,343 239,350" fill="#333"/>
+<polyline points="555,76 555,150" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="555,150 551,140 559,140" fill="#333"/>
+<polyline points="50,622 30,620 30,311 50,311 50,311" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="50,311 50,311 50,311" fill="#333"/>
+<polyline points="843,620 690,450" fill="none" stroke="#333" stroke-width="1.2"/>
+<polygon points="690,450 700,455 694,460" fill="#333"/>
+<rect x="291" y="182" width="84" height="14" fill="white"/>
+<text x="333" y="193" text-anchor="middle" font-size="11" fill="#222">clocks, resets</text>
+<rect x="152" y="251" width="45" height="14" fill="white"/>
+<text x="175" y="262" text-anchor="middle" font-size="11" fill="#222">options</text>
+<rect x="144" y="356" width="62" height="14" fill="white"/>
+<text x="175" y="367" text-anchor="middle" font-size="11" fill="#222">task calls</text>
+<rect x="291" y="358" width="129" height="14" fill="white"/>
+<text x="356" y="369" text-anchor="middle" font-size="11" fill="#222">APB4, UTMI+/ULPI, AXI4</text>
+<rect x="726" y="197" width="90" height="14" fill="white"/>
+<text x="771" y="208" text-anchor="middle" font-size="11" fill="#222">transmit stream</text>
+<rect x="708" y="277" width="73" height="14" fill="white"/>
+<text x="745" y="288" text-anchor="middle" font-size="11" fill="#222">port signals</text>
+<rect x="682" y="371" width="96" height="14" fill="white"/>
+<text x="730" y="382" text-anchor="middle" font-size="11" fill="#222">internal signals</text>
+<rect x="337" y="406" width="62" height="14" fill="white"/>
+<text x="368" y="417" text-anchor="middle" font-size="11" fill="#222">time limit</text>
+<rect x="513" y="103" width="84" height="14" fill="white"/>
+<text x="555" y="114" text-anchor="middle" font-size="11" fill="#222">same RTL files</text>
+<rect x="2" y="456" width="56" height="14" fill="white"/>
+<text x="30" y="466" text-anchor="middle" font-size="11" fill="#222">+ops file</text>
+<rect x="739" y="525" width="56" height="14" fill="white"/>
+<text x="767" y="536" text-anchor="middle" font-size="11" fill="#222">RAM model</text>
+<text x="20" y="740" font-weight="bold">Legend (arrow = direction of the connection)</text>
+<rect x="20" y="752" width="26" height="16" fill="#dae8fc" stroke="#1f4e99" stroke-width="1.5"/>
+<text x="52" y="764" font-size="11">active: drives the DUT or the run</text>
+<rect x="263" y="752" width="26" height="16" fill="#d5e8d4" stroke="#2f6b2f" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text x="295" y="764" font-size="11">passive: observes and checks</text>
+<rect x="476" y="752" width="26" height="16" fill="#f8cecc" stroke="#a31f1f" stroke-width="1.5" stroke-dasharray="6 3"/>
+<text x="508" y="764" font-size="11">checker that reads a signal inside the DUT</text>
+<rect x="773" y="752" width="26" height="16" fill="#fff2cc" stroke="#b8860b" stroke-width="3"/>
+<text x="805" y="764" font-size="11">DUT boundary</text>
+<rect x="890" y="752" width="26" height="16" fill="#f5f5f5" stroke="#555555" stroke-width="1"/>
+<text x="922" y="764" font-size="11">file</text>
+</svg>

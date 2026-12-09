@@ -33,7 +33,8 @@ new = '''  logic ulpi_dir, ulpi_nxt, ulpi_stp, ulpi_oe; logic [7:0] ulpi_d_to_li
   m_usb2_top_ulpi_axim #(.PARA_USB2_ROLE(ROLE), .PARA_USB2_NUM_EP(NUM_EP), .PARA_USB2_NUM_HC(NUM_HC),
     .PARA_USB2_AXI_DATA_W(AXI_DATA_W), .PARA_USB2_FIFO_DEPTH(FIFO_DEPTH), .PARA_USB2_SG_EN(SG_EN), .PARA_USB2_LPM_EN(LPM_EN),
     .PARA_USB2_SPLIT_EN(SPLIT_EN), .PARA_USB2_TSCALE(TSCALE), .PARA_USB2_PIPE_PHY_IN(PIPE), .PARA_USB2_PIPE_RX(PIPE),
-    .PARA_USB2_PIPE_CRC(PIPE), .PARA_USB2_PIPE_MODE(PIPE), .PARA_USB2_PIPE_XREG(PIPE), .PARA_USB2_RAM_1P(PIPE)) dut (
+    .PARA_USB2_PIPE_CRC(PIPE), .PARA_USB2_PIPE_MODE(PIPE), .PARA_USB2_PIPE_XREG(PIPE), .PARA_USB2_RAM_1P(PIPE),
+    .PARA_USB2_HOST_CHQ_EN(HOST_CHQ_EN), .PARA_USB2_HOST_CHQ_WORDS(HOST_CHQ_WORDS)) dut (
     .i_clk_phy(clk_phy), .i_clk_bus(clk_bus), .i_rst_n_phy(rst_dut), .i_rst_n_bus(rst_dut), .o_phy_rst_n(phy_rst_n),
     .i_protect_en(protect_en), .i_slverr_en(slverr_en), .i_ovrcur_n(ovrcur_n), .o_vbus_pwr_en(vbus_pwr_en),
     .i_dft_test_en(1'b0), .i_dft_scan_en(1'b0), .o_int_usb(int_usb),

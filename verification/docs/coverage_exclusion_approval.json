@@ -1,0 +1,12 @@
+{
+ "exclusion_id": "EXC-TOGGLE-CONST",
+ "metric": "toggle",
+ "scope": "toggle points of bits that are constant in every build that has them, as listed in sim/coverage/const_bits.csv",
+ "points": 130824,
+ "list_file": "sim/coverage/const_bits.csv",
+ "list_sha256": "aeca691488ea60312349f963354e357e5a2ba4685433c6bde99c61e0350a0d97",
+ "method": "env/scripts/const_bits.py (yosys-slang elaboration of every build; cross-checked against simulation: 0 contradictions)",
+ "approved_by": "user (project owner)",
+ "approved_on": "2026-12-09",
+ "valid_for": "this list only; a new list (changed RTL, builds or runs) needs a new approval"
+}

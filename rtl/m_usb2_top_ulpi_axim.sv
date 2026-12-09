@@ -91,7 +91,17 @@ module m_usb2_top_ulpi_axim #(
   // Parameter Description: divider of the timers, simulation only (must be 1 in a netlist).
   // Parameter values: 1, 16, 256 or 4096; default is 1.
   // Parameter unit: none
-  parameter logic [31:0] PARA_USB2_TSCALE = 1
+  parameter logic [31:0] PARA_USB2_TSCALE = 1,
+  // Parameter Description: host OUT queue organisation: 0 two class queues (fifo_hnp, fifo_hpt),
+  // each holding the data of one channel at a time; 1 one queue per host channel (DEC-051).
+  // Parameter values: 0 or 1; default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_USB2_HOST_CHQ_EN = 0,
+  // Parameter Description: size of one channel queue when PARA_USB2_HOST_CHQ_EN is 1; channel n
+  // uses the words fifo_hnp.start + n * this size (sizing formula: specification section 10.4).
+  // Parameter values: 16 to 16384, even for UTMI+ 16; default is 128.
+  // Parameter unit: 32-bit word
+  parameter logic [31:0] PARA_USB2_HOST_CHQ_WORDS = 128
 ) (
   // Clocks and resets
   input  wire                               i_clk_phy,
@@ -190,7 +200,9 @@ module m_usb2_top_ulpi_axim #(
     .PARA_USB2_PIPE_MODE (PARA_USB2_PIPE_MODE),
     .PARA_USB2_PIPE_AXS (PARA_USB2_PIPE_AXS),
     .PARA_USB2_PIPE_XREG (PARA_USB2_PIPE_XREG),
-    .PARA_USB2_TSCALE (PARA_USB2_TSCALE)
+    .PARA_USB2_TSCALE (PARA_USB2_TSCALE),
+    .PARA_USB2_HOST_CHQ_EN    (PARA_USB2_HOST_CHQ_EN),
+    .PARA_USB2_HOST_CHQ_WORDS (PARA_USB2_HOST_CHQ_WORDS)
   ) u_core (
     .i_clk_phy (i_clk_phy),
     .i_clk_bus (i_clk_bus),

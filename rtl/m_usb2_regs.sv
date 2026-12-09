@@ -106,7 +106,7 @@ module m_usb2_regs #(
   localparam logic [31:0] LPARA_B_HC_SPL = LPARA_B_EPO_IEN + PARA_USB2_NEP1,
   localparam logic [31:0] LPARA_B_HC_IEN = LPARA_B_HC_SPL + PARA_USB2_NHC,
   localparam logic [31:0] LPARA_SLOT_W   = 8,
-  localparam logic [31:0] LPARA_IRQ_N    = 25,
+  localparam logic [31:0] LPARA_IRQ_N    = 27,
   localparam logic [31:0] LPARA_KIND_SET = 1,
   localparam logic [31:0] LPARA_KIND_CLR = 2,
   localparam logic [31:0] LPARA_KIND_PUB = 3
@@ -144,6 +144,13 @@ module m_usb2_regs #(
   output logic                                  o_soft_req,
   output logic                                  o_phy_hold,
   input  wire                                   i_soft_clr,
+
+  // DMA idle status (levels and busy-to-idle pulses) and the channel halt set toward the DMA
+  input  wire                                   i_evt_dma_rx_idle,
+  input  wire                                   i_evt_dma_tx_idle,
+  input  wire                                   i_dma_rx_idle,
+  input  wire                                   i_dma_tx_idle,
+  output logic [PARA_USB2_NHC-1:0]              o_hc_halt_set,
 
   // Buffer address updates of the DMA (CLK-BUS)
   input  wire  [31:0]                           i_ld_addr,
@@ -398,6 +405,8 @@ module m_usb2_regs #(
   logic w_i_sts_rstbusy;
   logic w_i_sts_phyclk_ok;
   logic [5:0] w_i_sts_xq_free;
+  logic w_i_sts_rx_idle;
+  logic w_i_sts_tx_idle;
   logic [1:0] w_i_build_role_cfg;
   logic w_i_build_phy_ulpi;
   logic w_i_build_utmi_16;
@@ -483,8 +492,14 @@ module m_usb2_regs #(
   logic w_hwe_irq_raw_ram_par;
   logic w_hwd_irq_raw_ram_par;
   logic w_o_irq_raw_xq_ovf;
+  logic w_o_irq_raw_rx_idle;
+  logic w_o_irq_raw_tx_idle;
   logic w_hwe_irq_raw_xq_ovf;
+  logic w_hwe_irq_raw_rx_idle;
+  logic w_hwe_irq_raw_tx_idle;
   logic w_hwd_irq_raw_xq_ovf;
+  logic w_hwd_irq_raw_rx_idle;
+  logic w_hwd_irq_raw_tx_idle;
   logic w_o_irq_en_sof;
   logic w_o_irq_en_busrst;
   logic w_o_irq_en_suspend;
@@ -510,6 +525,8 @@ module m_usb2_regs #(
   logic w_o_irq_en_ocur;
   logic w_o_irq_en_ram_par;
   logic w_o_irq_en_xq_ovf;
+  logic w_o_irq_en_rx_idle;
+  logic w_o_irq_en_tx_idle;
   logic w_o_irq_inj_sof;
   logic w_o_irq_inj_busrst;
   logic w_o_irq_inj_suspend;
@@ -535,6 +552,8 @@ module m_usb2_regs #(
   logic w_o_irq_inj_ocur;
   logic w_o_irq_inj_ram_par;
   logic w_o_irq_inj_xq_ovf;
+  logic w_o_irq_inj_rx_idle;
+  logic w_o_irq_inj_tx_idle;
   logic w_i_irq_sts_sof;
   logic w_i_irq_sts_busrst;
   logic w_i_irq_sts_suspend;
@@ -560,6 +579,8 @@ module m_usb2_regs #(
   logic w_i_irq_sts_ocur;
   logic w_i_irq_sts_ram_par;
   logic w_i_irq_sts_xq_ovf;
+  logic w_i_irq_sts_rx_idle;
+  logic w_i_irq_sts_tx_idle;
   logic [6:0] w_o_dctrl_dev_addr;
   logic w_o_dctrl_soft_conn;
   logic w_o_dctrl_rmt_wake;
@@ -923,8 +944,8 @@ module m_usb2_regs #(
   assign w_cfg_sts = '0;
   assign w_cfg_build = '0;
   assign w_cfg_irq_raw = '0;
-  assign w_cfg_irq_en = {7'd0, w_o_irq_en_xq_ovf, w_o_irq_en_ram_par, w_o_irq_en_ocur, w_o_irq_en_iso_inc, w_o_irq_en_phy_done, w_o_irq_en_hc_xfer, w_o_irq_en_ep_xfer, w_o_irq_en_lpm_evt, w_o_irq_en_dma_err, w_o_irq_en_axi_err, w_o_irq_en_fifo_udf, w_o_irq_en_fifo_ovf, w_o_irq_en_babble, w_o_irq_en_timeout, w_o_irq_en_stuf_err, w_o_irq_en_crc_err, w_o_irq_en_pid_err, w_o_irq_en_enum, w_o_irq_en_role_chg, w_o_irq_en_disc, w_o_irq_en_conn, w_o_irq_en_resume, w_o_irq_en_suspend, w_o_irq_en_busrst, w_o_irq_en_sof};
-  assign w_cfg_irq_inj = {7'd0, w_o_irq_inj_xq_ovf, w_o_irq_inj_ram_par, w_o_irq_inj_ocur, w_o_irq_inj_iso_inc, w_o_irq_inj_phy_done, w_o_irq_inj_hc_xfer, w_o_irq_inj_ep_xfer, w_o_irq_inj_lpm_evt, w_o_irq_inj_dma_err, w_o_irq_inj_axi_err, w_o_irq_inj_fifo_udf, w_o_irq_inj_fifo_ovf, w_o_irq_inj_babble, w_o_irq_inj_timeout, w_o_irq_inj_stuf_err, w_o_irq_inj_crc_err, w_o_irq_inj_pid_err, w_o_irq_inj_enum, w_o_irq_inj_role_chg, w_o_irq_inj_disc, w_o_irq_inj_conn, w_o_irq_inj_resume, w_o_irq_inj_suspend, w_o_irq_inj_busrst, w_o_irq_inj_sof};
+  assign w_cfg_irq_en = {5'd0, w_o_irq_en_tx_idle, w_o_irq_en_rx_idle, w_o_irq_en_xq_ovf, w_o_irq_en_ram_par, w_o_irq_en_ocur, w_o_irq_en_iso_inc, w_o_irq_en_phy_done, w_o_irq_en_hc_xfer, w_o_irq_en_ep_xfer, w_o_irq_en_lpm_evt, w_o_irq_en_dma_err, w_o_irq_en_axi_err, w_o_irq_en_fifo_udf, w_o_irq_en_fifo_ovf, w_o_irq_en_babble, w_o_irq_en_timeout, w_o_irq_en_stuf_err, w_o_irq_en_crc_err, w_o_irq_en_pid_err, w_o_irq_en_enum, w_o_irq_en_role_chg, w_o_irq_en_disc, w_o_irq_en_conn, w_o_irq_en_resume, w_o_irq_en_suspend, w_o_irq_en_busrst, w_o_irq_en_sof};
+  assign w_cfg_irq_inj = {5'd0, w_o_irq_inj_tx_idle, w_o_irq_inj_rx_idle, w_o_irq_inj_xq_ovf, w_o_irq_inj_ram_par, w_o_irq_inj_ocur, w_o_irq_inj_iso_inc, w_o_irq_inj_phy_done, w_o_irq_inj_hc_xfer, w_o_irq_inj_ep_xfer, w_o_irq_inj_lpm_evt, w_o_irq_inj_dma_err, w_o_irq_inj_axi_err, w_o_irq_inj_fifo_udf, w_o_irq_inj_fifo_ovf, w_o_irq_inj_babble, w_o_irq_inj_timeout, w_o_irq_inj_stuf_err, w_o_irq_inj_crc_err, w_o_irq_inj_pid_err, w_o_irq_inj_enum, w_o_irq_inj_role_chg, w_o_irq_inj_disc, w_o_irq_inj_conn, w_o_irq_inj_resume, w_o_irq_inj_suspend, w_o_irq_inj_busrst, w_o_irq_inj_sof};
   assign w_cfg_irq_sts = '0;
   assign w_cfg_dctrl = {18'd0, w_o_dctrl_dev_hs_dis, w_o_dctrl_test_mode, w_o_dctrl_rmt_wake_en, w_o_dctrl_rmt_wake, w_o_dctrl_soft_conn, w_o_dctrl_dev_addr};
   assign w_cfg_dsts = '0;
@@ -1677,6 +1698,8 @@ module m_usb2_regs #(
   assign w_i_sts_rstbusy = i_soft_busy;
   assign w_i_sts_phyclk_ok = i_phy_alive;
   assign w_i_sts_xq_free = w_xq_free;
+  assign w_i_sts_rx_idle = i_dma_rx_idle;
+  assign w_i_sts_tx_idle = i_dma_tx_idle;
   assign w_i_build_role_cfg = PARA_USB2_ROLE_CFG[1:0];
   assign w_i_build_phy_ulpi = PARA_USB2_PHY_ULPI[0];
   assign w_i_build_utmi_16 = PARA_USB2_UTMI_16[0];
@@ -1714,6 +1737,8 @@ module m_usb2_regs #(
   assign w_i_irq_sts_ocur = w_irq_sts[22];
   assign w_i_irq_sts_ram_par = w_irq_sts[23];
   assign w_i_irq_sts_xq_ovf = w_irq_sts[24];
+  assign w_i_irq_sts_rx_idle = w_irq_sts[25];
+  assign w_i_irq_sts_tx_idle = w_irq_sts[26];
   assign w_i_dsts_frame_num = reg_pub_dsts_frame_num;
   assign w_i_dsts_uframe = reg_pub_dsts_uframe;
   assign w_i_dsts_susp_det = reg_pub_dsts_susp_det;
@@ -1767,6 +1792,8 @@ module m_usb2_regs #(
     w_irq_evt_bus[16] = i_evt_dma_err;
     w_irq_evt_bus[22] = i_evt_ocur;
     w_irq_evt_bus[24] = w_xq_ovf;
+    w_irq_evt_bus[25] = i_evt_dma_rx_idle;
+    w_irq_evt_bus[26] = i_evt_dma_tx_idle;
   end
   assign w_irq_evt = w_irq_set_ph | w_irq_evt_bus;
 
@@ -1797,6 +1824,8 @@ module m_usb2_regs #(
     w_irq_raw[22] = w_o_irq_raw_ocur;
     w_irq_raw[23] = w_o_irq_raw_ram_par;
     w_irq_raw[24] = w_o_irq_raw_xq_ovf;
+    w_irq_raw[25] = w_o_irq_raw_rx_idle;
+    w_irq_raw[26] = w_o_irq_raw_tx_idle;
   end
 
   always_comb begin : p_com_irq_en
@@ -1826,6 +1855,8 @@ module m_usb2_regs #(
     w_irq_en[22] = w_o_irq_en_ocur;
     w_irq_en[23] = w_o_irq_en_ram_par;
     w_irq_en[24] = w_o_irq_en_xq_ovf;
+    w_irq_en[25] = w_o_irq_en_rx_idle;
+    w_irq_en[26] = w_o_irq_en_tx_idle;
   end
 
   always_comb begin : p_com_irq_inj
@@ -1855,6 +1886,8 @@ module m_usb2_regs #(
     w_irq_inj[22] = w_o_irq_inj_ocur;
     w_irq_inj[23] = w_o_irq_inj_ram_par;
     w_irq_inj[24] = w_o_irq_inj_xq_ovf;
+    w_irq_inj[25] = w_o_irq_inj_rx_idle;
+    w_irq_inj[26] = w_o_irq_inj_tx_idle;
   end
 
   m_usb2_irq #(
@@ -1925,6 +1958,10 @@ module m_usb2_regs #(
   assign w_hwd_irq_raw_ram_par = 1'b1;
   assign w_hwe_irq_raw_xq_ovf = w_irq_set[24];
   assign w_hwd_irq_raw_xq_ovf = 1'b1;
+  assign w_hwe_irq_raw_rx_idle = w_irq_set[25];
+  assign w_hwd_irq_raw_rx_idle = 1'b1;
+  assign w_hwe_irq_raw_tx_idle = w_irq_set[26];
+  assign w_hwd_irq_raw_tx_idle = 1'b1;
   assign w_hwe_dctrl_rmt_wake = w_clrhit_dctrl & reg_ld_val[8];
   assign w_hwd_dctrl_rmt_wake = 1'b0;
   assign w_hwe_hport_prst = w_clrhit_hport & reg_ld_val[0];
@@ -2214,6 +2251,7 @@ module m_usb2_regs #(
   generate
     for (genvar gen_i = 0; gen_i < PARA_USB2_NHC; gen_i++) begin : gen_hc_int_ch_halt
       assign w_hwe_hc_int_ch_halt[gen_i] = w_sethit_hc_int[gen_i] & reg_ld_val[1];
+      assign o_hc_halt_set[gen_i] = w_hwe_hc_int_ch_halt[gen_i];
       assign w_hwd_hc_int_ch_halt[gen_i] = 1'b1;
     end
   endgenerate
@@ -2348,6 +2386,8 @@ module m_usb2_regs #(
     .i_hw_we_u2_ctrl_swrst (w_hwe_ctrl_swrst),
     .o_u2_ctrl_core_en (w_o_ctrl_core_en),
     .i_u2_sts_xq_free (w_i_sts_xq_free),
+    .i_u2_sts_rx_idle (w_i_sts_rx_idle),
+    .i_u2_sts_tx_idle (w_i_sts_tx_idle),
     .i_u2_sts_phyclk_ok (w_i_sts_phyclk_ok),
     .i_u2_sts_rstbusy (w_i_sts_rstbusy),
     .i_u2_sts_id_a_plug (w_i_sts_id_a_plug),
@@ -2372,6 +2412,12 @@ module m_usb2_regs #(
     .o_u2_irq_raw_xq_ovf (w_o_irq_raw_xq_ovf),
     .i_hw_wdata_u2_irq_raw_xq_ovf (w_hwd_irq_raw_xq_ovf),
     .i_hw_we_u2_irq_raw_xq_ovf (w_hwe_irq_raw_xq_ovf),
+    .o_u2_irq_raw_rx_idle (w_o_irq_raw_rx_idle),
+    .i_hw_wdata_u2_irq_raw_rx_idle (w_hwd_irq_raw_rx_idle),
+    .i_hw_we_u2_irq_raw_rx_idle (w_hwe_irq_raw_rx_idle),
+    .o_u2_irq_raw_tx_idle (w_o_irq_raw_tx_idle),
+    .i_hw_wdata_u2_irq_raw_tx_idle (w_hwd_irq_raw_tx_idle),
+    .i_hw_we_u2_irq_raw_tx_idle (w_hwe_irq_raw_tx_idle),
     .o_u2_irq_raw_ram_par (w_o_irq_raw_ram_par),
     .i_hw_wdata_u2_irq_raw_ram_par (w_hwd_irq_raw_ram_par),
     .i_hw_we_u2_irq_raw_ram_par (w_hwe_irq_raw_ram_par),
@@ -2445,6 +2491,8 @@ module m_usb2_regs #(
     .i_hw_wdata_u2_irq_raw_sof (w_hwd_irq_raw_sof),
     .i_hw_we_u2_irq_raw_sof (w_hwe_irq_raw_sof),
     .o_u2_irq_en_xq_ovf (w_o_irq_en_xq_ovf),
+    .o_u2_irq_en_rx_idle (w_o_irq_en_rx_idle),
+    .o_u2_irq_en_tx_idle (w_o_irq_en_tx_idle),
     .o_u2_irq_en_ram_par (w_o_irq_en_ram_par),
     .o_u2_irq_en_ocur (w_o_irq_en_ocur),
     .o_u2_irq_en_iso_inc (w_o_irq_en_iso_inc),
@@ -2470,6 +2518,8 @@ module m_usb2_regs #(
     .o_u2_irq_en_busrst (w_o_irq_en_busrst),
     .o_u2_irq_en_sof (w_o_irq_en_sof),
     .o_u2_irq_inj_xq_ovf (w_o_irq_inj_xq_ovf),
+    .o_u2_irq_inj_rx_idle (w_o_irq_inj_rx_idle),
+    .o_u2_irq_inj_tx_idle (w_o_irq_inj_tx_idle),
     .o_u2_irq_inj_ram_par (w_o_irq_inj_ram_par),
     .o_u2_irq_inj_ocur (w_o_irq_inj_ocur),
     .o_u2_irq_inj_iso_inc (w_o_irq_inj_iso_inc),
@@ -2495,6 +2545,8 @@ module m_usb2_regs #(
     .o_u2_irq_inj_busrst (w_o_irq_inj_busrst),
     .o_u2_irq_inj_sof (w_o_irq_inj_sof),
     .i_u2_irq_sts_xq_ovf (w_i_irq_sts_xq_ovf),
+    .i_u2_irq_sts_rx_idle (w_i_irq_sts_rx_idle),
+    .i_u2_irq_sts_tx_idle (w_i_irq_sts_tx_idle),
     .i_u2_irq_sts_ram_par (w_i_irq_sts_ram_par),
     .i_u2_irq_sts_ocur (w_i_irq_sts_ocur),
     .i_u2_irq_sts_iso_inc (w_i_irq_sts_iso_inc),

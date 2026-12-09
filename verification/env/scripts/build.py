@@ -41,6 +41,20 @@ def read_filelist(fl):
     return out
 
 
+def fix_toggle_header(bdir):
+    """Put a corrected copy of verilated_cov.h into the build folder; the generated code includes it before the installed one.
+
+    Verilator 5.053 records toggles of signals wider than 64 bits wrongly: the inner loop of VL_COV_TOGGLE_CHG_*_W runs past bit 31
+    of a word and the shift wraps, so a toggle of bit b is also recorded at b+32, b+64, ... (false hits). The installed tool is not
+    changed. The build stops when the text to correct is not found, e.g. after a tool update: then check whether the fault is fixed."""
+    src = open('C:/Tools/oss-cad-suite/share/verilator/include/verilated_cov.h', 'rb').read().decode('latin-1')
+    old = 'for (int j = 0; j < width - i * VL_EDATASIZE; ++j) {'
+    if src.count(old) != 2:
+        raise SystemExit('verilated_cov.h differs from the one this correction was written for (see fix_toggle_header)')
+    new = 'for (int j = 0; j < width - i * VL_EDATASIZE && j < VL_EDATASIZE; ++j) {'
+    open(os.path.join(bdir, 'verilated_cov.h'), 'wb').write(src.replace(old, new).encode('latin-1'))
+
+
 def main():
     a = sys.argv[1:]
     if not a:
@@ -57,8 +71,10 @@ def main():
         b = defs[a[0]]
         name, top, flist, extra, params = b['name'], b['top'], b['filelist'], b.get('extra', []), list(b['parameters'])
         exclude = b.get('exclude', [])
-        if b.get('coverage'):
-            params.append('--coverage')
+        if b.get('coverage') or os.environ.get('VLSIT_COVERAGE'):          # campaign coverage: every build instrumented
+            # Verilator skips toggle points of signals wider than 256 bits by default; the register and channel vectors of the
+            # large builds are wider, so the limit is raised and nothing is left out without being counted.
+            params += ['--coverage', '--coverage-max-width', '65536']
     else:
         if len(a) < 3:
             print(__doc__)
@@ -82,6 +98,8 @@ def main():
             return 2
         shutil.rmtree(bdir)
     os.makedirs(bdir)
+    if '--coverage' in params:
+        fix_toggle_header(bdir)
     fl = ip_path(flist)
     tbf = os.path.join(P.TB, top + '.sv')
     if not os.path.exists(tbf):

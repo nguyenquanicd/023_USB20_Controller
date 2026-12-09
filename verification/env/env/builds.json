@@ -343,5 +343,58 @@
   "extra": [],
   "parameters": [],
   "coverage": false
+ },
+ {
+  "name": "host_utmi8_axis",
+  "top": "tb_usb2_axis",
+  "filelist": "rtl/filelist.f",
+  "extra": [],
+  "parameters": [
+   "-GNUM_EP=4",
+   "-GUTMI_W=8",
+   "-GFIFO_DEPTH=1024",
+   "-GLPM_EN=1",
+   "-GTSCALE=16",
+   "-GROLE=1",
+   "-GNUM_HC=8"
+  ],
+  "coverage": false
+ },
+ {
+  "name": "host_utmi8_axis_chq",
+  "top": "tb_usb2_axis",
+  "filelist": "rtl/filelist.f",
+  "extra": [],
+  "parameters": [
+   "-GNUM_EP=4",
+   "-GUTMI_W=8",
+   "-GFIFO_DEPTH=1024",
+   "-GLPM_EN=1",
+   "-GTSCALE=16",
+   "-GROLE=1",
+   "-GNUM_HC=8",
+   "-GHOST_CHQ_EN=1",
+   "-GHOST_CHQ_WORDS=64"
+  ],
+  "coverage": false
+ },
+ {
+  "name": "host_utmi8_axim_chq_ts16",
+  "top": "tb_usb2_utmi_axim",
+  "filelist": "rtl/filelist.f",
+  "extra": [],
+  "parameters": [
+   "-GROLE=1",
+   "-GNUM_HC=8",
+   "-GUTMI_W=8",
+   "-GFIFO_DEPTH=1024",
+   "-GSPLIT_EN=1",
+   "-GSG_EN=1",
+   "-GLPM_EN=1",
+   "-GTSCALE=16",
+   "-GHOST_CHQ_EN=1",
+   "-GHOST_CHQ_WORDS=64"
+  ],
+  "coverage": false
  }
 ]

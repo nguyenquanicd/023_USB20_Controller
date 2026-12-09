@@ -9,6 +9,7 @@ folder has no subfolder (the package keeps at most two directory levels below ve
 Run from the verification folder. Exit code 0 when every task or the simulation passed, 1 otherwise.
 """
 import datetime
+import gzip
 import hashlib
 import json
 import os
@@ -155,7 +156,7 @@ def sim(test, build, ops, plus):
     hashes[ops.replace(chr(92), '/')] = sha(opath)
     keep_input(d, os.path.join(bdir, 'build_record.json'))
     cmd = [os.path.join(bdir, exe), '+ops=' + opath.replace('\\', '/'), '+out=' + d.replace('\\', '/')] + plus
-    to = 3600
+    to = int(os.environ.get('VLSIT_TIMEOUT', 3600))
     try:
         r = subprocess.run(cmd, cwd=d, capture_output=True, text=True, env=env(), timeout=to)
         out, rc = r.stdout + r.stderr, r.returncode
@@ -173,6 +174,11 @@ def sim(test, build, ops, plus):
            'results': results, 'verdict': 'PASS' if ok else 'FAIL'}
     wave = {'status': 'not_captured', 'reason': 'waveforms are captured only in a targeted rerun of a failure (R-278)',
             'signal_scope': 'none', 'time_window': 'none', 'paths': []}
+    dat = os.path.join(d, 'coverage.dat')
+    if os.path.exists(dat):                          # text database, compresses well; merge_coverage.py reads .gz
+        with open(dat, 'rb') as fi, gzip.open(dat + '.gz', 'wb', compresslevel=5) as fo:
+            shutil.copyfileobj(fi, fo)
+        os.remove(dat)
     finish(rid, d, test, rec, free0, t0, wave)
     return 0 if ok else 1
 

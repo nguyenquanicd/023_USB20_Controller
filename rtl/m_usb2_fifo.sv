@@ -18,6 +18,10 @@
  *                accesses have priority; PARA_USB2_RAM_1P = 1 serializes reads and writes for a
  *                single-port macro. The CSR region fields are in 32-bit words; the module
  *                converts them to rows.
+ *                A flush request of the bus port is answered by a FLUSHED event behind all older
+ *                credit events; it waits while the host engine is in an OUT transaction of that
+ *                queue. For the two host class queues the commit of the bus port carries the
+ *                channel number, kept as the owner of the queued data (DEC-050, DEC-051).
  */
 `timescale 1ns/1ps
 
@@ -44,6 +48,10 @@ module m_usb2_fifo #(
   // Parameter values: 0 or 1; default is 0.
   // Parameter unit: none
   parameter logic [31:0] PARA_USB2_RAM_1P = 0,
+  // Parameter Description: queue number of the first host queue (host non-periodic class).
+  // Parameter values: 2 to 17; default is 9.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_USB2_HQ_NP = 9,
   localparam logic [31:0] LPARA_RW       = PARA_USB2_UTMI_W * 32'd4,
   localparam logic [31:0] LPARA_RAM_W    = LPARA_RW + PARA_USB2_RAM_PAR_EN,
   localparam logic [31:0] LPARA_SH       = (PARA_USB2_UTMI_W == 32'd16) ? 32'd1 : 32'd0,
@@ -59,6 +67,7 @@ module m_usb2_fifo #(
   localparam logic [31:0] LPARA_OP_FLUSH = 5,
   localparam logic [31:0] LPARA_EV_PKT   = 0,
   localparam logic [31:0] LPARA_EV_CRD   = 1,
+  localparam logic [31:0] LPARA_EV_FLD   = 2,
   localparam logic [31:0] LPARA_W16      = 16,
   localparam logic [31:0] LPARA_ONE      = 1
 ) (
@@ -93,6 +102,12 @@ module m_usb2_fifo #(
   output logic [15:0]                o_src_dat,
   output logic                       o_src_vld,
   output logic [PARA_USB2_NQ*17-1:0] o_q_cnt,
+  input  wire                        i_hq_busy,
+  input  wire  [4:0]                 i_hq_busy_q,
+  output logic [7:0]                 o_hq_own,
+
+  // Received data that is not yet released by the bus side (DMA idle status)
+  output logic                       o_rx_pend,
 
   // Bus port (requests in CLK-PHY, from m_usb2_cdc_fifo)
   input  wire                        i_bp_vld,
@@ -205,6 +220,13 @@ module m_usb2_fifo #(
   logic [LPARA_PLQ_W-1:0]                   w_ev_idx;
   logic                                     w_ev_crd_hit;
   logic                                     w_pop_plq;
+  logic                                     w_fl_hold;
+  logic                                     w_fl_acc;
+  logic                                     reg_fld_pend;
+  logic [4:0]                               reg_fld_q;
+  logic [7:0]                               reg_hq_own;
+  logic                                     reg_rx_open;
+  logic                                     reg_rx_pend;
 
   // Region configuration in rows: the words are divided by the number of words per row.
   always_comb begin : p_com_cfg
@@ -272,7 +294,13 @@ module m_usb2_fifo #(
   assign w_bus_q_full  = ((reg_cnt[i_bp_q] + reg_wpend[i_bp_q]) >= {1'b0, w_size[i_bp_q]});
   assign w_bus_wr_req  = w_bus_wr_op & ~w_bus_q_full;
   assign w_bus_rd_req  = i_bp_vld & (i_bp_op == LPARA_OP_RD[2:0]);
-  assign w_bus_nram    = i_bp_vld & ~w_bus_wr_op & ~w_bus_rd_req;
+  // A flush waits while the FLUSHED event of the one before is not sent and while the host engine
+  // is in an OUT transaction that reads the queue.
+  assign w_fl_hold     = (i_bp_op == LPARA_OP_FLUSH[2:0]) &
+                         (reg_fld_pend | (i_hq_busy & (i_hq_busy_q == i_bp_q)));
+
+  // Operations that do not access the RAM; a held flush is not accepted.
+  assign w_bus_nram    = i_bp_vld & ~w_bus_wr_op & ~w_bus_rd_req & ~w_fl_hold;
   assign w_bus_wr_addr = w_base[i_bp_q][LPARA_ADDR_W-1:0] + reg_wptr[i_bp_q][LPARA_ADDR_W-1:0];
   assign w_rd_wrap     = reg_rd_off;
   assign w_bus_rd_addr = w_base[0][LPARA_ADDR_W-1:0] + w_rd_wrap[LPARA_ADDR_W-1:0];
@@ -297,6 +325,50 @@ module m_usb2_fifo #(
   end
 
   assign o_bp_rdy = w_bus_nram | w_rd_bus_gnt | w_wr_bus_gnt;
+  assign w_fl_acc = i_bp_vld & o_bp_rdy & (i_bp_op == LPARA_OP_FLUSH[2:0]);
+
+  // FLUSHED event of the accepted flush, and the owner channel of the two host class queues.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_fld
+    if (!i_rst_n_core) begin
+      reg_fld_pend <= 1'b0;
+      reg_fld_q    <= 5'd0;
+      reg_hq_own   <= 8'd0;
+    end else begin
+      if (w_fl_acc) begin
+        reg_fld_pend <= 1'b1;
+        reg_fld_q    <= i_bp_q;
+      end else if (o_ev_vld & i_ev_rdy & (o_ev_type == LPARA_EV_FLD[1:0])) begin
+        reg_fld_pend <= 1'b0;
+      end
+      if (i_bp_vld & o_bp_rdy & (i_bp_op == LPARA_OP_COMMIT[2:0])) begin
+        if (i_bp_q == PARA_USB2_HQ_NP[4:0])
+          reg_hq_own[3:0] <= i_bp_data[3:0];
+        if (i_bp_q == (PARA_USB2_HQ_NP[4:0] + 5'd1))
+          reg_hq_own[7:4] <= i_bp_data[3:0];
+      end
+    end
+  end
+
+  // Owner channel of each shared host queue.
+  assign o_hq_own = reg_hq_own;
+
+  // Received data pending: from the start of a packet until the bus side released every packet of
+  // the receive ring. The level is set before the engine reports the transfer as done.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_rx_pend
+    if (!i_rst_n_core) begin
+      reg_rx_open <= 1'b0;
+      reg_rx_pend <= 1'b0;
+    end else begin
+      if (i_rxw_sop)
+        reg_rx_open <= 1'b1;
+      else if (w_end_commit)
+        reg_rx_open <= 1'b0;
+      reg_rx_pend <= i_rxw_sop | reg_rx_open | (reg_plq_cnt != '0);
+    end
+  end
+
+  // Receive data is still inside the PHY-clock side.
+  assign o_rx_pend = reg_rx_pend;
 
   // RAM port multiplexers and the parity bit.
   assign w_ram_wr_en   = w_wr_pkt_gnt | w_wr_bus_gnt;
@@ -466,8 +538,8 @@ module m_usb2_fifo #(
       logic [16:0] w_inc;
       logic [16:0] w_dec;
 
-      assign w_flush_q = (i_flush_vld & (i_flush_q == 5'(gen_q))) |
-                         (i_bp_vld & o_bp_rdy & (i_bp_op == LPARA_OP_FLUSH[2:0]) & (i_bp_q == 5'(gen_q)));
+      // Flush from the register path or from the ordered command.
+      assign w_flush_q = (i_flush_vld & (i_flush_q == 5'(gen_q))) | (w_fl_acc & (i_bp_q == 5'(gen_q)));
       assign w_rxc_q   = (gen_q == 0) & w_end_commit & w_pkt_good;
       assign w_pop_q   = (gen_q == 0) & w_pop_plq;
       assign w_wr_q    = (gen_q != 0) & w_wr_bus_gnt & (i_bp_q == 5'(gen_q));
@@ -595,8 +667,7 @@ module m_usb2_fifo #(
   // Pointer of the next bus read row, kept incrementally (ring pointer of queue 0): it moves by one
   // row for each read and jumps to the new read pointer when the head packet is released.
   assign w_pop_ptr   = wrap_ptr(reg_rptr[0], w_rows_head[15:0], w_size[0]);
-  assign w_flush_q0  = (i_flush_vld & (i_flush_q == 5'd0)) |
-                       (i_bp_vld & o_bp_rdy & (i_bp_op == LPARA_OP_FLUSH[2:0]) & (i_bp_q == 5'd0));
+  assign w_flush_q0  = (i_flush_vld & (i_flush_q == 5'd0)) | (w_fl_acc & (i_bp_q == 5'd0));
 
   always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_bp
     if (!i_rst_n_core) begin
@@ -620,27 +691,37 @@ module m_usb2_fifo #(
   assign o_ovf         = reg_ovf;
   assign o_par_err     = reg_par_err;
 
-  // Events to the bus side: a new packet first, then a credit by a round-robin scan.
+  // Events to the bus side: a new packet first, then a finished flush, then a credit by a
+  // round-robin scan.
   assign w_ev_pkt_pend = (reg_plq_cnt > reg_plq_rep);
   assign w_ev_idx      = reg_plq_rd + reg_plq_rep[LPARA_PLQ_W-1:0];
-  assign w_ev_crd_hit  = ~w_ev_pkt_pend & (reg_cr[reg_cr_scan] != 17'd0) & i_ev_rdy;
+  assign w_ev_crd_hit  = ~w_ev_pkt_pend & ~reg_fld_pend & (reg_cr[reg_cr_scan] != 17'd0) & i_ev_rdy;
 
   always_comb begin : p_com_ev
     o_ev_vld  = 1'b0;
     o_ev_type = LPARA_EV_PKT[1:0];
     o_ev_q    = 5'd0;
     o_ev_val  = 17'd0;
-    if (w_ev_pkt_pend) begin
-      o_ev_vld  = 1'b1;
-      o_ev_type = LPARA_EV_PKT[1:0];
-      o_ev_q    = reg_plq_tag[w_ev_idx];
-      o_ev_val  = {5'd0, reg_plq_len[w_ev_idx]};
-    end else if (reg_cr[reg_cr_scan] != 17'd0) begin
-      o_ev_vld  = 1'b1;
-      o_ev_type = LPARA_EV_CRD[1:0];
-      o_ev_q    = reg_cr_scan;
-      o_ev_val  = reg_cr[reg_cr_scan];
-    end
+    casez ({w_ev_pkt_pend, reg_fld_pend, (reg_cr[reg_cr_scan] != 17'd0)})
+      3'b1??: begin
+        o_ev_vld  = 1'b1;
+        o_ev_type = LPARA_EV_PKT[1:0];
+        o_ev_q    = reg_plq_tag[w_ev_idx];
+        o_ev_val  = {5'd0, reg_plq_len[w_ev_idx]};
+      end
+      3'b01?: begin
+        o_ev_vld  = 1'b1;
+        o_ev_type = LPARA_EV_FLD[1:0];
+        o_ev_q    = reg_fld_q;
+      end
+      3'b001: begin
+        o_ev_vld  = 1'b1;
+        o_ev_type = LPARA_EV_CRD[1:0];
+        o_ev_q    = reg_cr_scan;
+        o_ev_val  = reg_cr[reg_cr_scan];
+      end
+      default: o_ev_vld = 1'b0;
+    endcase
   end
 
   // Credit scan pointer: moves when the current queue has nothing to report.

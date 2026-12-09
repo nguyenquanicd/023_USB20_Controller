@@ -43,7 +43,7 @@ new = '''  logic [NUM_DMA_CH-1:0] dma_req, dma_ack = 0;
     .PARA_USB2_AXI_DATA_W(AXI_DATA_W), .PARA_USB2_FIFO_DEPTH(FIFO_DEPTH), .PARA_USB2_SG_EN(SG_EN), .PARA_USB2_LPM_EN(LPM_EN),
     .PARA_USB2_SPLIT_EN(SPLIT_EN), .PARA_USB2_TSCALE(TSCALE), .PARA_USB2_PIPE_PHY_IN(PIPE), .PARA_USB2_PIPE_RX(PIPE),
     .PARA_USB2_PIPE_CRC(PIPE), .PARA_USB2_PIPE_MODE(PIPE), .PARA_USB2_PIPE_XREG(PIPE), .PARA_USB2_RAM_1P(PIPE), .PARA_USB2_PIPE_AXS(PIPE),
-    .PARA_USB2_NUM_DMA_CH(NUM_DMA_CH)) dut (
+    .PARA_USB2_NUM_DMA_CH(NUM_DMA_CH), .PARA_USB2_HOST_CHQ_EN(HOST_CHQ_EN), .PARA_USB2_HOST_CHQ_WORDS(HOST_CHQ_WORDS)) dut (
 ''' + '\n'.join(keep) + '''
     .i_axis_awid(awid), .i_axis_awaddr(awaddr), .i_axis_awlen(awlen), .i_axis_awsize(awsize), .i_axis_awburst(awburst),
     .i_axis_awvalid(awvalid), .o_axis_awready(awready), .i_axis_wdata(wdata), .i_axis_wstrb(wstrb), .i_axis_wlast(wlast),
@@ -116,13 +116,16 @@ BFM = r'''  // -----------------------------------------------------------------
     chk(bad == 0, $sformatf("line %0d: %0d read beat(s) differ from the expected data, first beat %0d", line_no, bad, first));
     rready <= 1; ax_rd_bursts++; act_axim++; act_axs++;
   endtask
-  // a_dmareq (REQ-IF-009, DEC-036): a request that falls while no burst is in progress must have been answered by an acknowledge
-  logic [3:0] dreq_d = 0, dack_d = 0; int act_dmareq_chk = 0;
+  // a_dmareq (REQ-IF-009, DEC-036): a request that falls while no burst is in progress must have been answered by an acknowledge,
+  // unless software has disabled the core (write of u2_ctrl with core_en = 0 withdraws the requests, DEC-050)
+  logic [3:0] dreq_d = 0, dack_d = 0; int act_dmareq_chk = 0; logic sw_core_en = 0;
+  always @(posedge clk_bus)
+    if (psel && pwrite && paddr == 16'h0004 && pstrb[0]) sw_core_en <= pwdata[0];   // from the setup phase
   always @(posedge clk_bus) begin
     if (rst_n) begin
       for (int c = 0; c < NUM_DMA_CH; c++) begin
         if (dreq_d[c]) act_dmareq_chk++;
-        if (dreq_d[c] && !dma_req[c] && !dack_d[c] && aw_open == 0 && ar_open == 0 && !awvalid && !arvalid && !wvalid)
+        if (dreq_d[c] && !dma_req[c] && !dack_d[c] && sw_core_en && aw_open == 0 && ar_open == 0 && !awvalid && !arvalid && !wvalid)
           a_fail("a_dmareq", $sformatf("o_dma_req[%0d] fell without an acknowledge and without a burst", c));
       end
     end

@@ -1,0 +1,48 @@
+# Probe results on the unchanged RTL, 2026-12-09 (Verilator, builds dev_utmi8_axim and host_utmi8_axim_ts16, no coverage)
+== hol ctrl
+RESULT PASS checks=15 errors=0
+== hol bug
+FAIL @34194000: line 67: expected data PID 3 with 64 bytes, got 1 byte(s), first 5a
+RESULT FAIL checks=13 errors=1
+== ep0 ctrl
+RESULT PASS checks=15 errors=0
+== ep0 bug
+FAIL @34194000: line 66: expected data PID 3 with 64 bytes, got 1 byte(s), first 5a
+RESULT FAIL checks=13 errors=1
+== pend ctrl
+RESULT PASS checks=29 errors=0
+== pend bug
+FAIL @101300000: line 156: 63 payload byte(s) differ, got 26 48 6e f7 expected ae 3a 58 f9
+RESULT FAIL checks=81 errors=1
+== hhol ctrl
+RESULT PASS checks=20 errors=0
+== hhol bug
+FAIL @10858610000: line 68: expected token PID 1 addr 9 ep 2, got nothing
+FAIL @11358650000: line 69: expected data PID 3 with 64 bytes, got nothing
+RESULT FAIL checks=18 errors=2
+== horder ctrl
+RESULT PASS checks=16 errors=0
+== horder bug
+FAIL @10351136000: line 52: 64 payload byte(s) differ, got 44 20 82 3c expected fa 0f f0 16
+RESULT FAIL checks=20 errors=1
+== rxdone wait
+RESULT PASS checks=16 errors=0
+== rxdone now
+FAIL @29705000: line 61: memory at 40000: 112 byte(s) differ, first at offset 144
+FAIL @29705000: line 62: memory at 40100: 255 byte(s) differ, first at offset 0
+RESULT FAIL checks=16 errors=2
+== axsfl ctrl
+RESULT PASS checks=15 errors=0
+== axsfl bug
+FAIL @54855000: line 73: o_dma_req[0] did not reach 1 within 2000 bus cycles
+FAIL: 1 unexpected packet(s) from the DUT left at the end
+RESULT FAIL checks=24 errors=2
+
+BUG-064, probe_ulpi_swrst.py (dev_ulpi_axim), 2026-12-09
+short form (no recovery step), fc, gap in CLK-BUS cycles: baseline fails gap 1..7, work tree before any BUG-064 fix fails gap 0..6
+full form          baseline   work tree   trial: u_phyif.i_rst_n_phy = w_rst_n_phy (scratch copy only)
+fc:1               FAIL       FAIL        PASS
+fc:6               FAIL       FAIL        PASS
+tx:16, tx:48       FAIL       FAIL        PASS
+lp:0               FAIL       FAIL        FAIL (one a_ulpi_bus rule 5: FC written without waking the PHY; recovery passes)
+acc:0..20          -          PASS        PASS

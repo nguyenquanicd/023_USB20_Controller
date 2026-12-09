@@ -54,6 +54,22 @@ module m_usb2_cfgchk #(
   // Parameter values: 32 or 64; default is 32.
   // Parameter unit: bit
   parameter logic [31:0] PARA_USB2_AXI_DATA_W = 32,
+  // Parameter Description: host OUT queue organisation, 0 two class queues, 1 one per channel.
+  // Parameter values: 0 or 1; default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_USB2_HOST_CHQ_EN = 0,
+  // Parameter Description: size of one channel queue.
+  // Parameter values: 16 to 16384, even for UTMI+ 16; default is 128.
+  // Parameter unit: 32-bit word
+  parameter logic [31:0] PARA_USB2_HOST_CHQ_WORDS = 128,
+  // Parameter Description: device endpoints besides EP0.
+  // Parameter values: 1 to 15; default is 8.
+  // Parameter unit: count
+  parameter logic [31:0] PARA_USB2_NUM_EP = 8,
+  // Parameter Description: host channels.
+  // Parameter values: 1 to 16; default is 8.
+  // Parameter unit: count
+  parameter logic [31:0] PARA_USB2_NUM_HC = 8,
   localparam logic [31:0] LPARA_ONE       = 1,
   localparam logic [31:0] LPARA_ZERO      = 0,
   localparam logic [31:0] LPARA_W16       = 16,
@@ -63,10 +79,22 @@ module m_usb2_cfgchk #(
   localparam logic [31:0] LPARA_MIN_DEPTH = 256,
   localparam logic [31:0] LPARA_MAX_DEPTH = 32768,
   localparam logic [31:0] LPARA_ROW_MUL   = 4,
+  localparam logic [31:0] LPARA_CHQ_MIN   = 16,
+  localparam logic [31:0] LPARA_CHQ_QMAX  = 30,
+  // Illegal channel queues: not a boolean option, too small, odd with a 64-bit row, more words than
+  // the RAM holds, or more queues than the 5-bit queue number can name (NUM_EP + NUM_HC > 30).
+  localparam logic [31:0] LPARA_CHQ_ERR   = (
+      (PARA_USB2_HOST_CHQ_EN > LPARA_ONE) |
+      ((PARA_USB2_HOST_CHQ_EN == LPARA_ONE) & (PARA_USB2_ROLE != LPARA_ZERO) &
+       ((PARA_USB2_HOST_CHQ_WORDS < LPARA_CHQ_MIN) |
+        ((PARA_USB2_UTMI_W == LPARA_W16) & ((PARA_USB2_HOST_CHQ_WORDS & LPARA_ONE) != LPARA_ZERO)) |
+        ((PARA_USB2_NUM_HC * PARA_USB2_HOST_CHQ_WORDS) > PARA_USB2_FIFO_DEPTH) |
+        ((PARA_USB2_NUM_EP + PARA_USB2_NUM_HC) > LPARA_CHQ_QMAX)))) ? 32'd1 : 32'd0,
   // 1 for an illegal parameter combination of sections 4 and 8: split needs a host role, 16-bit
   // UTMI+ cannot be combined with ULPI, scatter-gather needs the master data interface, the slave
   // interface needs a handshake channel, the depth is a power of two in range, the timer divider
-  // is one of the allowed values, and the AXI data width is four chunks of the UTMI+ width.
+  // is one of the allowed values, the AXI data width is four chunks of the UTMI+ width, and the
+  // channel queues of the host are legal.
   localparam logic [31:0] LPARA_CFG_ERR   = (
       ((PARA_USB2_SPLIT_EN == LPARA_ONE) & (PARA_USB2_ROLE == LPARA_ZERO)) |
       ((PARA_USB2_PHY_IF == LPARA_ONE) & (PARA_USB2_UTMI_W == LPARA_W16)) |
@@ -76,7 +104,8 @@ module m_usb2_cfgchk #(
       ((PARA_USB2_FIFO_DEPTH & (PARA_USB2_FIFO_DEPTH - LPARA_ONE)) != LPARA_ZERO) |
       ((PARA_USB2_TSCALE != LPARA_ONE) & (PARA_USB2_TSCALE != LPARA_TS_16) &
       (PARA_USB2_TSCALE != LPARA_TS_256) & (PARA_USB2_TSCALE != LPARA_TS_4096)) |
-      (PARA_USB2_AXI_DATA_W != (PARA_USB2_UTMI_W * LPARA_ROW_MUL))) ? 32'd1 : 32'd0
+      (PARA_USB2_AXI_DATA_W != (PARA_USB2_UTMI_W * LPARA_ROW_MUL)) |
+      (LPARA_CHQ_ERR != LPARA_ZERO)) ? 32'd1 : 32'd0
 ) (
   // Elaboration result
   output logic o_cfg_err

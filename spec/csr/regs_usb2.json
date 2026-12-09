@@ -73,7 +73,7 @@
      "bits": "[5]",
      "type": "rw",
      "reset": "0x0",
-     "description": "DMA enable. Lets the AXI4 master DMA or the DMA request logic serve FIFO traffic.\n\nUsage: Set after the dma_cfg and the endpoint or channel address registers are programmed.\n\nValues:\n0x0 DMA disabled, software moves data through the FIFO window (reset value);\n0x1 DMA enabled.\n\nUnit: none.\n\nLimits: none."
+     "description": "DMA enable. Lets the AXI4 master DMA or the DMA request logic serve FIFO traffic; clearing it pauses the master DMA at a packet boundary.\n\nUsage: Set after the dma_cfg and the endpoint or channel address registers are programmed.\n\nValues:\n0x0 DMA disabled, software moves data through the FIFO window (reset value);\n0x1 DMA enabled.\n\nUnit: none.\n\nLimits: none."
     },
     {
      "name": "ahb_err_stop",
@@ -174,8 +174,22 @@
      "description": "Free command entries. The number of free entries of the register command FIFO that carries CSR writes to the CLK-PHY domain.\n\nUsage: Read before a burst of writes to endpoint, channel, FIFO, role or enable fields; issue at most this many writes before reading it again.\n\nValues:\n0x0 FIFO full: further writes to crossing fields are dropped and xq_ovf is set;\n0x1 to 0x8 free entries (reset value 0x8);\n0x9 to 0x3F reserved.\n\nUnit: entry.\n\nLimits: 0 to 8."
     },
     {
+     "name": "rx_idle",
+     "bits": "[17]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Receive DMA idle. No received data waits to be written to memory by the AXI4 master DMA.\n\nUsage: Read after a done flag of an OUT endpoint or IN channel, before the buffer is used; when it reads 0 wait for the rx_idle interrupt. Reads 1 in AXI slave builds.\n\nValues:\n0x0 received data is still on its way to memory;\n0x1 idle: every received packet is in memory (reset value).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "tx_idle",
+     "bits": "[18]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "Transmit DMA idle. The AXI4 master DMA reads no transmit buffer and no armed job can start now.\n\nUsage: Read after ep_dis or ch_halt, before the buffer or the address register of the stopped transfer is reused; when it reads 0 wait for the tx_idle interrupt. Reads 1 in AXI slave builds.\n\nValues:\n0x0 a transmit buffer is in use or a job can start;\n0x1 idle; jobs that wait for room in their queue do not count (reset value).\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:17]",
+     "bits": "[31:19]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -461,8 +475,22 @@
      "description": "Register command FIFO overflow. Raw event flag set by hardware when the cause occurs.\n\nUsage: Hardware sets it on the event; software writes 1 to clear it; a new event in the same cycle wins over the clear.\n\nValues:\n0x0 no event (reset value);\n0x1 event occurred.\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "rx_idle",
+     "bits": "[25]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "The receive DMA became idle. Raw event flag set by hardware when the cause occurs.\n\nUsage: Hardware sets it on the event; software writes 1 to clear it; a new event in the same cycle wins over the clear.\n\nValues:\n0x0 no event (reset value);\n0x1 event occurred.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "tx_idle",
+     "bits": "[26]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "The transmit DMA became idle. Raw event flag set by hardware when the cause occurs.\n\nUsage: Hardware sets it on the event; software writes 1 to clear it; a new event in the same cycle wins over the clear.\n\nValues:\n0x0 no event (reset value);\n0x1 event occurred.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:25]",
+     "bits": "[31:27]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -650,8 +678,22 @@
      "description": "Enable of the interrupt cause: register command FIFO overflow. Lets the raw flag reach o_int_usb.\n\nUsage: Set after the driver handler is installed; clear to mask the cause.\n\nValues:\n0x0 cause masked (reset value);\n0x1 cause enabled.\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "rx_idle",
+     "bits": "[25]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Enable of the interrupt cause: the receive DMA became idle. Lets the raw flag reach o_int_usb.\n\nUsage: Set after the driver handler is installed; clear to mask the cause.\n\nValues:\n0x0 cause masked (reset value);\n0x1 cause enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "tx_idle",
+     "bits": "[26]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Enable of the interrupt cause: the transmit DMA became idle. Lets the raw flag reach o_int_usb.\n\nUsage: Set after the driver handler is installed; clear to mask the cause.\n\nValues:\n0x0 cause masked (reset value);\n0x1 cause enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:25]",
+     "bits": "[31:27]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -839,8 +881,22 @@
      "description": "Injection of the interrupt cause: register command FIFO overflow. A rising edge raises the raw flag.\n\nUsage: Write 0 and then 1 to raise the raw flag for driver tests; hardware raises the event on the 0 to 1 edge.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject the event on the rising edge.\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "rx_idle",
+     "bits": "[25]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Injection of the interrupt cause: the receive DMA became idle. A rising edge raises the raw flag.\n\nUsage: Write 0 and then 1 to raise the raw flag for driver tests; hardware raises the event on the 0 to 1 edge.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject the event on the rising edge.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "tx_idle",
+     "bits": "[26]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Injection of the interrupt cause: the transmit DMA became idle. A rising edge raises the raw flag.\n\nUsage: Write 0 and then 1 to raise the raw flag for driver tests; hardware raises the event on the 0 to 1 edge.\n\nValues:\n0x0 no injection (reset value);\n0x1 inject the event on the rising edge.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:25]",
+     "bits": "[31:27]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -1028,8 +1084,22 @@
      "description": "Masked status of the interrupt cause: register command FIFO overflow. Equals raw AND enable.\n\nUsage: Read in the interrupt handler to find the active causes.\n\nValues:\n0x0 cause inactive or masked (reset value);\n0x1 cause active and enabled.\n\nUnit: none.\n\nLimits: none."
     },
     {
+     "name": "rx_idle",
+     "bits": "[25]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked status of the interrupt cause: the receive DMA became idle. Equals raw AND enable.\n\nUsage: Read in the interrupt handler to find the active causes.\n\nValues:\n0x0 cause inactive or masked (reset value);\n0x1 cause active and enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
+     "name": "tx_idle",
+     "bits": "[26]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Masked status of the interrupt cause: the transmit DMA became idle. Equals raw AND enable.\n\nUsage: Read in the interrupt handler to find the active causes.\n\nValues:\n0x0 cause inactive or masked (reset value);\n0x1 cause active and enabled.\n\nUnit: none.\n\nLimits: none."
+    },
+    {
      "name": "reserved",
-     "bits": "[31:25]",
+     "bits": "[31:27]",
      "type": "ro",
      "reset": "0x0",
      "description": ""
@@ -1536,14 +1606,14 @@
      "bits": "[1]",
      "type": "rwi",
      "reset": "0x0",
-     "description": "Transmit region flush. Discards the data of the region selected by tx_sel.\n\nUsage: Write tx_sel first and then 1; hardware clears the bit when the flush is done.\n\nValues:\n0x0 idle (reset value);\n0x1 flush requested.\n\nUnit: none.\n\nLimits: none."
+     "description": "Transmit region flush. Discards the data of the region selected by tx_sel and ends the DMA job that fills it.\n\nUsage: Disable the endpoint or channel first; write tx_sel and then 1; hardware clears the bit when the flush is done, and the DMA or the write window of the region starts again only after the data already on its way was discarded.\n\nValues:\n0x0 idle (reset value);\n0x1 flush requested.\n\nUnit: none.\n\nLimits: none."
     },
     {
      "name": "tx_sel",
      "bits": "[6:2]",
      "type": "rw",
      "reset": "0x0",
-     "description": "Transmit region select. Chooses which transmit region fl_tx clears.\n\nUsage: Write before fl_tx.\n\nValues:\n0x0 to 0xF device IN endpoint number (reset value 0x0);\n0x10 host non-periodic region;\n0x11 host periodic region;\n0x12 to 0x1F reserved.\n\nUnit: none.\n\nLimits: none."
+     "description": "Transmit region select. Chooses which transmit region fl_tx clears.\n\nUsage: Write before fl_tx.\n\nValues:\n0x0 to 0xF device IN endpoint number (reset value 0x0);\n0x10 host non-periodic region, or the queue of channel 0 when every channel has its own queue;\n0x11 host periodic region, or the queue of channel 1;\n0x12 to 0x1F the queues of channels 2 to 15 when every channel has its own queue, else reserved.\n\nUnit: none.\n\nLimits: none."
     },
     {
      "name": "reserved",
@@ -1655,7 +1725,7 @@
      "bits": "[4:0]",
      "type": "rw",
      "reset": "0x0",
-     "description": "Mapped region. The FIFO region that the DMA channel serves.\n\nUsage: Write before dma_en; one region per channel.\n\nValues:\n0x0 to 0xF device endpoint number: the IN endpoint of a write window, or the endpoint tag of the packets of a read window (reset value 0x0);\n0x1E host non-periodic queue (write window);\n0x1F host periodic queue (write window).\n\nUnit: none.\n\nLimits: none."
+     "description": "Mapped region. The FIFO region that the DMA channel serves.\n\nUsage: Write before dma_en; one region per channel.\n\nValues:\n0x0 to 0xF device endpoint number: the IN endpoint of a write window, or the endpoint tag of the packets of a read window (reset value 0x0);\n0x10 to 0x1F write window of host channel 0 to 15 when every channel has its own queue;\n0x1E host non-periodic queue (write window, shared class queues);\n0x1F host periodic queue (write window, shared class queues).\n\nUnit: none.\n\nLimits: none."
     },
     {
      "name": "dir_in",
