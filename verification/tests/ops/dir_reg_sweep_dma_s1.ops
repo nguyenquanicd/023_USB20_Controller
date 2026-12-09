@@ -1,0 +1,764 @@
+# scenario dir_reg_sweep_dma seed 1
+CHK DRS-ONES
+W 2c 300000
+W 30 ffff
+W 34 fffff
+W 38 ffffffff
+W 40 ffffffff
+W 44 ffffffff
+W 48 ffffffff
+W 60 7
+W 100 7f
+W 104 7f
+W 108 7f
+W 10c 7f
+W 110 7f
+W 114 7f
+W 118 7f
+W 11c 7f
+W 120 7f
+W 124 7f
+W 128 7f
+W 12c 7f
+W 130 7f
+W 134 7f
+W 138 7f
+W 13c 7f
+W 200 7803fff
+W 204 7803fff
+W 208 7803fff
+W 20c 7803fff
+W 210 7803fff
+W 240 1fffffff
+W 244 1fffffff
+W 248 1fffffff
+W 24c 1fffffff
+W 250 1fffffff
+W 280 ffffffff
+W 284 ffffffff
+W 288 ffffffff
+W 28c ffffffff
+W 290 ffffffff
+W 2c0 ffffffff
+W 2c4 ffffffff
+W 2c8 ffffffff
+W 2cc ffffffff
+W 2d0 ffffffff
+W 340 3ff
+W 344 3ff
+W 348 3ff
+W 34c 3ff
+W 350 3ff
+W 400 7803fff
+W 404 7803fff
+W 408 7803fff
+W 40c 7803fff
+W 410 7803fff
+W 440 1fffffff
+W 444 1fffffff
+W 448 1fffffff
+W 44c 1fffffff
+W 450 1fffffff
+W 480 ffffffff
+W 484 ffffffff
+W 488 ffffffff
+W 48c ffffffff
+W 490 ffffffff
+W 500 3ff
+W 504 3ff
+W 508 3ff
+W 50c 3ff
+W 510 3ff
+W 68 ffffffff
+W 6c ffffffff
+IB c8
+R 2c 300000 fff00000
+R 30 ffff ffffffff
+R 34 fffff ffffffff
+R 38 ffffffff ffffffff
+R 40 ffffffff ffffffff
+R 44 ffffffff ffffffff
+R 48 ffffffff ffffffff
+R 60 7 ffffffff
+R 100 7f ffffffff
+R 104 7f ffffffff
+R 108 7f ffffffff
+R 10c 7f ffffffff
+R 110 7f ffffffff
+R 114 7f ffffffff
+R 118 7f ffffffff
+R 11c 7f ffffffff
+R 120 7f ffffffff
+R 124 7f ffffffff
+R 128 7f ffffffff
+R 12c 7f ffffffff
+R 130 7f ffffffff
+R 134 7f ffffffff
+R 138 7f ffffffff
+R 13c 7f ffffffff
+R 200 7803fff f7803fff
+R 204 7803fff f7803fff
+R 208 7803fff f7803fff
+R 20c 7803fff f7803fff
+R 210 7803fff f7803fff
+R 240 1fffffff ffffffff
+R 244 1fffffff ffffffff
+R 248 1fffffff ffffffff
+R 24c 1fffffff ffffffff
+R 250 1fffffff ffffffff
+R 280 ffffffff ffffffff
+R 284 ffffffff ffffffff
+R 288 ffffffff ffffffff
+R 28c ffffffff ffffffff
+R 290 ffffffff ffffffff
+R 2c0 ffffffff ffffffff
+R 2c4 ffffffff ffffffff
+R 2c8 ffffffff ffffffff
+R 2cc ffffffff ffffffff
+R 2d0 ffffffff ffffffff
+R 340 3ff ffffffff
+R 344 3ff ffffffff
+R 348 3ff ffffffff
+R 34c 3ff ffffffff
+R 350 3ff ffffffff
+R 400 7803fff f7803fff
+R 404 7803fff f7803fff
+R 408 7803fff f7803fff
+R 40c 7803fff f7803fff
+R 410 7803fff f7803fff
+R 440 1fffffff ffffffff
+R 444 1fffffff ffffffff
+R 448 1fffffff ffffffff
+R 44c 1fffffff ffffffff
+R 450 1fffffff ffffffff
+R 480 ffffffff ffffffff
+R 484 ffffffff ffffffff
+R 488 ffffffff ffffffff
+R 48c ffffffff ffffffff
+R 490 ffffffff ffffffff
+R 500 3ff ffffffff
+R 504 3ff ffffffff
+R 508 3ff ffffffff
+R 50c 3ff ffffffff
+R 510 3ff ffffffff
+R 68 ffffffff ffffffff
+R 6c ffffffff ffffffff
+W 2c 200000
+W 30 abab
+W 34 8a8a8
+W 38 a9a9a9a9
+W 40 aeaeaeae
+W 44 afafafaf
+W 48 acacacac
+W 60 5
+W 100 22
+W 104 23
+W 108 20
+W 10c 21
+W 110 26
+W 114 27
+W 118 24
+W 11c 25
+W 120 3a
+W 124 3b
+W 128 38
+W 12c 39
+W 130 3e
+W 134 3f
+W 138 3c
+W 13c 3d
+W 200 28032b2
+W 204 38033b3
+W 208 8030b0
+W 20c 18031b1
+W 210 68036b6
+W 240 17b7b7b7
+W 244 14b4b4b4
+W 248 15b5b5b5
+W 24c a8a8a8a
+W 250 b8b8b8b
+W 280 88888888
+W 284 89898989
+W 288 8e8e8e8e
+W 28c 8f8f8f8f
+W 290 8c8c8c8c
+W 2c0 8d8d8d8d
+W 2c4 82828282
+W 2c8 83838383
+W 2cc 80808080
+W 2d0 81818181
+W 340 286
+W 344 387
+W 348 84
+W 34c 185
+W 350 29a
+W 400 3801b9b
+W 404 801898
+W 408 1801999
+W 40c 6801e9e
+W 410 7801f9f
+W 440 1c9c9c9c
+W 444 1d9d9d9d
+W 448 12929292
+W 44c 13939393
+W 450 10909090
+W 480 91919191
+W 484 96969696
+W 488 97979797
+W 48c 94949494
+W 490 95959595
+W 500 2ea
+W 504 3eb
+W 508 e8
+W 50c 1e9
+W 510 2ee
+W 68 efefefef
+W 6c ecececec
+IB c8
+CHK DRS-ALT
+R 2c 200000 fff00000
+R 30 abab ffffffff
+R 34 8a8a8 ffffffff
+R 38 a9a9a9a9 ffffffff
+R 40 aeaeaeae ffffffff
+R 44 afafafaf ffffffff
+R 48 acacacac ffffffff
+R 60 5 ffffffff
+R 100 22 ffffffff
+R 104 23 ffffffff
+R 108 20 ffffffff
+R 10c 21 ffffffff
+R 110 26 ffffffff
+R 114 27 ffffffff
+R 118 24 ffffffff
+R 11c 25 ffffffff
+R 120 3a ffffffff
+R 124 3b ffffffff
+R 128 38 ffffffff
+R 12c 39 ffffffff
+R 130 3e ffffffff
+R 134 3f ffffffff
+R 138 3c ffffffff
+R 13c 3d ffffffff
+R 200 28032b2 f7803fff
+R 204 38033b3 f7803fff
+R 208 8030b0 f7803fff
+R 20c 18031b1 f7803fff
+R 210 68036b6 f7803fff
+R 240 17b7b7b7 ffffffff
+R 244 14b4b4b4 ffffffff
+R 248 15b5b5b5 ffffffff
+R 24c a8a8a8a ffffffff
+R 250 b8b8b8b ffffffff
+R 280 88888888 ffffffff
+R 284 89898989 ffffffff
+R 288 8e8e8e8e ffffffff
+R 28c 8f8f8f8f ffffffff
+R 290 8c8c8c8c ffffffff
+R 2c0 8d8d8d8d ffffffff
+R 2c4 82828282 ffffffff
+R 2c8 83838383 ffffffff
+R 2cc 80808080 ffffffff
+R 2d0 81818181 ffffffff
+R 340 286 ffffffff
+R 344 387 ffffffff
+R 348 84 ffffffff
+R 34c 185 ffffffff
+R 350 29a ffffffff
+R 400 3801b9b f7803fff
+R 404 801898 f7803fff
+R 408 1801999 f7803fff
+R 40c 6801e9e f7803fff
+R 410 7801f9f f7803fff
+R 440 1c9c9c9c ffffffff
+R 444 1d9d9d9d ffffffff
+R 448 12929292 ffffffff
+R 44c 13939393 ffffffff
+R 450 10909090 ffffffff
+R 480 91919191 ffffffff
+R 484 96969696 ffffffff
+R 488 97979797 ffffffff
+R 48c 94949494 ffffffff
+R 490 95959595 ffffffff
+R 500 2ea ffffffff
+R 504 3eb ffffffff
+R 508 e8 ffffffff
+R 50c 1e9 ffffffff
+R 510 2ee ffffffff
+R 68 efefefef ffffffff
+R 6c ecececec ffffffff
+W 2c 100000
+W 30 5454
+W 34 75757
+W 38 56565656
+W 40 51515151
+W 44 50505050
+W 48 53535353
+W 60 2
+W 100 5d
+W 104 5c
+W 108 5f
+W 10c 5e
+W 110 59
+W 114 58
+W 118 5b
+W 11c 5a
+W 120 45
+W 124 44
+W 128 47
+W 12c 46
+W 130 41
+W 134 40
+W 138 43
+W 13c 42
+W 200 5000d4d
+W 204 4000c4c
+W 208 7000f4f
+W 20c 6000e4e
+W 210 1000949
+W 240 8484848
+W 244 b4b4b4b
+W 248 a4a4a4a
+W 24c 15757575
+W 250 14747474
+W 280 77777777
+W 284 76767676
+W 288 71717171
+W 28c 70707070
+W 290 73737373
+W 2c0 72727272
+W 2c4 7d7d7d7d
+W 2c8 7c7c7c7c
+W 2cc 7f7f7f7f
+W 2d0 7e7e7e7e
+W 340 179
+W 344 78
+W 348 37b
+W 34c 27a
+W 350 165
+W 400 4002464
+W 404 7002767
+W 408 6002666
+W 40c 1002161
+W 410 2060
+W 440 3636363
+W 444 2626262
+W 448 d6d6d6d
+W 44c c6c6c6c
+W 450 f6f6f6f
+W 480 6e6e6e6e
+W 484 69696969
+W 488 68686868
+W 48c 6b6b6b6b
+W 490 6a6a6a6a
+W 500 115
+W 504 14
+W 508 317
+W 50c 216
+W 510 111
+W 68 10101010
+W 6c 13131313
+IB c8
+CHK DRS-ALT
+R 2c 100000 fff00000
+R 30 5454 ffffffff
+R 34 75757 ffffffff
+R 38 56565656 ffffffff
+R 40 51515151 ffffffff
+R 44 50505050 ffffffff
+R 48 53535353 ffffffff
+R 60 2 ffffffff
+R 100 5d ffffffff
+R 104 5c ffffffff
+R 108 5f ffffffff
+R 10c 5e ffffffff
+R 110 59 ffffffff
+R 114 58 ffffffff
+R 118 5b ffffffff
+R 11c 5a ffffffff
+R 120 45 ffffffff
+R 124 44 ffffffff
+R 128 47 ffffffff
+R 12c 46 ffffffff
+R 130 41 ffffffff
+R 134 40 ffffffff
+R 138 43 ffffffff
+R 13c 42 ffffffff
+R 200 5000d4d f7803fff
+R 204 4000c4c f7803fff
+R 208 7000f4f f7803fff
+R 20c 6000e4e f7803fff
+R 210 1000949 f7803fff
+R 240 8484848 ffffffff
+R 244 b4b4b4b ffffffff
+R 248 a4a4a4a ffffffff
+R 24c 15757575 ffffffff
+R 250 14747474 ffffffff
+R 280 77777777 ffffffff
+R 284 76767676 ffffffff
+R 288 71717171 ffffffff
+R 28c 70707070 ffffffff
+R 290 73737373 ffffffff
+R 2c0 72727272 ffffffff
+R 2c4 7d7d7d7d ffffffff
+R 2c8 7c7c7c7c ffffffff
+R 2cc 7f7f7f7f ffffffff
+R 2d0 7e7e7e7e ffffffff
+R 340 179 ffffffff
+R 344 78 ffffffff
+R 348 37b ffffffff
+R 34c 27a ffffffff
+R 350 165 ffffffff
+R 400 4002464 f7803fff
+R 404 7002767 f7803fff
+R 408 6002666 f7803fff
+R 40c 1002161 f7803fff
+R 410 2060 f7803fff
+R 440 3636363 ffffffff
+R 444 2626262 ffffffff
+R 448 d6d6d6d ffffffff
+R 44c c6c6c6c ffffffff
+R 450 f6f6f6f ffffffff
+R 480 6e6e6e6e ffffffff
+R 484 69696969 ffffffff
+R 488 68686868 ffffffff
+R 48c 6b6b6b6b ffffffff
+R 490 6a6a6a6a ffffffff
+R 500 115 ffffffff
+R 504 14 ffffffff
+R 508 317 ffffffff
+R 50c 216 ffffffff
+R 510 111 ffffffff
+R 68 10101010 ffffffff
+R 6c 13131313 ffffffff
+W 2c 200000
+W 30 584a
+W 34 16adf
+W 38 cd613e30
+W 40 c386bbc4
+W 44 1027c4d1
+W 48 414c343c
+W 60 1
+W 100 7b
+W 104 44
+W 108 23
+W 10c 61
+W 110 1b
+W 114 16
+W 118 16
+W 11c 2d
+W 120 c
+W 124 2
+W 128 28
+W 12c 66
+W 130 32
+W 134 d
+W 138 6
+W 13c 76
+W 200 3000985
+W 204 4003159
+W 208 8005a6
+W 20c 2001a58
+W 210 200252d
+W 240 42e3d43
+W 244 18b6d8fe
+W 248 d447e35
+W 24c 1a902931
+W 250 1755d4c1
+W 280 f1fd42a2
+W 284 1a2b8f1f
+W 288 e6c3f339
+W 28c 51431193
+W 290 7d4bedc
+W 2c0 5b6e6e3
+W 2c4 6839eb9
+W 2c8 a648a7dd
+W 2cc 8a9a021e
+W 2d0 25b413f
+W 340 4a
+W 344 2d9
+W 348 1cf
+W 34c 3f9
+W 350 2df
+W 400 c42
+W 404 40014f5
+W 408 18039e0
+W 40c 7003787
+W 410 70038bc
+W 440 18c0c8fd
+W 444 381e88f
+W 448 101966a0
+W 44c 106d3fef
+W 450 1eed8d14
+W 480 8d88348a
+W 484 3bab6c39
+W 488 587fd280
+W 48c 3b1a11df
+W 490 ad45f23d
+W 500 a9
+W 504 9a
+W 508 294
+W 50c 2f7
+W 510 aa
+W 68 ed2f89d9
+W 6c 5805975
+IB c8
+CHK DRS-ALT
+R 2c 200000 fff00000
+R 30 584a ffffffff
+R 34 16adf ffffffff
+R 38 cd613e30 ffffffff
+R 40 c386bbc4 ffffffff
+R 44 1027c4d1 ffffffff
+R 48 414c343c ffffffff
+R 60 1 ffffffff
+R 100 7b ffffffff
+R 104 44 ffffffff
+R 108 23 ffffffff
+R 10c 61 ffffffff
+R 110 1b ffffffff
+R 114 16 ffffffff
+R 118 16 ffffffff
+R 11c 2d ffffffff
+R 120 c ffffffff
+R 124 2 ffffffff
+R 128 28 ffffffff
+R 12c 66 ffffffff
+R 130 32 ffffffff
+R 134 d ffffffff
+R 138 6 ffffffff
+R 13c 76 ffffffff
+R 200 3000985 f7803fff
+R 204 4003159 f7803fff
+R 208 8005a6 f7803fff
+R 20c 2001a58 f7803fff
+R 210 200252d f7803fff
+R 240 42e3d43 ffffffff
+R 244 18b6d8fe ffffffff
+R 248 d447e35 ffffffff
+R 24c 1a902931 ffffffff
+R 250 1755d4c1 ffffffff
+R 280 f1fd42a2 ffffffff
+R 284 1a2b8f1f ffffffff
+R 288 e6c3f339 ffffffff
+R 28c 51431193 ffffffff
+R 290 7d4bedc ffffffff
+R 2c0 5b6e6e3 ffffffff
+R 2c4 6839eb9 ffffffff
+R 2c8 a648a7dd ffffffff
+R 2cc 8a9a021e ffffffff
+R 2d0 25b413f ffffffff
+R 340 4a ffffffff
+R 344 2d9 ffffffff
+R 348 1cf ffffffff
+R 34c 3f9 ffffffff
+R 350 2df ffffffff
+R 400 c42 f7803fff
+R 404 40014f5 f7803fff
+R 408 18039e0 f7803fff
+R 40c 7003787 f7803fff
+R 410 70038bc f7803fff
+R 440 18c0c8fd ffffffff
+R 444 381e88f ffffffff
+R 448 101966a0 ffffffff
+R 44c 106d3fef ffffffff
+R 450 1eed8d14 ffffffff
+R 480 8d88348a ffffffff
+R 484 3bab6c39 ffffffff
+R 488 587fd280 ffffffff
+R 48c 3b1a11df ffffffff
+R 490 ad45f23d ffffffff
+R 500 a9 ffffffff
+R 504 9a ffffffff
+R 508 294 ffffffff
+R 50c 2f7 ffffffff
+R 510 aa ffffffff
+R 68 ed2f89d9 ffffffff
+R 6c 5805975 ffffffff
+W 2c 0
+W 30 0
+W 34 0
+W 38 0
+W 40 0
+W 44 0
+W 48 0
+W 60 0
+W 100 0
+W 104 0
+W 108 0
+W 10c 0
+W 110 0
+W 114 0
+W 118 0
+W 11c 0
+W 120 0
+W 124 0
+W 128 0
+W 12c 0
+W 130 0
+W 134 0
+W 138 0
+W 13c 0
+W 200 0
+W 204 0
+W 208 0
+W 20c 0
+W 210 0
+W 240 0
+W 244 0
+W 248 0
+W 24c 0
+W 250 0
+W 280 0
+W 284 0
+W 288 0
+W 28c 0
+W 290 0
+W 2c0 0
+W 2c4 0
+W 2c8 0
+W 2cc 0
+W 2d0 0
+W 340 0
+W 344 0
+W 348 0
+W 34c 0
+W 350 0
+W 400 0
+W 404 0
+W 408 0
+W 40c 0
+W 410 0
+W 440 0
+W 444 0
+W 448 0
+W 44c 0
+W 450 0
+W 480 0
+W 484 0
+W 488 0
+W 48c 0
+W 490 0
+W 500 0
+W 504 0
+W 508 0
+W 50c 0
+W 510 0
+W 68 0
+W 6c 0
+IB c8
+CHK DRS-ZERO
+R 2c 0 fff00000
+R 30 0 ffffffff
+R 34 0 ffffffff
+R 38 0 ffffffff
+R 40 0 ffffffff
+R 44 0 ffffffff
+R 48 0 ffffffff
+R 60 0 ffffffff
+R 100 0 ffffffff
+R 104 0 ffffffff
+R 108 0 ffffffff
+R 10c 0 ffffffff
+R 110 0 ffffffff
+R 114 0 ffffffff
+R 118 0 ffffffff
+R 11c 0 ffffffff
+R 120 0 ffffffff
+R 124 0 ffffffff
+R 128 0 ffffffff
+R 12c 0 ffffffff
+R 130 0 ffffffff
+R 134 0 ffffffff
+R 138 0 ffffffff
+R 13c 0 ffffffff
+R 200 0 f7803fff
+R 204 0 f7803fff
+R 208 0 f7803fff
+R 20c 0 f7803fff
+R 210 0 f7803fff
+R 240 0 ffffffff
+R 244 0 ffffffff
+R 248 0 ffffffff
+R 24c 0 ffffffff
+R 250 0 ffffffff
+R 280 0 ffffffff
+R 284 0 ffffffff
+R 288 0 ffffffff
+R 28c 0 ffffffff
+R 290 0 ffffffff
+R 2c0 0 ffffffff
+R 2c4 0 ffffffff
+R 2c8 0 ffffffff
+R 2cc 0 ffffffff
+R 2d0 0 ffffffff
+R 340 0 ffffffff
+R 344 0 ffffffff
+R 348 0 ffffffff
+R 34c 0 ffffffff
+R 350 0 ffffffff
+R 400 0 f7803fff
+R 404 0 f7803fff
+R 408 0 f7803fff
+R 40c 0 f7803fff
+R 410 0 f7803fff
+R 440 0 ffffffff
+R 444 0 ffffffff
+R 448 0 ffffffff
+R 44c 0 ffffffff
+R 450 0 ffffffff
+R 480 0 ffffffff
+R 484 0 ffffffff
+R 488 0 ffffffff
+R 48c 0 ffffffff
+R 490 0 ffffffff
+R 500 0 ffffffff
+R 504 0 ffffffff
+R 508 0 ffffffff
+R 50c 0 ffffffff
+R 510 0 ffffffff
+R 68 0 ffffffff
+R 6c 0 ffffffff
+W 10 1ffffff
+IB 28
+W 14 0
+W 18 0
+IB 28
+W 18 1ffffff
+CHK DRS-INJ
+P 10 1ffffff 1ffffff 190
+R 1c 0 1ffffff
+XP 1 0 1
+W 14 1ffffff
+IB 28
+CHK DRS-EN
+R 1c 1ffffff 1ffffff
+WP 1 1 1 190
+W 18 0
+W 10 1ffffff
+CHK DRS-W1C
+P 10 0 1ffffff 190
+WP 1 0 1 190
+W 14 0
+W 10 1ffffff
+IB 28
+W 14 0
+W 18 0
+IB 28
+W 18 1ffffff
+CHK DRS-INJ
+P 10 1ffffff 1ffffff 190
+R 1c 0 1ffffff
+XP 1 0 1
+W 14 1ffffff
+IB 28
+CHK DRS-EN
+R 1c 1ffffff 1ffffff
+WP 1 1 1 190
+W 18 0
+W 10 1ffffff
+CHK DRS-W1C
+P 10 0 1ffffff 190
+WP 1 0 1 190
+W 14 0
+END

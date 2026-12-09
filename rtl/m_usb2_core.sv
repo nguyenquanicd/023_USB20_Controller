@@ -110,8 +110,22 @@ module m_usb2_core #(
   // Parameter values: 1, 16, 256 or 4096; default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_USB2_TSCALE = 1,
+  // Parameter Description: host OUT queue organisation: 0 two class queues (fifo_hnp, fifo_hpt),
+  // each holding the data of one channel at a time; 1 one queue per host channel (DEC-051).
+  // Parameter values: 0 or 1; default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_USB2_HOST_CHQ_EN = 0,
+  // Parameter Description: size of one channel queue when PARA_USB2_HOST_CHQ_EN is 1. Channel n
+  // uses the words fifo_hnp.start + n * this size. Sizing: at least ceil(largest MPS / 4) words,
+  // twice that for back-to-back packets, and PARA_USB2_NUM_HC times this size plus the receive
+  // region within PARA_USB2_FIFO_DEPTH.
+  // Parameter values: 16 to 16384, even for UTMI+ 16; default is 128.
+  // Parameter unit: 32-bit word
+  parameter logic [31:0] PARA_USB2_HOST_CHQ_WORDS = 128,
   localparam logic [31:0] LPARA_NEP1 = PARA_USB2_NUM_EP + 32'd1,
-  localparam logic [31:0] LPARA_NQ = PARA_USB2_NUM_EP + 32'd4,
+  localparam logic [31:0] LPARA_CHQ = ((PARA_USB2_HOST_CHQ_EN != 32'd0) & (PARA_USB2_ROLE != 32'd0)) ? 32'd1 : 32'd0,
+  localparam logic [31:0] LPARA_HQ_N = (LPARA_CHQ != 32'd0) ? PARA_USB2_NUM_HC : 32'd2,
+  localparam logic [31:0] LPARA_NQ = PARA_USB2_NUM_EP + 32'd2 + LPARA_HQ_N,
   localparam logic [31:0] LPARA_HQ_NP = PARA_USB2_NUM_EP + 32'd2,
   localparam logic [31:0] LPARA_ROW_W = PARA_USB2_UTMI_W * 32'd4,
   localparam logic [31:0] LPARA_FIFO_LOG2 = $clog2(PARA_USB2_FIFO_DEPTH),
@@ -263,6 +277,9 @@ module m_usb2_core #(
   logic w_soft_req;
   logic w_phy_hold;
   logic w_soft_busy;
+  logic w_soft_act;
+  logic w_soft_phy;
+  logic w_bus_quiet;
   logic w_soft_clr;
   logic w_role_bus;
   logic w_ocur_flag;
@@ -568,7 +585,16 @@ module m_usb2_core #(
   logic w_acc_edge;
   logic w_lpclr_edge;
   logic [LPARA_NEP1*17-1:0] w_ep_cnt;
-  logic [33:0] w_hq_cnt;
+  logic [LPARA_HQ_N*17-1:0] w_hq_cnt;
+  logic [7:0] w_hq_own;
+  logic w_host_hq_busy;
+  logic w_rx_pend;
+  logic w_rx_pend_bus;
+  logic w_dma_rx_idle;
+  logic w_dma_tx_idle;
+  logic w_evt_dma_rx_idle;
+  logic w_evt_dma_tx_idle;
+  logic [PARA_USB2_NUM_HC-1:0] w_hc_halt_set;
 
   // Elaboration check of the parameters.
   m_usb2_cfgchk #(
@@ -581,7 +607,11 @@ module m_usb2_core #(
     .PARA_USB2_NUM_DMA_CH (PARA_USB2_NUM_DMA_CH),
     .PARA_USB2_FIFO_DEPTH (PARA_USB2_FIFO_DEPTH),
     .PARA_USB2_TSCALE     (PARA_USB2_TSCALE),
-    .PARA_USB2_AXI_DATA_W (PARA_USB2_AXI_DATA_W)
+    .PARA_USB2_AXI_DATA_W (PARA_USB2_AXI_DATA_W),
+    .PARA_USB2_HOST_CHQ_EN    (PARA_USB2_HOST_CHQ_EN),
+    .PARA_USB2_HOST_CHQ_WORDS (PARA_USB2_HOST_CHQ_WORDS),
+    .PARA_USB2_NUM_EP         (PARA_USB2_NUM_EP),
+    .PARA_USB2_NUM_HC         (PARA_USB2_NUM_HC)
   ) u_cfgchk (
     .o_cfg_err ()   // marker for tb_cfgchk; an illegal set stops elaboration
   );
@@ -597,6 +627,9 @@ module m_usb2_core #(
     .i_phy_hold   (w_phy_hold),
     .o_soft_busy  (w_soft_busy),
     .o_soft_clr   (w_soft_clr),
+    .i_bus_quiet  (w_bus_quiet),
+    .o_soft_act   (w_soft_act),
+    .o_soft_phy   (w_soft_phy),
     .o_rst_n_phy  (w_rst_n_phy),
     .o_rst_n_core (w_rst_n_core),
     .o_rst_n_bus  (w_rst_n_bus),
@@ -638,6 +671,18 @@ module m_usb2_core #(
     .i_rst_n_dst (w_rst_n_bus),
     .i_data      (reg_alive),
     .o_data      (w_phy_alive)
+  );
+
+  // Received data not yet released by the bus side, from CLK-PHY (DMA idle status).
+  m_vlsit_afifo_sync #(
+    .PARA_AFIFO_SYNC_W       (1),
+    .PARA_AFIFO_SYNC_RST_VAL (0),
+    .PARA_AFIFO_CELL_TYPE    (LPARA_CELL_2FF)
+  ) u_sync_rx_pend (
+    .i_clk_dst   (i_clk_bus),
+    .i_rst_n_dst (w_rst_n_bus),
+    .i_data      (w_rx_pend),
+    .o_data      (w_rx_pend_bus)
   );
 
   // PHY clock alive flag in CLK-PHY.
@@ -688,6 +733,11 @@ module m_usb2_core #(
     .i_evt_ocur    (w_oc_evt),
     .i_evt_axi_err (w_axi_err),
     .i_evt_dma_err (w_dma_err),
+    .i_evt_dma_rx_idle (w_evt_dma_rx_idle),
+    .i_evt_dma_tx_idle (w_evt_dma_tx_idle),
+    .i_dma_rx_idle (w_dma_rx_idle),
+    .i_dma_tx_idle (w_dma_tx_idle),
+    .o_hc_halt_set (w_hc_halt_set),
     .o_role_host   (w_role_bus),
     .o_ocur_flag   (w_ocur_flag),
     .o_soft_req    (w_soft_req),
@@ -853,7 +903,8 @@ module m_usb2_core #(
     end else begin : gen_ulpi
       m_usb2_phyif_ulpi u_phyif (
         .i_clk_phy       (i_clk_phy),
-        .i_rst_n_phy     (w_rst_n_core),
+        .i_rst_n_phy     (w_rst_n_phy),
+        .i_soft_phy      (w_soft_phy),
         .i_ulpi_dir      (i_ulpi_dir),
         .i_ulpi_nxt      (i_ulpi_nxt),
         .i_ulpi_data     (i_ulpi_data),
@@ -897,12 +948,16 @@ module m_usb2_core #(
         .o_reg_done      (w_reg_done),
         .o_reg_rdata     (w_reg_rdata)
       );
+      logic w_wake_lp;
+      // A soft reset also wakes a sleeping PHY, so that the adapter can write its registers
+      // (DEC-054).
+      assign w_wake_lp = w_wake_csr | w_soft_busy;
       m_usb2_ulpilp u_ulpilp (
         .i_clk_bus   (i_clk_bus),
         .i_rst_n_bus (w_rst_n_bus),
         .i_ulpi_dir  (i_ulpi_dir),
         .i_lp_active (w_lp_active),
-        .i_wake_req  (w_wake_csr),
+        .i_wake_req  (w_wake_lp),
         .o_stp_lp    (w_stp_lp),
         .o_lp_sync   ()
       );
@@ -1206,6 +1261,8 @@ module m_usb2_core #(
         .PARA_USB2_NHC    (PARA_USB2_NUM_HC),
         .PARA_USB2_UTMI_W (PARA_USB2_UTMI_W),
         .PARA_USB2_HQ_NP  (LPARA_HQ_NP),
+        .PARA_USB2_HOST_CHQ_EN (LPARA_CHQ),
+        .PARA_USB2_HQ_OWN_EN   ((PARA_USB2_DATA_IF == 32'd0) ? 32'd1 : 32'd0),
         .PARA_USB2_TSCALE (PARA_USB2_TSCALE)
       ) u_host (
         .i_clk_phy       (i_clk_phy),
@@ -1244,6 +1301,8 @@ module m_usb2_core #(
         .i_rx_free       (w_rx_free),
         .i_plq_free      (w_plq_free),
         .i_q_cnt         (w_hq_cnt),
+        .i_hq_own        (w_hq_own),
+        .o_hq_busy       (w_host_hq_busy),
         .i_hport         (w_ph_hport),
         .i_sof_cfg       (w_ph_sof_cfg),
         .i_hc_ctrl       (w_ph_hc_ctrl),
@@ -1290,6 +1349,7 @@ module m_usb2_core #(
       assign w_host_hc_cfg_pub = '0;
       assign w_host_hc_int_set = '0;
       assign w_host_hc_ctrl_clr = '0;
+      assign w_host_hq_busy = 1'b0;
     end
   endgenerate
 
@@ -1303,10 +1363,16 @@ module m_usb2_core #(
       w_q_base[(idx + 1)*16 +: 16] = w_ph_epi_buf[idx][15:0];
       w_q_size[(idx + 1)*16 +: 16] = w_ph_epi_buf[idx][31:16];
     end
-    w_q_base[(LPARA_NQ - 2)*16 +: 16] = w_ph_fifo_hnp[15:0];
-    w_q_size[(LPARA_NQ - 2)*16 +: 16] = w_ph_fifo_hnp[31:16];
-    w_q_base[(LPARA_NQ - 1)*16 +: 16] = w_ph_fifo_hpt[15:0];
-    w_q_size[(LPARA_NQ - 1)*16 +: 16] = w_ph_fifo_hpt[31:16];
+    // Host queues: two class regions from the CSR, or one region per channel behind fifo_hnp.start.
+    for (int idx = 0; idx < LPARA_HQ_N; idx++) begin
+      if (LPARA_CHQ != 32'd0) begin
+        w_q_base[(LPARA_HQ_NP + idx)*16 +: 16] = w_ph_fifo_hnp[15:0] + 16'(idx * PARA_USB2_HOST_CHQ_WORDS);
+        w_q_size[(LPARA_HQ_NP + idx)*16 +: 16] = 16'(PARA_USB2_HOST_CHQ_WORDS);
+      end else begin
+        w_q_base[(LPARA_HQ_NP + idx)*16 +: 16] = (idx == 0) ? w_ph_fifo_hnp[15:0] : w_ph_fifo_hpt[15:0];
+        w_q_size[(LPARA_HQ_NP + idx)*16 +: 16] = (idx == 0) ? w_ph_fifo_hnp[31:16] : w_ph_fifo_hpt[31:16];
+      end
+    end
   end
 
   // Flush requests of u2_fifo_ctl and the command edges of CLK-PHY.
@@ -1325,11 +1391,16 @@ module m_usb2_core #(
   assign w_fl_rx      = w_ph_fifo_ctl[0] & ~reg_flc_seen[0];
   assign w_fl_tx      = w_ph_fifo_ctl[1] & ~reg_flc_seen[1];
   assign w_flush_vld  = w_fl_rx | w_fl_tx;
-  // u2_fifo_ctl.tx_sel names a device IN endpoint (0 to 15) or a host region (10h, 11h); the FIFO
-  // queues are numbered receive 0, IN endpoint n = n + 1, host non-periodic and periodic last
-  // (BUG-025).
-  assign w_txq_phy    = w_ph_fifo_ctl[6] ? (LPARA_NQ[4:0] - 5'd2 + {4'd0, w_ph_fifo_ctl[2]}) : ({1'b0, w_ph_fifo_ctl[5:2]} + 5'd1);
-  assign w_txq_bus    = w_bus_fifo_ctl[6] ? (LPARA_NQ[4:0] - 5'd2 + {4'd0, w_bus_fifo_ctl[2]}) : ({1'b0, w_bus_fifo_ctl[5:2]} + 5'd1);
+  // u2_fifo_ctl.tx_sel names a device IN endpoint (0 to 15) or a host region (10h, 11h, or 10h + n
+  // for channel n with one queue per channel); the FIFO queues are numbered receive 0, IN endpoint
+  // n = n + 1, then the host queues (BUG-025).
+  assign w_txq_phy    = w_ph_fifo_ctl[6] ? (LPARA_HQ_NP[4:0] + ((LPARA_CHQ != 32'd0) ? {1'b0, w_ph_fifo_ctl[5:2]} : {4'd0, w_ph_fifo_ctl[2]})) :
+                        ({1'b0, w_ph_fifo_ctl[5:2]} + 5'd1);
+
+  // The same queue number from the bus-clock copy of u2_fifo_ctl.
+  assign w_txq_bus    = w_bus_fifo_ctl[6] ? (LPARA_HQ_NP[4:0] + ((LPARA_CHQ != 32'd0) ? {1'b0, w_bus_fifo_ctl[5:2]} : {4'd0, w_bus_fifo_ctl[2]})) :
+                        ({1'b0, w_bus_fifo_ctl[5:2]} + 5'd1);
+  // Queue of the register-path flush: the receive queue or the selected transmit queue.
   assign w_flush_q    = w_fl_rx ? 5'd0 : w_txq_phy;
   assign w_lpclr_edge = w_ph_lpbk_sts[24] & ~reg_lpclr_seen;
   assign w_acc_edge   = w_ph_phy_acc[25] & ~reg_acc_seen;
@@ -1349,7 +1420,7 @@ module m_usb2_core #(
   assign w_txr_q      = w_role_host ? w_host_txr_q : w_dev_txr_q;
   assign w_txr_len    = w_role_host ? w_host_txr_len : w_dev_txr_len;
   assign w_ep_cnt     = w_q_cnt[17 +: LPARA_NEP1*17];
-  assign w_hq_cnt     = {w_q_cnt[(LPARA_NQ - 1)*17 +: 17], w_q_cnt[(LPARA_NQ - 2)*17 +: 17]};
+  assign w_hq_cnt     = w_q_cnt[LPARA_HQ_NP*17 +: LPARA_HQ_N*17];
 
   // FIFO manager.
   m_usb2_fifo #(
@@ -1357,7 +1428,8 @@ module m_usb2_core #(
     .PARA_USB2_NQ        (LPARA_NQ),
     .PARA_USB2_FIFO_DEPTH (PARA_USB2_FIFO_DEPTH),
     .PARA_USB2_RAM_PAR_EN (PARA_USB2_RAM_PAR_EN),
-    .PARA_USB2_RAM_1P    (PARA_USB2_RAM_1P)
+    .PARA_USB2_RAM_1P    (PARA_USB2_RAM_1P),
+    .PARA_USB2_HQ_NP     (LPARA_HQ_NP)
   ) u_fifo (
     .i_clk_phy       (i_clk_phy),
     .i_rst_n_core    (w_rst_n_core),
@@ -1383,6 +1455,10 @@ module m_usb2_core #(
     .o_src_dat       (w_fifo_src_dat),
     .o_src_vld       (w_fifo_src_vld),
     .o_q_cnt         (w_q_cnt),
+    .i_hq_busy       (w_host_hq_busy),
+    .i_hq_busy_q     (w_host_txr_q),
+    .o_hq_own        (w_hq_own),
+    .o_rx_pend       (w_rx_pend),
     .i_bp_vld        (w_bp_vld),
     .i_bp_op         (w_bp_op),
     .i_bp_q          (w_bp_q),
@@ -1406,7 +1482,9 @@ module m_usb2_core #(
     .i_clk_bus     (i_clk_bus),
     .i_rst_n_bus   (w_rst_n_bus),
     .i_clk_phy     (i_clk_phy),
-    .i_rst_n_phy   (w_rst_n_core),
+    .i_rst_n_phy   (w_rst_n_phy),
+    .i_soft_bus    (w_soft_act),
+    .i_soft_phy    (w_soft_phy),
     .i_rq_vld      (w_rq_vld),
     .i_rq_op       (w_rq_op),
     .i_rq_q        (w_rq_q),
@@ -1444,11 +1522,16 @@ module m_usb2_core #(
         .PARA_USB2_NEP1       (LPARA_NEP1),
         .PARA_USB2_NHC        (PARA_USB2_NUM_HC),
         .PARA_USB2_SG_EN      (PARA_USB2_SG_EN),
-        .PARA_USB2_FIFO_DEPTH (PARA_USB2_FIFO_DEPTH)
+        .PARA_USB2_FIFO_DEPTH (PARA_USB2_FIFO_DEPTH),
+        .PARA_USB2_HOST_CHQ_EN    (LPARA_CHQ),
+        .PARA_USB2_HOST_CHQ_WORDS (PARA_USB2_HOST_CHQ_WORDS)
       ) u_dma (
         .i_clk_bus     (i_clk_bus),
         .i_rst_n_bus   (w_rst_n_bus),
         .i_core_en     (w_bus_ctrl[0]),
+        .i_soft_busy   (w_soft_busy),
+        .i_soft_act    (w_soft_act),
+        .o_quiet       (w_bus_quiet),
         .i_dma_en      (w_bus_ctrl[5]),
         .i_role_host   (w_role_bus),
         .i_fl_tx       (w_bus_fifo_ctl[1]),
@@ -1470,6 +1553,12 @@ module m_usb2_core #(
         .i_hc_ctrl     (w_bus_hc_ctrl),
         .i_hc_xfer     (w_bus_hc_xfer),
         .i_hc_dma      (w_bus_hc_dma),
+        .i_hc_halt_set (w_hc_halt_set),
+        .i_rx_pend     (w_rx_pend_bus),
+        .o_rx_idle     (w_dma_rx_idle),
+        .o_tx_idle     (w_dma_tx_idle),
+        .o_evt_rx_idle (w_evt_dma_rx_idle),
+        .o_evt_tx_idle (w_evt_dma_tx_idle),
         .o_ld_addr     (w_ld_addr),
         .o_ld_epi_we   (w_ld_epi_we),
         .o_ld_epo_we   (w_ld_epo_we),
@@ -1543,12 +1632,18 @@ module m_usb2_core #(
         .PARA_USB2_NUM_DMA_CH (PARA_USB2_NUM_DMA_CH),
         .PARA_USB2_NEP1       (LPARA_NEP1),
         .PARA_USB2_FIFO_DEPTH (PARA_USB2_FIFO_DEPTH),
-        .PARA_USB2_PIPE_AXS   (PARA_USB2_PIPE_AXS)
+        .PARA_USB2_PIPE_AXS   (PARA_USB2_PIPE_AXS),
+        .PARA_USB2_NHC            (PARA_USB2_NUM_HC),
+        .PARA_USB2_HOST_CHQ_EN    (LPARA_CHQ),
+        .PARA_USB2_HOST_CHQ_WORDS (PARA_USB2_HOST_CHQ_WORDS)
       ) u_axs (
         .i_clk_bus     (i_clk_bus),
         .o_err_evt     (w_axi_err),
         .i_rst_n_bus   (w_rst_n_bus),
         .i_core_en     (w_bus_ctrl[0]),
+        .i_soft_busy   (w_soft_busy),
+        .i_soft_act    (w_soft_act),
+        .o_quiet       (w_bus_quiet),
         .i_win_en      (w_bus_hsts[21]),
         .i_req_thr     (w_bus_dma_cfg[19:12]),
         .i_fifo_hnp    (w_bus_fifo_hnp),
@@ -1556,6 +1651,8 @@ module m_usb2_core #(
         .i_epi_ctrl    (w_bus_epi_ctl),
         .i_epi_fifo    (w_bus_epi_buf),
         .i_dmach_map   (w_bus_dma_map),
+        .i_fl_tx       (w_bus_fifo_ctl[1]),
+        .i_tx_sel      (w_txq_bus),
         .o_dma_req     (o_dma_req),
         .i_dma_ack     (i_dma_ack),
         .o_rq_vld      (w_rq_vld),
@@ -1628,6 +1725,10 @@ module m_usb2_core #(
       assign w_ld_epo_we = '0;
       assign w_ld_hc_we  = '0;
       assign w_dma_err   = 1'b0;
+      assign w_dma_rx_idle     = 1'b1;
+      assign w_dma_tx_idle     = 1'b1;
+      assign w_evt_dma_rx_idle = 1'b0;
+      assign w_evt_dma_tx_idle = 1'b0;
     end
   endgenerate
 

@@ -61,7 +61,7 @@ def masks(reg):
         w = (1 << (hi - lo + 1)) - 1
         if f['type'] == 'rw' and f['name'] != 'reserved':
             rw |= w << lo
-        if f['type'] in ('rw', 'rwi', 'w1c') and f['name'] != 'reserved':
+        if (f['type'] in ('rw', 'rwi', 'w1c') or reg['name'] == 'u2_version') and f['name'] != 'reserved':   # version: constant by spec
             rst |= int(f['reset'], 16) << lo
             rstmask |= w << lo
         if f['name'] == 'reserved':

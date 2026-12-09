@@ -229,6 +229,8 @@ module m_vlsit_csr_usb2 #(
   output logic                                   o_u2_ctrl_core_en,
 
   // Register u2_sts
+  input  wire                                    i_u2_sts_tx_idle,
+  input  wire                                    i_u2_sts_rx_idle,
   input  wire  [5:0]                             i_u2_sts_xq_free,
   input  wire                                    i_u2_sts_phyclk_ok,
   input  wire                                    i_u2_sts_rstbusy,
@@ -255,6 +257,12 @@ module m_vlsit_csr_usb2 #(
   input  wire  [1:0]                             i_u2_build_role_cfg,
 
   // Register u2_irq_raw
+  output logic                                   o_u2_irq_raw_tx_idle,
+  input  wire                                    i_hw_wdata_u2_irq_raw_tx_idle,
+  input  wire                                    i_hw_we_u2_irq_raw_tx_idle,
+  output logic                                   o_u2_irq_raw_rx_idle,
+  input  wire                                    i_hw_wdata_u2_irq_raw_rx_idle,
+  input  wire                                    i_hw_we_u2_irq_raw_rx_idle,
   output logic                                   o_u2_irq_raw_xq_ovf,
   input  wire                                    i_hw_wdata_u2_irq_raw_xq_ovf,
   input  wire                                    i_hw_we_u2_irq_raw_xq_ovf,
@@ -332,6 +340,8 @@ module m_vlsit_csr_usb2 #(
   input  wire                                    i_hw_we_u2_irq_raw_sof,
 
   // Register u2_irq_en
+  output logic                                   o_u2_irq_en_tx_idle,
+  output logic                                   o_u2_irq_en_rx_idle,
   output logic                                   o_u2_irq_en_xq_ovf,
   output logic                                   o_u2_irq_en_ram_par,
   output logic                                   o_u2_irq_en_ocur,
@@ -359,6 +369,8 @@ module m_vlsit_csr_usb2 #(
   output logic                                   o_u2_irq_en_sof,
 
   // Register u2_irq_inj
+  output logic                                   o_u2_irq_inj_tx_idle,
+  output logic                                   o_u2_irq_inj_rx_idle,
   output logic                                   o_u2_irq_inj_xq_ovf,
   output logic                                   o_u2_irq_inj_ram_par,
   output logic                                   o_u2_irq_inj_ocur,
@@ -386,6 +398,8 @@ module m_vlsit_csr_usb2 #(
   output logic                                   o_u2_irq_inj_sof,
 
   // Register u2_irq_sts
+  input  wire                                    i_u2_irq_sts_tx_idle,
+  input  wire                                    i_u2_irq_sts_rx_idle,
   input  wire                                    i_u2_irq_sts_xq_ovf,
   input  wire                                    i_u2_irq_sts_ram_par,
   input  wire                                    i_u2_irq_sts_ocur,
@@ -862,6 +876,10 @@ module m_vlsit_csr_usb2 #(
   logic [LPARA_DATA_W-1:0] w_u2_sts_value;
   logic [LPARA_DATA_W-1:0] w_u2_build_value;
   logic w_we_u2_irq_raw;
+  logic reg_u2_irq_raw_tx_idle;
+  logic w_u2_irq_raw_tx_idle_nxt;
+  logic reg_u2_irq_raw_rx_idle;
+  logic w_u2_irq_raw_rx_idle_nxt;
   logic reg_u2_irq_raw_xq_ovf;
   logic w_u2_irq_raw_xq_ovf_nxt;
   logic reg_u2_irq_raw_ram_par;
@@ -914,6 +932,10 @@ module m_vlsit_csr_usb2 #(
   logic w_u2_irq_raw_sof_nxt;
   logic [LPARA_DATA_W-1:0] w_u2_irq_raw_value;
   logic w_we_u2_irq_en;
+  logic reg_u2_irq_en_tx_idle;
+  logic w_u2_irq_en_tx_idle_nxt;
+  logic reg_u2_irq_en_rx_idle;
+  logic w_u2_irq_en_rx_idle_nxt;
   logic reg_u2_irq_en_xq_ovf;
   logic w_u2_irq_en_xq_ovf_nxt;
   logic reg_u2_irq_en_ram_par;
@@ -966,6 +988,10 @@ module m_vlsit_csr_usb2 #(
   logic w_u2_irq_en_sof_nxt;
   logic [LPARA_DATA_W-1:0] w_u2_irq_en_value;
   logic w_we_u2_irq_inj;
+  logic reg_u2_irq_inj_tx_idle;
+  logic w_u2_irq_inj_tx_idle_nxt;
+  logic reg_u2_irq_inj_rx_idle;
+  logic w_u2_irq_inj_rx_idle_nxt;
   logic reg_u2_irq_inj_xq_ovf;
   logic w_u2_irq_inj_xq_ovf_nxt;
   logic reg_u2_irq_inj_ram_par;
@@ -1907,6 +1933,8 @@ module m_vlsit_csr_usb2 #(
   // Register u2_sts: read value from the fields; reserved bits read as 0.
   always_comb begin : p_com_u2_sts_value
     w_u2_sts_value = '0;
+    w_u2_sts_value[18] = i_u2_sts_tx_idle;
+    w_u2_sts_value[17] = i_u2_sts_rx_idle;
     w_u2_sts_value[16:11] = i_u2_sts_xq_free;
     w_u2_sts_value[10] = i_u2_sts_phyclk_ok;
     w_u2_sts_value[9] = i_u2_sts_rstbusy;
@@ -1935,6 +1963,14 @@ module m_vlsit_csr_usb2 #(
     w_u2_build_value[2] = i_u2_build_phy_ulpi;
     w_u2_build_value[1:0] = i_u2_build_role_cfg;
   end
+
+  // u2_irq_raw_tx_idle next value (w1c): hardware update wins; selected written 1 bits clear.
+  assign w_u2_irq_raw_tx_idle_nxt = (i_hw_we_u2_irq_raw_tx_idle) ? i_hw_wdata_u2_irq_raw_tx_idle
+                          : ((w_we_u2_irq_raw & (|w_wmask[26])) ? (reg_u2_irq_raw_tx_idle & ~(reg_wdata[26] & w_wmask[26])) : reg_u2_irq_raw_tx_idle);
+
+  // u2_irq_raw_rx_idle next value (w1c): hardware update wins; selected written 1 bits clear.
+  assign w_u2_irq_raw_rx_idle_nxt = (i_hw_we_u2_irq_raw_rx_idle) ? i_hw_wdata_u2_irq_raw_rx_idle
+                          : ((w_we_u2_irq_raw & (|w_wmask[25])) ? (reg_u2_irq_raw_rx_idle & ~(reg_wdata[25] & w_wmask[25])) : reg_u2_irq_raw_rx_idle);
 
   // u2_irq_raw_xq_ovf next value (w1c): hardware update wins; selected written 1 bits clear.
   assign w_u2_irq_raw_xq_ovf_nxt = (i_hw_we_u2_irq_raw_xq_ovf) ? i_hw_wdata_u2_irq_raw_xq_ovf
@@ -2039,6 +2075,8 @@ module m_vlsit_csr_usb2 #(
   // Register u2_irq_raw: flops of the writable fields, reset to the field reset values.
   always_ff @(posedge w_clk_reg, negedge w_rst_n_reg) begin : p_ff_u2_irq_raw
     if (!w_rst_n_reg) begin
+      reg_u2_irq_raw_tx_idle <= 1'h0;
+      reg_u2_irq_raw_rx_idle <= 1'h0;
       reg_u2_irq_raw_xq_ovf <= 1'h0;
       reg_u2_irq_raw_ram_par <= 1'h0;
       reg_u2_irq_raw_ocur <= 1'h0;
@@ -2065,6 +2103,8 @@ module m_vlsit_csr_usb2 #(
       reg_u2_irq_raw_busrst <= 1'h0;
       reg_u2_irq_raw_sof <= 1'h0;
     end else begin
+      reg_u2_irq_raw_tx_idle <= w_u2_irq_raw_tx_idle_nxt;
+      reg_u2_irq_raw_rx_idle <= w_u2_irq_raw_rx_idle_nxt;
       reg_u2_irq_raw_xq_ovf <= w_u2_irq_raw_xq_ovf_nxt;
       reg_u2_irq_raw_ram_par <= w_u2_irq_raw_ram_par_nxt;
       reg_u2_irq_raw_ocur <= w_u2_irq_raw_ocur_nxt;
@@ -2094,6 +2134,8 @@ module m_vlsit_csr_usb2 #(
   end
 
   // Register u2_irq_raw: output ports follow the flops.
+  assign o_u2_irq_raw_tx_idle = reg_u2_irq_raw_tx_idle;
+  assign o_u2_irq_raw_rx_idle = reg_u2_irq_raw_rx_idle;
   assign o_u2_irq_raw_xq_ovf = reg_u2_irq_raw_xq_ovf;
   assign o_u2_irq_raw_ram_par = reg_u2_irq_raw_ram_par;
   assign o_u2_irq_raw_ocur = reg_u2_irq_raw_ocur;
@@ -2123,6 +2165,8 @@ module m_vlsit_csr_usb2 #(
   // Register u2_irq_raw: read value from the fields; reserved bits read as 0.
   always_comb begin : p_com_u2_irq_raw_value
     w_u2_irq_raw_value = '0;
+    w_u2_irq_raw_value[26] = reg_u2_irq_raw_tx_idle;
+    w_u2_irq_raw_value[25] = reg_u2_irq_raw_rx_idle;
     w_u2_irq_raw_value[24] = reg_u2_irq_raw_xq_ovf;
     w_u2_irq_raw_value[23] = reg_u2_irq_raw_ram_par;
     w_u2_irq_raw_value[22] = reg_u2_irq_raw_ocur;
@@ -2149,6 +2193,12 @@ module m_vlsit_csr_usb2 #(
     w_u2_irq_raw_value[1] = reg_u2_irq_raw_busrst;
     w_u2_irq_raw_value[0] = reg_u2_irq_raw_sof;
   end
+
+  // u2_irq_en_tx_idle next value (rw): update only byte lanes selected by the bus strobe.
+  assign w_u2_irq_en_tx_idle_nxt = (w_we_u2_irq_en & (|w_wmask[26])) ? ((reg_wdata[26] & w_wmask[26]) | (reg_u2_irq_en_tx_idle & ~w_wmask[26])) : reg_u2_irq_en_tx_idle;
+
+  // u2_irq_en_rx_idle next value (rw): update only byte lanes selected by the bus strobe.
+  assign w_u2_irq_en_rx_idle_nxt = (w_we_u2_irq_en & (|w_wmask[25])) ? ((reg_wdata[25] & w_wmask[25]) | (reg_u2_irq_en_rx_idle & ~w_wmask[25])) : reg_u2_irq_en_rx_idle;
 
   // u2_irq_en_xq_ovf next value (rw): update only byte lanes selected by the bus strobe.
   assign w_u2_irq_en_xq_ovf_nxt = (w_we_u2_irq_en & (|w_wmask[24])) ? ((reg_wdata[24] & w_wmask[24]) | (reg_u2_irq_en_xq_ovf & ~w_wmask[24])) : reg_u2_irq_en_xq_ovf;
@@ -2228,6 +2278,8 @@ module m_vlsit_csr_usb2 #(
   // Register u2_irq_en: flops of the writable fields, reset to the field reset values.
   always_ff @(posedge w_clk_reg, negedge w_rst_n_reg) begin : p_ff_u2_irq_en
     if (!w_rst_n_reg) begin
+      reg_u2_irq_en_tx_idle <= 1'h0;
+      reg_u2_irq_en_rx_idle <= 1'h0;
       reg_u2_irq_en_xq_ovf <= 1'h0;
       reg_u2_irq_en_ram_par <= 1'h0;
       reg_u2_irq_en_ocur <= 1'h0;
@@ -2254,6 +2306,8 @@ module m_vlsit_csr_usb2 #(
       reg_u2_irq_en_busrst <= 1'h0;
       reg_u2_irq_en_sof <= 1'h0;
     end else begin
+      reg_u2_irq_en_tx_idle <= w_u2_irq_en_tx_idle_nxt;
+      reg_u2_irq_en_rx_idle <= w_u2_irq_en_rx_idle_nxt;
       reg_u2_irq_en_xq_ovf <= w_u2_irq_en_xq_ovf_nxt;
       reg_u2_irq_en_ram_par <= w_u2_irq_en_ram_par_nxt;
       reg_u2_irq_en_ocur <= w_u2_irq_en_ocur_nxt;
@@ -2283,6 +2337,8 @@ module m_vlsit_csr_usb2 #(
   end
 
   // Register u2_irq_en: output ports follow the flops.
+  assign o_u2_irq_en_tx_idle = reg_u2_irq_en_tx_idle;
+  assign o_u2_irq_en_rx_idle = reg_u2_irq_en_rx_idle;
   assign o_u2_irq_en_xq_ovf = reg_u2_irq_en_xq_ovf;
   assign o_u2_irq_en_ram_par = reg_u2_irq_en_ram_par;
   assign o_u2_irq_en_ocur = reg_u2_irq_en_ocur;
@@ -2312,6 +2368,8 @@ module m_vlsit_csr_usb2 #(
   // Register u2_irq_en: read value from the fields; reserved bits read as 0.
   always_comb begin : p_com_u2_irq_en_value
     w_u2_irq_en_value = '0;
+    w_u2_irq_en_value[26] = reg_u2_irq_en_tx_idle;
+    w_u2_irq_en_value[25] = reg_u2_irq_en_rx_idle;
     w_u2_irq_en_value[24] = reg_u2_irq_en_xq_ovf;
     w_u2_irq_en_value[23] = reg_u2_irq_en_ram_par;
     w_u2_irq_en_value[22] = reg_u2_irq_en_ocur;
@@ -2338,6 +2396,12 @@ module m_vlsit_csr_usb2 #(
     w_u2_irq_en_value[1] = reg_u2_irq_en_busrst;
     w_u2_irq_en_value[0] = reg_u2_irq_en_sof;
   end
+
+  // u2_irq_inj_tx_idle next value (rw): update only byte lanes selected by the bus strobe.
+  assign w_u2_irq_inj_tx_idle_nxt = (w_we_u2_irq_inj & (|w_wmask[26])) ? ((reg_wdata[26] & w_wmask[26]) | (reg_u2_irq_inj_tx_idle & ~w_wmask[26])) : reg_u2_irq_inj_tx_idle;
+
+  // u2_irq_inj_rx_idle next value (rw): update only byte lanes selected by the bus strobe.
+  assign w_u2_irq_inj_rx_idle_nxt = (w_we_u2_irq_inj & (|w_wmask[25])) ? ((reg_wdata[25] & w_wmask[25]) | (reg_u2_irq_inj_rx_idle & ~w_wmask[25])) : reg_u2_irq_inj_rx_idle;
 
   // u2_irq_inj_xq_ovf next value (rw): update only byte lanes selected by the bus strobe.
   assign w_u2_irq_inj_xq_ovf_nxt = (w_we_u2_irq_inj & (|w_wmask[24])) ? ((reg_wdata[24] & w_wmask[24]) | (reg_u2_irq_inj_xq_ovf & ~w_wmask[24])) : reg_u2_irq_inj_xq_ovf;
@@ -2417,6 +2481,8 @@ module m_vlsit_csr_usb2 #(
   // Register u2_irq_inj: flops of the writable fields, reset to the field reset values.
   always_ff @(posedge w_clk_reg, negedge w_rst_n_reg) begin : p_ff_u2_irq_inj
     if (!w_rst_n_reg) begin
+      reg_u2_irq_inj_tx_idle <= 1'h0;
+      reg_u2_irq_inj_rx_idle <= 1'h0;
       reg_u2_irq_inj_xq_ovf <= 1'h0;
       reg_u2_irq_inj_ram_par <= 1'h0;
       reg_u2_irq_inj_ocur <= 1'h0;
@@ -2443,6 +2509,8 @@ module m_vlsit_csr_usb2 #(
       reg_u2_irq_inj_busrst <= 1'h0;
       reg_u2_irq_inj_sof <= 1'h0;
     end else begin
+      reg_u2_irq_inj_tx_idle <= w_u2_irq_inj_tx_idle_nxt;
+      reg_u2_irq_inj_rx_idle <= w_u2_irq_inj_rx_idle_nxt;
       reg_u2_irq_inj_xq_ovf <= w_u2_irq_inj_xq_ovf_nxt;
       reg_u2_irq_inj_ram_par <= w_u2_irq_inj_ram_par_nxt;
       reg_u2_irq_inj_ocur <= w_u2_irq_inj_ocur_nxt;
@@ -2472,6 +2540,8 @@ module m_vlsit_csr_usb2 #(
   end
 
   // Register u2_irq_inj: output ports follow the flops.
+  assign o_u2_irq_inj_tx_idle = reg_u2_irq_inj_tx_idle;
+  assign o_u2_irq_inj_rx_idle = reg_u2_irq_inj_rx_idle;
   assign o_u2_irq_inj_xq_ovf = reg_u2_irq_inj_xq_ovf;
   assign o_u2_irq_inj_ram_par = reg_u2_irq_inj_ram_par;
   assign o_u2_irq_inj_ocur = reg_u2_irq_inj_ocur;
@@ -2501,6 +2571,8 @@ module m_vlsit_csr_usb2 #(
   // Register u2_irq_inj: read value from the fields; reserved bits read as 0.
   always_comb begin : p_com_u2_irq_inj_value
     w_u2_irq_inj_value = '0;
+    w_u2_irq_inj_value[26] = reg_u2_irq_inj_tx_idle;
+    w_u2_irq_inj_value[25] = reg_u2_irq_inj_rx_idle;
     w_u2_irq_inj_value[24] = reg_u2_irq_inj_xq_ovf;
     w_u2_irq_inj_value[23] = reg_u2_irq_inj_ram_par;
     w_u2_irq_inj_value[22] = reg_u2_irq_inj_ocur;
@@ -2531,6 +2603,8 @@ module m_vlsit_csr_usb2 #(
   // Register u2_irq_sts: read value from the fields; reserved bits read as 0.
   always_comb begin : p_com_u2_irq_sts_value
     w_u2_irq_sts_value = '0;
+    w_u2_irq_sts_value[26] = i_u2_irq_sts_tx_idle;
+    w_u2_irq_sts_value[25] = i_u2_irq_sts_rx_idle;
     w_u2_irq_sts_value[24] = i_u2_irq_sts_xq_ovf;
     w_u2_irq_sts_value[23] = i_u2_irq_sts_ram_par;
     w_u2_irq_sts_value[22] = i_u2_irq_sts_ocur;

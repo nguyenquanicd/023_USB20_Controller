@@ -15,6 +15,10 @@
  *                the link is idle and the bus is free, and retry after an abort by a USB
  *                receive. o_lp_active tells the always-on logic that SuspendM was written to 0;
  *                o_ulpi_stp ORs the low-power stp.
+ *                Soft reset (DEC-054, BUG-064): the adapter is reset by the hard reset only, so a
+ *                bus transaction is always completed; after i_soft_phy both mode registers are
+ *                written again. While SuspendM is 0 no register operation starts until the PHY
+ *                has woken (dir fell), and the low-power stp passes only during that time.
  */
 `timescale 1ns/1ps
 
@@ -40,6 +44,9 @@ module m_usb2_phyif_ulpi #(
   // Clock and reset
   input  wire         i_clk_phy,
   input  wire         i_rst_n_phy,
+
+  // Soft reset of the protocol engines, CLK-PHY level (the adapter is not reset by it)
+  input  wire         i_soft_phy,
 
   // ULPI pins
   input  wire         i_ulpi_dir,
@@ -129,6 +136,10 @@ module m_usb2_phyif_ulpi #(
   logic                    w_fc_pend;
   logic                    w_otg_pend;
   logic                    w_mode_pend;
+  logic                    reg_lp_woke;
+  logic                    reg_resync;
+  logic                    w_lp_hold;
+  logic                    w_resync_go;
   logic                    w_tx_go;
   logic                    reg_user_pend;
   logic                    reg_user_wr;
@@ -178,7 +189,13 @@ module m_usb2_phyif_ulpi #(
   assign w_tx_go    = i_tx_valid[0] & ~i_ulpi_dir & ~reg_dir_d & ~w_mode_pend;
   assign w_op_start = (reg_fsm_ulpi_current_state == ENUM_ST_IDLE) & ~i_ulpi_dir & ~reg_dir_d &
                       (~i_tx_valid[0] | w_mode_pend) & i_link_idle &
-                      (w_mode_pend | reg_user_pend);
+                      (w_mode_pend | reg_user_pend) & ~w_lp_hold;
+  // The PHY sleeps: SuspendM was written to 0 and dir has not fallen since.
+  assign w_lp_hold  = ~reg_fc_wr[6] & ~reg_lp_woke;
+  // After a soft reset the written values are forgotten once, from an idle sequencer and an awake
+  // PHY, so both mode registers are written again.
+  assign w_resync_go = reg_resync & ~i_soft_phy & reg_fc_wr[6] & ~w_op_start &
+                       (reg_fsm_ulpi_current_state == ENUM_ST_IDLE);
   // Extended register address: addresses above 0x3F need the extended command.
   assign w_op_ext   = (reg_op_addr > LPARA_IMM_MAX[7:0]);
 
@@ -413,6 +430,10 @@ module m_usb2_phyif_ulpi #(
       reg_done       <= 1'b0;
     end else begin
       reg_done <= 1'b0;
+      if (w_resync_go) begin
+        reg_fc_wr  <= LPARA_INIT_8[7:0];
+        reg_otg_wr <= LPARA_INIT_8[7:0];
+      end
       if (i_reg_start & ~reg_user_pend) begin
         reg_user_pend  <= 1'b1;
         reg_user_wr    <= i_reg_wr;
@@ -431,6 +452,24 @@ module m_usb2_phyif_ulpi #(
           end
         endcase
       end
+    end
+  end
+
+  // Wake of a sleeping PHY (fall of dir) and the pending rewrite of the mode registers after a
+  // soft reset.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_phy) begin : p_ff_wake
+    if (!i_rst_n_phy) begin
+      reg_lp_woke <= 1'b0;
+      reg_resync  <= 1'b0;
+    end else begin
+      if (reg_fc_wr[6])
+        reg_lp_woke <= 1'b0;
+      else if (reg_dir_d & ~i_ulpi_dir)
+        reg_lp_woke <= 1'b1;
+      if (i_soft_phy)
+        reg_resync <= 1'b1;
+      else if (w_resync_go)
+        reg_resync <= 1'b0;
     end
   end
 
@@ -467,7 +506,7 @@ module m_usb2_phyif_ulpi #(
 
   // Outputs: pins and the link stream. In low power mode the PHY clock may stop, so the low
   // power stp of the always-on logic is ORed with the stp flop.
-  assign o_ulpi_stp     = reg_stp | i_stp_lp;
+  assign o_ulpi_stp     = reg_stp | (i_stp_lp & w_lp_hold);
   assign o_ulpi_data    = reg_data;
   assign o_ulpi_data_oe = reg_oe;
   assign o_lp_active    = ~reg_fc_wr[6];

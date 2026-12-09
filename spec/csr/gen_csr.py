@@ -62,7 +62,7 @@ reg("ctrl", "0x4", "USB 2.0 controller global control register. Enables the core
     flag("role_ovr", 4, "Role override value. Selects the role used when role_ovr_en is 1.",
          "Valid only when role_ovr_en is 1; change only while no device is attached.",
          "0x0 device role (reset value)", "0x1 host role"),
-    flag("dma_en", 5, "DMA enable. Lets the AXI4 master DMA or the DMA request logic serve FIFO traffic.",
+    flag("dma_en", 5, "DMA enable. Lets the AXI4 master DMA or the DMA request logic serve FIFO traffic; clearing it pauses the master DMA at a packet boundary.",
          "Set after the dma_cfg and the endpoint or channel address registers are programmed.",
          "0x0 DMA disabled, software moves data through the FIFO window (reset value)", "0x1 DMA enabled"),
     fld("ahb_err_stop", "[6]", "rw", "0x1", "Stop on bus error. Disables the DMA of the failing endpoint or channel after an AXI error response.",
@@ -97,7 +97,13 @@ reg("sts", "0x8", "USB 2.0 controller status register. Reports the live role, sp
     fld("xq_free", "[16:11]", "ro", "0x8", "Free command entries. The number of free entries of the register command FIFO that carries CSR writes to the CLK-PHY domain.",
         "Read before a burst of writes to endpoint, channel, FIFO, role or enable fields; issue at most this many writes before reading it again.",
         ["0x0 FIFO full: further writes to crossing fields are dropped and xq_ovf is set", "0x1 to 0x8 free entries (reset value 0x8)", "0x9 to 0x3F reserved"], "entry", "0 to 8"),
-    rsv("[31:17]")])
+    fld("rx_idle", "[17]", "ro", "0x1", "Receive DMA idle. No received data waits to be written to memory by the AXI4 master DMA.",
+        "Read after a done flag of an OUT endpoint or IN channel, before the buffer is used; when it reads 0 wait for the rx_idle interrupt. Reads 1 in AXI slave builds.",
+        ["0x0 received data is still on its way to memory", "0x1 idle: every received packet is in memory (reset value)"]),
+    fld("tx_idle", "[18]", "ro", "0x1", "Transmit DMA idle. The AXI4 master DMA reads no transmit buffer and no armed job can start now.",
+        "Read after ep_dis or ch_halt, before the buffer or the address register of the stopped transfer is reused; when it reads 0 wait for the tx_idle interrupt. Reads 1 in AXI slave builds.",
+        ["0x0 a transmit buffer is in use or a job can start", "0x1 idle; jobs that wait for room in their queue do not count (reset value)"]),
+    rsv("[31:19]")])
 
 # ---------------------------------------------------------------- build
 reg("build", "0xC", "USB 2.0 controller build configuration register. Reports the elaboration parameters of this build.", [
@@ -136,6 +142,7 @@ IRQ = [
     ("phy_done", "PHY register access finished"),
     ("iso_inc", "an isochronous transfer was incomplete or missed"), ("ocur", "port over-current detected"),
     ("ram_par", "FIFO RAM parity error"), ("xq_ovf", "register command FIFO overflow"),
+    ("rx_idle", "the receive DMA became idle"), ("tx_idle", "the transmit DMA became idle"),
 ]
 
 
@@ -290,9 +297,9 @@ for nm, off, txt, what in (("fifo_rx", "0x40", "USB 2.0 receive FIFO configurati
             "Write before core_en; at least one maximum packet.", ["0x40 to 0x8000 words (reset value 0x100)"], "32-bit word", "at least 0x40 and start plus size not above the RAM depth")])
 reg("fifo_ctl", "0x4C", "USB 2.0 FIFO control register. Flushes the receive region or a transmit region.", [
     fld("fl_rx", "[0]", "rwi", "0x0", "Receive region flush. Discards all data in the receive region.", "Write 1 when the core is idle; hardware clears the bit when the flush is done.", ["0x0 idle (reset value)", "0x1 flush requested"]),
-    fld("fl_tx", "[1]", "rwi", "0x0", "Transmit region flush. Discards the data of the region selected by tx_sel.", "Write tx_sel first and then 1; hardware clears the bit when the flush is done.", ["0x0 idle (reset value)", "0x1 flush requested"]),
+    fld("fl_tx", "[1]", "rwi", "0x0", "Transmit region flush. Discards the data of the region selected by tx_sel and ends the DMA job that fills it.", "Disable the endpoint or channel first; write tx_sel and then 1; hardware clears the bit when the flush is done, and the DMA or the write window of the region starts again only after the data already on its way was discarded.", ["0x0 idle (reset value)", "0x1 flush requested"]),
     fld("tx_sel", "[6:2]", "rw", "0x0", "Transmit region select. Chooses which transmit region fl_tx clears.", "Write before fl_tx.",
-        ["0x0 to 0xF device IN endpoint number (reset value 0x0)", "0x10 host non-periodic region", "0x11 host periodic region", "0x12 to 0x1F reserved"]),
+        ["0x0 to 0xF device IN endpoint number (reset value 0x0)", "0x10 host non-periodic region, or the queue of channel 0 when every channel has its own queue", "0x11 host periodic region, or the queue of channel 1", "0x12 to 0x1F the queues of channels 2 to 15 when every channel has its own queue, else reserved"]),
     rsv("[31:7]")])
 
 # ---------------------------------------------------------------- summaries
@@ -315,7 +322,7 @@ reg("lpm_cfg", "0x60", "USB 2.0 LPM configuration register. Selects the device a
 # ---------------------------------------------------------------- DMA channel map (AXI slave)
 reg("dma_map", "0x100", "USB 2.0 DMA channel map register. Maps one DMA handshake channel to a FIFO region.", [
     fld("region", "[4:0]", "rw", "0x0", "Mapped region. The FIFO region that the DMA channel serves.", "Write before dma_en; one region per channel.",
-        ["0x0 to 0xF device endpoint number: the IN endpoint of a write window, or the endpoint tag of the packets of a read window (reset value 0x0)", "0x1E host non-periodic queue (write window)", "0x1F host periodic queue (write window)"]),
+        ["0x0 to 0xF device endpoint number: the IN endpoint of a write window, or the endpoint tag of the packets of a read window (reset value 0x0)", "0x10 to 0x1F write window of host channel 0 to 15 when every channel has its own queue", "0x1E host non-periodic queue (write window, shared class queues)", "0x1F host periodic queue (write window, shared class queues)"]),
     flag("dir_in", 5, "Channel direction. Selects a write window or a read window of the AXI slave port.", "Write before dma_en.", "0x0 read window: the DMA reads the received packets of an OUT region (reset value)", "0x1 write window: the DMA writes the rows of the transmit queue of an IN endpoint or host queue"),
     flag("ch_en", 6, "Channel enable. Lets the channel raise o_dma_req.", "Set after region and dir_in are written.", "0x0 channel disabled (reset value)", "0x1 channel enabled"),
     rsv("[31:7]")], bank(4, 16))

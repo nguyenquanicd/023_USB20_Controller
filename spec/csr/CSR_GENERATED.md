@@ -7,19 +7,19 @@ Do not edit these files by hand (rule R-073). Change the workbook and run `vlsit
 | Generator | C:\HQuan\102_MyGithub\APB-CSR-Generator\CSR_Generation.py |
 | Generator commit | a8fb7d4 plus the local VLSIT_SYNTHESIS guard of the invalid-count checks (re-applied by script; the generator repository is now at a5ec92e, whose rwi priority differs, so it was not used) |
 | Workbook | [Historical generation input name. Current workbook](../reference/VLSIT_USB20_CONTROLLER_CSR.xlsx) |
-| Workbook SHA-256 | 57f945f0626bfb9c688c263145a62b9773bf7b06466b764b185db76c22d44cd6 |
+| Workbook SHA-256 | 281189d144c09ea22c6c2058af9b39cf59cf21f86feed59cbea3cf6b688f3a62 |
 | Sheet | CSR |
 | Module | m_vlsit_csr_usb2 |
 | Synchronizer module | m_vlsit_csr_sync (the generator calls it m_csr_sync; renamed for the m_vlsit_ prefix) |
 | Generator version | 3.6 |
 | PARA_ASYNCHRONOUS default | 0 (register clock = i_clk_apb) |
 | Registers | 46 |
-| Generated | 2026-11-25 (u2_hport.ext_vbus added, DEC-048) |
-| Ports | 536 (checked against the workbook) |
+| Generated | 2026-12-09 (u2_sts.rx_idle, tx_idle and irq causes 25, 26 added, DEC-052; tx_sel, region, dma_en, fl_tx texts) |
+| Ports | 550 (checked against the workbook) |
 
 | File | SHA-256 |
 |---|---|
-| m_vlsit_csr_usb2.sv | a5feb20b542c1b9f9e7c509107e1f1b9dac28eae8db00999fa2940a0d06bbf61 |
+| m_vlsit_csr_usb2.sv | eb0613b8ec294d892944fd02483e37d1b97da6a6837e9502f31e3254ae82e1bc |
 | m_vlsit_csr_sync.sv | 8c4f63018021272a597917fbf8cf718a14d1fd3aecab8a53122ece79e236531c |
 
 Regeneration (2026-11-25): `python spec/csr/gen_csr.py` (from spec/csr) writes regs_usb2.json; `vlsit_csr_tool.py fill` writes the

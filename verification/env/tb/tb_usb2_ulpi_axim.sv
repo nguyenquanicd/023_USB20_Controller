@@ -10,6 +10,7 @@
 module tb_usb2_ulpi_axim;
   parameter int ROLE = 0, NUM_EP = 4, NUM_HC = 4, UTMI_W = 8, AXI_DATA_W = 32, FIFO_DEPTH = 1024;
   parameter int SG_EN = 0, LPM_EN = 0, SPLIT_EN = 0, TSCALE = 256, PIPE = 0;
+  parameter int HOST_CHQ_EN = 0, HOST_CHQ_WORDS = 128;     // one host OUT queue per channel and its rows
   parameter real T_PHY = (UTMI_W == 16) ? 33.333 : 16.667;     // ns
   localparam int DB = AXI_DATA_W / 8;
 
@@ -21,6 +22,8 @@ module tb_usb2_ulpi_axim;
   // nc_silent: no packet of the DUT reaches the checks; nc_data: one payload bit of every data packet of the DUT is flipped and
   // the CRC16 recomputed (only a payload comparison can see it); nc_mem: one bit of every AXI write beat is flipped in the memory
   // model. stop1: the run ends at the first failed check.
+  bit mem_alias;                    // +mem_alias: addresses above 1 MB alias into the memory model (op WIN checks the upper bits)
+  initial mem_alias = $test$plusargs("mem_alias");
   bit nc_dead, nc_silent, nc_data, nc_mem, stop1; int nc_data_n = 0, nc_mem_n = 0, nc_pkt_n = 0;
   initial begin
     nc_dead = $test$plusargs("nc_dead"); nc_silent = $test$plusargs("nc_silent"); nc_data = $test$plusargs("nc_data");
@@ -71,7 +74,8 @@ module tb_usb2_ulpi_axim;
   m_usb2_top_ulpi_axim #(.PARA_USB2_ROLE(ROLE), .PARA_USB2_NUM_EP(NUM_EP), .PARA_USB2_NUM_HC(NUM_HC),
     .PARA_USB2_AXI_DATA_W(AXI_DATA_W), .PARA_USB2_FIFO_DEPTH(FIFO_DEPTH), .PARA_USB2_SG_EN(SG_EN), .PARA_USB2_LPM_EN(LPM_EN),
     .PARA_USB2_SPLIT_EN(SPLIT_EN), .PARA_USB2_TSCALE(TSCALE), .PARA_USB2_PIPE_PHY_IN(PIPE), .PARA_USB2_PIPE_RX(PIPE),
-    .PARA_USB2_PIPE_CRC(PIPE), .PARA_USB2_PIPE_MODE(PIPE), .PARA_USB2_PIPE_XREG(PIPE), .PARA_USB2_RAM_1P(PIPE)) dut (
+    .PARA_USB2_PIPE_CRC(PIPE), .PARA_USB2_PIPE_MODE(PIPE), .PARA_USB2_PIPE_XREG(PIPE), .PARA_USB2_RAM_1P(PIPE),
+    .PARA_USB2_HOST_CHQ_EN(HOST_CHQ_EN), .PARA_USB2_HOST_CHQ_WORDS(HOST_CHQ_WORDS)) dut (
     .i_clk_phy(clk_phy), .i_clk_bus(clk_bus), .i_rst_n_phy(rst_dut), .i_rst_n_bus(rst_dut), .o_phy_rst_n(phy_rst_n),
     .i_protect_en(protect_en), .i_slverr_en(slverr_en), .i_ovrcur_n(ovrcur_n), .o_vbus_pwr_en(vbus_pwr_en),
     .i_dft_test_en(1'b0), .i_dft_scan_en(1'b0), .o_int_usb(int_usb),
@@ -147,7 +151,7 @@ module tb_usb2_ulpi_axim;
         if (awsize != 3'($clog2(DB))) a_fail("a_axim", "write beat is not full width");
         if ((awaddr[11:0] + (awlen + 1) * DB) > 4096) a_fail("a_axim", "write burst crosses a 4 KB boundary");
         if (awaddr % DB != 0) a_fail("a_axim", "write address not aligned");
-        if (awaddr + (awlen + 1) * DB > 1048576) a_fail("a_axim", "write outside the memory model");
+        if (!mem_alias && awaddr + (awlen + 1) * DB > 1048576) a_fail("a_axim", "write outside the memory model");
       end
       WDATA: if (wvalid && wready) begin
         if (!w_err) for (int b = 0; b < DB; b++) if (wstrb[b]) mem[(w_addr_q + b) & 20'hFFFFF] <= wdata[8*b +: 8] ^ ((nc_mem && b == 0) ? 8'h01 : 8'h00);
@@ -177,7 +181,7 @@ module tb_usb2_ulpi_axim;
         if (arsize != 3'($clog2(DB))) a_fail("a_axim", "read beat is not full width");
         if ((araddr[11:0] + (arlen + 1) * DB) > 4096) a_fail("a_axim", "read burst crosses a 4 KB boundary");
         if (araddr % DB != 0) a_fail("a_axim", "read address not aligned");
-        if (araddr + (arlen + 1) * DB > 1048576) a_fail("a_axim", "read outside the memory model");
+        if (!mem_alias && araddr + (arlen + 1) * DB > 1048576) a_fail("a_axim", "read outside the memory model");
       end
       RDATA: if ((!rvalid || rready) && !r_stall) begin
         rvalid <= 1'b1; rresp <= r_err ? 2'(err_code) : 2'b00;

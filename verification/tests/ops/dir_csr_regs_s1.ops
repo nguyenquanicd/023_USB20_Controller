@@ -3,11 +3,11 @@ CHK DCR-VER
 R 0 10000 ffffffff
 B cg_reg.reset_each
 CHK DCR-RESET
-R 0 0 0
+R 0 10000 ffffffff
 CHK DCR-RESET
 R 4 40 ffffffff
 CHK DCR-RESET
-R 8 0 fffe0000
+R 8 0 fff80000
 CHK DCR-RESET
 R c 0 ff000000
 CHK DCR-RESET
@@ -15,21 +15,21 @@ R 10 0 ffffffff
 CHK DCR-RESET
 R 14 0 ffffffff
 CHK DCR-RW
-W 14 1555555
+W 14 5555555
 IB 6
-R 14 1555555 1ffffff
-W 14 aaaaaa
+R 14 5555555 7ffffff
+W 14 2aaaaaa
 IB 6
-R 14 aaaaaa 1ffffff
-W 14 65b1f5
+R 14 2aaaaaa 7ffffff
+W 14 265b1f5
 IB 6
-R 14 65b1f5 1ffffff
+R 14 265b1f5 7ffffff
 W 14 0
 IB 6
 CHK DCR-RESET
 R 18 0 ffffffff
 CHK DCR-RESET
-R 1c 0 fe000000
+R 1c 0 f8000000
 CHK DCR-RESET
 R 20 0 ffffffff
 CHK DCR-RESET

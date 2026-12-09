@@ -17,6 +17,7 @@ Functional checkpoints and assertions (R-286; ID | requirement | trigger | expec
   HCN-VER | section 11.3 | start (ls) | u2_version major 1 | TB R | one access | other value
   HCN-LSCONN | REQ-FUNC-012 | K on the line for the debounce (ls) | hsts.port_conn and irq_raw.conn | TB P | 2000 polls | no connect
   HCN-LSRST | REQ-FUNC-011, DEC-048 | hport.prst with a low-speed device (ls) | reset row 00 / 0 / 00 gives SE0 with the D- pull-up; the reset ends in the low-speed row after 50 to 52 ms (scaled) and the line returns to low-speed idle | TB WP, TC, LSR | 60 ms scaled | no SE0, reset shorter than 50 ms or wrong end row
+  HCN-LSNOCHIRP | section 6.3, section 10.1 (RESET to CHIRP_DET only for a port that is not low-speed) | every 1 ms from 1 to 45 ms of the reset of a low-speed port (ls) | mode pins stay on the reset row 00 / 0 / 00: no listen window, no chirp | TB XP | immediately | OpMode 10b in the reset
   HCN-LSENUM | REQ-FUNC-016 | after the reset (ls) | irq_raw.enum; hsts port_en 1 and port_speed 2 | TB P, R | 3000 polls | wrong speed (BUG-036 class)
   HCN-LSROW | section 6.3 | low-speed port enabled (ls) | mode pins XcvrSelect 10b, TermSelect 1, OpMode 00b, pull-downs on | TB XP | immediately | wrong row
 Shared checkpoints also reached: HBU-VER, HBU-CONN, HBU-RSTDRV, HBU-CHIRP, HBU-RST50, HBU-RECOV (disc part only).
@@ -67,6 +68,10 @@ else:
     s.wp(0, mode(0, 0, 0, pd=1), MODE_MASK, 4000)              # reset SE0 with the HS terminations (Table 40, DEC-048 PHY-01)
     s.emit('TM')
     s.emit('LSR', 0, 2)                                        # the row gives SE0 with the low-speed device (pull-up on D-)
+    s.chk('HCN-LSNOCHIRP')
+    for _ in range(45):                                        # a low-speed port never listens for a chirp (section 10.1)
+        s.wait(us(1000))
+        s.xp(0, mode(0, 0, 0, pd=1), MODE_MASK)
     s.wp(0, mode(2, 1, 0, pd=1), MODE_MASK, us(60000))         # end of the reset: low-speed row
     s.emit('TC', us(50000) - 2, us(52000))                     # REQ-FUNC-011: at least 50 ms
     s.emit('LSR', 2, 2)                                        # low-speed idle (J of low speed) again

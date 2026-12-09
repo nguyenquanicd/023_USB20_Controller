@@ -19,6 +19,97 @@ CHK HCN-LSRST
 WP 0 c0 df fa0
 TM
 LSR 0 2
+CHK HCN-LSNOCHIRP
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
+ID ea6
+XP 0 c0 df
 WP 0 d8 df 36ee8
 TC 2dc6a 2f9b8
 LSR 2 2

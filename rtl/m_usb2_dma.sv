@@ -12,7 +12,16 @@
  *                the padded size and releases the packet. Transmit fill: when an IN endpoint or
  *                a host OUT channel is armed, it reads the transfer packet by packet from
  *                memory, writes the rows into the transmit queue and commits each packet once
- *                the queue has the room (credit counters from the credit events). One AXI beat
+ *                the queue has the room (credit counters from the credit events). The fill
+ *                moves one packet per grant and keeps one job per IN endpoint and per host OUT
+ *                channel: EP0 first, then round robin over the jobs whose queue has room, so a
+ *                full queue is passed over instead of waited for (DEC-050). A job ends at a
+ *                packet boundary when its endpoint or channel is disabled, halted or its queue
+ *                is flushed. A flush is ordered with the data: the engine sends it to the FIFO
+ *                manager behind its rows and takes the credit back on the FLUSHED event. The
+ *                two host class queues hold the data of one channel at a time (DEC-051).
+ *                o_rx_idle and o_tx_idle report that the engine no longer uses a buffer
+ *                (DEC-052). One AXI beat
  *                is one RAM row, so the AXI data width equals four chunks of the UTMI+ width
  *                (DEC-010). Buffer addresses must be aligned to the row size. Scatter-gather
  *                (build option PARA_USB2_SG_EN, DEC-013): the address field of the CSR points to
@@ -52,7 +61,19 @@ module m_usb2_dma #(
   // Parameter values: power of two from 256 to 32768; default is 1024.
   // Parameter unit: word
   parameter logic [31:0] PARA_USB2_FIFO_DEPTH = 1024,
-  localparam logic [31:0] LPARA_NQ        = PARA_USB2_NEP1 + 32'd3,
+  // Parameter Description: 0 shares two host class queues with an owner; 1 gives every host
+  // channel its own queue (DEC-051).
+  // Parameter values: 0 or 1; default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_USB2_HOST_CHQ_EN = 0,
+  // Parameter Description: size of one channel queue when PARA_USB2_HOST_CHQ_EN is 1.
+  // Parameter values: 16 to 16384, even for a 64-bit row; default is 128.
+  // Parameter unit: 32-bit word
+  parameter logic [31:0] PARA_USB2_HOST_CHQ_WORDS = 128,
+  localparam logic [31:0] LPARA_NQ        = PARA_USB2_NEP1 + 32'd1 +
+                                            ((PARA_USB2_HOST_CHQ_EN != 32'd0) ? PARA_USB2_NHC : 32'd2),
+  localparam logic [31:0] LPARA_NS        = PARA_USB2_NEP1 + PARA_USB2_NHC,
+  localparam logic [31:0] LPARA_MISS_MAX  = 32'd2 * LPARA_NS + 32'd2,
   localparam logic [31:0] LPARA_HQ_NP     = PARA_USB2_NEP1 + 32'd1,
   localparam logic [31:0] LPARA_ROW_W     = PARA_USB2_AXI_DATA_W,
   localparam logic [31:0] LPARA_BYTES     = PARA_USB2_AXI_DATA_W / 32'd8,
@@ -62,8 +83,10 @@ module m_usb2_dma #(
   localparam logic [31:0] LPARA_OP_RD     = 2,
   localparam logic [31:0] LPARA_OP_POP    = 3,
   localparam logic [31:0] LPARA_OP_COMMIT = 4,
+  localparam logic [31:0] LPARA_OP_FLUSH  = 5,
   localparam logic [31:0] LPARA_EV_PKT    = 0,
   localparam logic [31:0] LPARA_EV_CRD    = 1,
+  localparam logic [31:0] LPARA_EV_FLD    = 2,
   localparam logic [31:0] LPARA_EVQ_N     = 8,
   localparam logic [31:0] LPARA_EVQ_W     = 3,
   localparam logic [31:0] LPARA_OUTST_MAX = 4,
@@ -78,6 +101,9 @@ module m_usb2_dma #(
 
   // Control from the CSR (bus domain)
   input  wire                               i_core_en,
+  input  wire                               i_soft_busy,
+  input  wire                               i_soft_act,
+  output logic                              o_quiet,
   input  wire                               i_dma_en,
   input  wire                               i_role_host,
   input  wire                               i_fl_tx,
@@ -99,6 +125,15 @@ module m_usb2_dma #(
   input  wire  [PARA_USB2_NHC-1:0][31:0]    i_hc_ctrl,
   input  wire  [PARA_USB2_NHC-1:0][31:0]    i_hc_xfer,
   input  wire  [PARA_USB2_NHC-1:0][31:0]    i_hc_dma,
+
+  // Channel halt set by hardware, received data pending in CLK-PHY (synchronized level) and the
+  // idle status of the two engines with the pulses of their busy-to-idle changes
+  input  wire  [PARA_USB2_NHC-1:0]          i_hc_halt_set,
+  input  wire                               i_rx_pend,
+  output logic                              o_rx_idle,
+  output logic                              o_tx_idle,
+  output logic                              o_evt_rx_idle,
+  output logic                              o_evt_tx_idle,
 
   // Buffer address updates (hardware load of the rwi address fields)
   output logic [31:0]                       o_ld_addr,
@@ -217,10 +252,59 @@ module m_usb2_dma #(
   logic [PARA_USB2_NEP1-1:0]                  reg_ld_epi_we;
   logic [PARA_USB2_NEP1-1:0]                  reg_ld_epo_we;
   logic [PARA_USB2_NHC-1:0]                   reg_ld_hc_we;
-  logic [PARA_USB2_NEP1-1:0]                  reg_job_i;
-  logic [PARA_USB2_NHC-1:0]                   reg_job_h;
+  logic [LPARA_NS-1:0]                        reg_live;
+  logic [LPARA_NS-1:0][18:0]                  reg_rem;
   logic [PARA_USB2_NEP1-1:0]                  reg_en_i_d;
   logic [PARA_USB2_NHC-1:0]                   reg_en_h_d;
+  logic [PARA_USB2_NEP1-1:0]                  reg_dis_i_d;
+  logic [PARA_USB2_NHC-1:0]                   reg_dis_h_d;
+  logic [5:0]                                 reg_cand;
+  logic [5:0]                                 reg_rr;
+  logic [5:0]                                 w_rr_nxt;
+  logic [5:0]                                 w_cand_nxt;
+  logic                                       w_ep0_first;
+  logic [5:0]                                 reg_t_slot;
+  logic                                       reg_t_abort;
+  logic                                       w_t_abort;
+  logic [1:0][3:0]                            reg_own;
+  logic [LPARA_NS-1:0]                        w_arm;
+  logic [LPARA_NS-1:0]                        w_cancel;
+  logic [LPARA_NS-1:0]                        w_role_msk;
+  logic [LPARA_NQ-1:0]                        reg_fl_send;
+  logic [LPARA_NQ-1:0]                        reg_fl_out;
+  logic [LPARA_NQ-1:0]                        reg_fl_wait;
+  logic                                       reg_fl_armed;
+  logic [4:0]                                 reg_fl_q;
+  logic [LPARA_NQ-1:0]                        w_fl_req;
+  logic [LPARA_NQ-1:0]                        w_fl_ack;
+  logic [LPARA_NQ-1:0]                        w_fl_gnt;
+  logic [PARA_USB2_NHC-1:0]                   w_hc_per;
+  logic [PARA_USB2_NHC-1:0][4:0]              w_hc_q;
+  logic                                       w_f_want;
+  logic [4:0]                                 w_f_q;
+  logic                                       w_sel_f;
+  logic                                       w_gnt_f;
+  logic                                       w_c_host;
+  logic [3:0]                                 w_c_idx;
+  logic [31:0]                                w_c_ctrl;
+  logic [31:0]                                w_c_addr;
+  logic                                       w_c_per;
+  logic [4:0]                                 w_c_q;
+  logic [11:0]                                w_c_len;
+  logic [16:0]                                w_c_rows;
+  logic                                       w_c_empty;
+  logic                                       w_c_own_ok;
+  logic                                       w_c_ok;
+  logic                                       w_pick;
+  logic                                       reg_core_d;
+  logic                                       w_core_off;
+  logic                                       w_job_off;
+  logic                                       w_rx_go;
+  logic [6:0]                                 reg_miss;
+  logic                                       reg_rx_idle_d;
+  logic                                       reg_tx_idle_d;
+  logic                                       reg_evt_rx_idle;
+  logic                                       reg_evt_tx_idle;
   logic                                       reg_t_host;
   logic [4:0]                                 reg_t_idx;
   logic [4:0]                                 reg_t_q;
@@ -257,15 +341,6 @@ module m_usb2_dma #(
   logic                                       w_grant_r;
   logic [LPARA_BYTES-1:0]                     w_wstrb;
   logic [3:0]                                 w_last_bytes;
-  logic                                       w_pick_vld;
-  logic                                       w_pick_host;
-  logic [4:0]                                 w_pick_idx;
-  logic [PARA_USB2_NEP1-1:0]                  w_edge_i;
-  logic [PARA_USB2_NHC-1:0]                   w_edge_h;
-  logic [31:0]                                w_pick_addr;
-  logic [18:0]                                w_pick_xs;
-  logic [10:0]                                w_pick_mps;
-  logic [4:0]                                 w_pick_q;
   logic [11:0]                                w_t_len_calc;
   logic [16:0]                                w_t_rows_calc;
   logic                                       w_rx_upd;
@@ -340,7 +415,7 @@ module m_usb2_dma #(
   assign w_r_rows_head = ({5'd0, w_r_len_head} + LPARA_BYTES[16:0] - 17'd1) >> LPARA_BSH;
   assign w_r_base64    = {i_dma_hi, (i_role_host ? i_hc_dma[w_r_tag_head[3:0]] : i_epo_dma[w_r_tag_head[3:0]])};
   assign w_r_base      = w_r_base64[PARA_USB2_AXI_ADDR_W-1:0];
-  assign w_t_base64    = {i_dma_hi, w_pick_addr};
+  assign w_t_base64    = {i_dma_hi, w_c_addr};
 
   // Event stream of the FIFO manager: packet events go to the queue, credits to the counters.
   assign o_ev_pop = i_ev_vld;
@@ -417,7 +492,7 @@ module m_usb2_dma #(
   assign w_t_win_start = (w_sg & ~reg_t_dv) ? reg_t_dp : reg_t_addr[31:0];
   assign w_t_win_end = {1'b0, w_t_win_start} + ((w_sg & ~reg_t_dv) ? 33'd8 : {21'd0, w_t_len_calc});
   assign w_t_win_bad = i_win_en & ((w_t_win_start < i_win_base) | (w_t_win_end > w_win_top));
-  assign w_t_win_hit = (reg_fsm_tx_current_state == ENUM_ST_T_CRED) & (reg_t_rem != 19'd0) & w_t_win_bad;
+  assign w_t_win_hit = (reg_fsm_tx_current_state == ENUM_ST_T_CRED) & (reg_t_rem != 19'd0) & w_t_win_bad & ~w_t_abort;
   assign w_dar       = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) | (reg_fsm_tx_current_state == ENUM_ST_T_DAR);
   assign w_dar_dp    = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) ? reg_r_dp : reg_t_dp;
   assign w_dar64     = {i_dma_hi, w_dar_dp};
@@ -452,6 +527,12 @@ module m_usb2_dma #(
   assign o_rs_pop       = (reg_fsm_rx_current_state == ENUM_ST_R_W) & i_rs_vld & i_axim_wready;
   assign o_axim_bready  = (reg_fsm_rx_current_state == ENUM_ST_R_B) | w_wb_b;
 
+  // A received packet is drained only while no soft reset is requested; the soft reset waits
+  // until both engines are at rest (DEC-053).
+  assign w_rx_go = (reg_evq_cnt != '0) & i_dma_en & i_core_en & ~reg_halt & ~i_soft_busy;
+  assign o_quiet = (reg_fsm_rx_current_state == ENUM_ST_R_IDLE) &
+                   (reg_fsm_tx_current_state == ENUM_ST_T_IDLE);
+
   // Part 1, sequential: the state of the receive drain.
   always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_fsm_rx
     if (!i_rst_n_bus)
@@ -465,7 +546,7 @@ module m_usb2_dma #(
     w_fsm_rx_nxt_state = reg_fsm_rx_current_state;
     case (reg_fsm_rx_current_state)
       ENUM_ST_R_IDLE: begin
-        casez ({((reg_evq_cnt != '0) & i_dma_en & i_core_en & ~reg_halt),
+        casez ({w_rx_go,
                 ((w_r_rows_head == 17'd0) | w_r_win_bad), w_sg, w_rx_gate})
           4'b11??: w_fsm_rx_nxt_state = ENUM_ST_R_POP;
           4'b1011: w_fsm_rx_nxt_state = ENUM_ST_R_DAR;
@@ -532,8 +613,7 @@ module m_usb2_dma #(
       reg_r_dctl    <= 8'd0;
       reg_r_dorg    <= 16'd0;
     end else begin
-      if ((reg_fsm_rx_current_state == ENUM_ST_R_IDLE) & (reg_evq_cnt != '0) & i_dma_en & i_core_en &
-          ~reg_halt) begin
+      if ((reg_fsm_rx_current_state == ENUM_ST_R_IDLE) & w_rx_go) begin
         reg_r_tag     <= w_r_tag_head;
         reg_r_len     <= w_r_len_head;
         reg_r_left    <= w_r_rows_head;
@@ -588,14 +668,19 @@ module m_usb2_dma #(
 
   // Event queue and credit counters: a packet event is queued, a credit event adds rows to the
   // queue credit, and the transmit fill takes rows away. The credit restarts at the queue size
-  // while the core is off and after a flush of the queue.
+  // while the core is off and on the FLUSHED event of the queue.
   always_comb begin : p_com_qsize
     w_q_size = '0;
     for (int idx = 0; idx < PARA_USB2_NEP1; idx++) begin
       w_q_size[idx + 1] = {1'b0, i_epi_fifo[idx][31:16]} >> LPARA_SH;
     end
-    w_q_size[LPARA_HQ_NP]     = {1'b0, i_fifo_hnp[31:16]} >> LPARA_SH;
-    w_q_size[LPARA_HQ_NP + 1] = {1'b0, i_fifo_hpt[31:16]} >> LPARA_SH;
+    for (int idx = 0; idx < LPARA_NQ - LPARA_HQ_NP; idx++) begin
+      if (PARA_USB2_HOST_CHQ_EN != 32'd0)
+        w_q_size[LPARA_HQ_NP + idx] = (LPARA_CW)'(PARA_USB2_HOST_CHQ_WORDS >> LPARA_SH);
+      else
+        w_q_size[LPARA_HQ_NP + idx] = (idx == 0) ? ({1'b0, i_fifo_hnp[31:16]} >> LPARA_SH) :
+                                                   ({1'b0, i_fifo_hpt[31:16]} >> LPARA_SH);
+    end
   end
 
   always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_evq
@@ -604,13 +689,11 @@ module m_usb2_dma #(
       reg_evq_wr  <= '0;
       reg_evq_cnt <= '0;
       reg_credit  <= '0;
-      reg_fl_d    <= 1'b0;
       for (int idx = 0; idx < LPARA_EVQ_N; idx++) begin
         reg_evq_tag[idx] <= 5'd0;
         reg_evq_len[idx] <= 12'd0;
       end
     end else begin
-      reg_fl_d <= i_fl_tx;
       if (i_ev_vld & (i_ev_type == LPARA_EV_PKT[1:0])) begin
         reg_evq_tag[reg_evq_wr] <= i_ev_q;
         reg_evq_len[reg_evq_wr] <= i_ev_val[11:0];
@@ -624,8 +707,14 @@ module m_usb2_dma #(
         2'b01:   reg_evq_cnt <= reg_evq_cnt - LPARA_ONE[LPARA_EVQ_W:0];
         default: reg_evq_cnt <= reg_evq_cnt;
       endcase
+      // The packets these events describe are gone after a soft reset.
+      if (i_soft_act) begin
+        reg_evq_rd  <= '0;
+        reg_evq_wr  <= '0;
+        reg_evq_cnt <= '0;
+      end
       for (int idx = 0; idx < LPARA_NQ; idx++) begin
-        if (!i_core_en | (i_fl_tx & ~reg_fl_d & (i_tx_sel == idx[4:0])))
+        if (!i_core_en | w_fl_ack[idx] | i_soft_act)
           reg_credit[idx] <= w_q_size[idx];
         else
           reg_credit[idx] <= reg_credit[idx] +
@@ -637,51 +726,263 @@ module m_usb2_dma #(
     end
   end
 
-  // Transmit side: the arming edge of every IN endpoint and every host OUT channel becomes a job.
-  always_comb begin : p_com_edges
-    w_edge_i = '0;
-    w_edge_h = '0;
-    for (int idx = 0; idx < PARA_USB2_NEP1; idx++) begin
-      w_edge_i[idx] = i_epi_ctrl[idx][22] & ~reg_en_i_d[idx];
-    end
+  // Transmit jobs: slot n is IN endpoint n for n < PARA_USB2_NEP1, else host channel
+  // n - PARA_USB2_NEP1. The rising edge of ep_en or ch_en (OUT) arms the slot; the rising edge of
+  // ep_dis or ch_dis, a channel halt, a flush of its queue and the fall of core_en end it.
+  always_comb begin : p_com_chan
+    w_hc_per = '0;
+    w_hc_q   = '0;
     for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
-      w_edge_h[idx] = i_hc_ctrl[idx][31] & ~reg_en_h_d[idx] & ~i_hc_ctrl[idx][15];
+      w_hc_per[idx] = (i_hc_ctrl[idx][17:16] == 2'd1) | (i_hc_ctrl[idx][17:16] == 2'd3);
+      if (PARA_USB2_HOST_CHQ_EN != 32'd0)
+        w_hc_q[idx] = LPARA_HQ_NP[4:0] + idx[4:0];
+      else
+        w_hc_q[idx] = LPARA_HQ_NP[4:0] + {4'd0, w_hc_per[idx]};
     end
   end
 
-  // Job selection: the lowest armed IN endpoint, else the lowest armed host OUT channel.
-  always_comb begin : p_com_pick
-    w_pick_vld  = 1'b0;
-    w_pick_host = 1'b0;
-    w_pick_idx  = 5'd0;
-    w_pick_addr = 32'd0;
-    w_pick_xs   = 19'd0;
-    w_pick_mps  = 11'd0;
-    w_pick_q    = 5'd0;
-    for (int idx = PARA_USB2_NHC - 1; idx >= 0; idx--) begin
-      if (reg_job_h[idx]) begin
-        w_pick_vld  = 1'b1;
-        w_pick_host = 1'b1;
-        w_pick_idx  = idx[4:0];
-        w_pick_addr = i_hc_dma[idx];
-        w_pick_xs   = i_hc_xfer[idx][18:0];
-        w_pick_mps  = i_hc_ctrl[idx][10:0];
-        w_pick_q    = ((i_hc_ctrl[idx][17:16] == 2'd1) | (i_hc_ctrl[idx][17:16] == 2'd3)) ?
-                      (LPARA_HQ_NP[4:0] + 5'd1) : LPARA_HQ_NP[4:0];
-      end
+  // The falling edge of core_en and a requested soft reset cancel every job.
+  assign w_core_off = reg_core_d & ~i_core_en;
+  assign w_job_off  = w_core_off | i_soft_busy;
+
+  // Arm and cancel events of every job slot (IN endpoints, then host channels).
+  always_comb begin : p_com_jobs
+    w_arm      = '0;
+    w_cancel   = '0;
+    w_role_msk = '0;
+    for (int idx = 0; idx < PARA_USB2_NEP1; idx++) begin
+      w_arm[idx]      = i_epi_ctrl[idx][22] & ~reg_en_i_d[idx] & (i_epi_xfer[idx][18:0] != 19'd0);
+      w_cancel[idx]   = (i_epi_ctrl[idx][21] & ~reg_dis_i_d[idx]) | w_job_off |
+                        (i_fl_tx & ~reg_fl_d & ~i_role_host & (i_tx_sel == (idx[4:0] + 5'd1)));
+      w_role_msk[idx] = ~i_role_host;
     end
-    for (int idx = PARA_USB2_NEP1 - 1; idx >= 0; idx--) begin
-      if (reg_job_i[idx]) begin
-        w_pick_vld  = 1'b1;
-        w_pick_host = 1'b0;
-        w_pick_idx  = idx[4:0];
-        w_pick_addr = i_epi_dma[idx];
-        w_pick_xs   = i_epi_xfer[idx][18:0];
-        w_pick_mps  = i_epi_ctrl[idx][10:0];
-        w_pick_q    = idx[4:0] + 5'd1;
+    for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
+      w_arm[PARA_USB2_NEP1 + idx]      = i_hc_ctrl[idx][31] & ~reg_en_h_d[idx] & ~i_hc_ctrl[idx][15] &
+                                         (i_hc_xfer[idx][18:0] != 19'd0);
+      w_cancel[PARA_USB2_NEP1 + idx]   = (i_hc_ctrl[idx][30] & ~reg_dis_h_d[idx]) | w_job_off | i_hc_halt_set[idx] |
+                                         (i_fl_tx & ~reg_fl_d & i_role_host & (i_tx_sel == w_hc_q[idx]) &
+                                          ((PARA_USB2_HOST_CHQ_EN != 32'd0) | (reg_own[w_hc_per[idx]] == idx[3:0])));
+      w_role_msk[PARA_USB2_NEP1 + idx] = i_role_host;
+    end
+  end
+
+  // Candidate rotation: the next armed slot of the active role after the last one of the round
+  // robin; in device role EP0 is looked at again after every other slot.
+  always_comb begin : p_com_rr
+    w_rr_nxt = reg_rr;
+    for (int idx = LPARA_NS - 1; idx >= 0; idx--) begin
+      if (reg_live[idx] & w_role_msk[idx])
+        w_rr_nxt = idx[5:0];
+    end
+    for (int idx = LPARA_NS - 1; idx >= 0; idx--) begin
+      if (reg_live[idx] & w_role_msk[idx] & (idx[5:0] > reg_rr))
+        w_rr_nxt = idx[5:0];
+    end
+  end
+
+  // Next candidate: endpoint 0 first in device role, else round robin.
+  assign w_ep0_first = ~i_role_host & reg_live[0] & (reg_cand != 6'd0);
+  assign w_cand_nxt  = w_ep0_first ? 6'd0 : w_rr_nxt;
+
+  // The candidate: it starts when its queue has the room for its next packet and, for a shared host
+  // queue, when the queue is empty or already holds data of this channel (a periodic channel with
+  // one transaction per microframe queues one packet at a time).
+  assign w_c_host = ({26'd0, reg_cand} >= PARA_USB2_NEP1);
+  assign w_c_idx  = w_c_host ? 4'(reg_cand - PARA_USB2_NEP1[5:0]) : reg_cand[3:0];
+  assign w_c_ctrl = w_c_host ? i_hc_ctrl[w_c_idx] : i_epi_ctrl[w_c_idx];
+  assign w_c_addr = w_c_host ? i_hc_dma[w_c_idx] : i_epi_dma[w_c_idx];
+  assign w_c_per  = w_c_host & w_hc_per[w_c_idx];
+  assign w_c_q    = w_c_host ? w_hc_q[w_c_idx] : ({1'b0, w_c_idx} + 5'd1);
+  assign w_c_len  = (reg_rem[reg_cand] > {8'd0, w_c_ctrl[10:0]}) ? {1'b0, w_c_ctrl[10:0]} : reg_rem[reg_cand][11:0];
+  assign w_c_rows = ({5'd0, w_c_len} + LPARA_BYTES[16:0] - 17'd1) >> LPARA_BSH;
+  assign w_c_empty  = (reg_credit[w_c_q] == w_q_size[w_c_q]);
+  assign w_c_own_ok = ~w_c_host | (PARA_USB2_HOST_CHQ_EN != 32'd0) | w_c_empty |
+                      ((reg_own[w_c_per] == w_c_idx) & ~(w_c_per & (w_c_ctrl[28:27] != 2'd2) & (w_c_ctrl[28:27] != 2'd3)));
+
+  // The candidate can send one packet now.
+  assign w_c_ok   = reg_live[reg_cand] & w_role_msk[reg_cand] & ~w_cancel[reg_cand] &
+                    ~(w_c_host ? w_c_ctrl[30] : w_c_ctrl[21]) & (reg_credit[w_c_q] >= w_c_rows) &
+                    w_c_own_ok & ~reg_fl_wait[w_c_q];
+  // A job starts only after the address write-back of the packet before has reached the CSR.
+  assign w_pick   = (reg_fsm_tx_current_state == ENUM_ST_T_IDLE) & w_c_ok & i_dma_en & i_core_en & ~reg_halt &
+                    ~i_soft_busy &
+                    (reg_ld_epi_we == '0) & (reg_ld_hc_we == '0);
+
+  // The running job was cancelled or armed again.
+  assign w_t_abort = reg_t_abort | w_cancel[reg_t_slot] | w_arm[reg_t_slot];
+
+  // Job table: live flag and remaining bytes of every slot.
+  always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_job
+    if (!i_rst_n_bus) begin
+      reg_en_i_d  <= '0;
+      reg_en_h_d  <= '0;
+      reg_dis_i_d <= '0;
+      reg_dis_h_d <= '0;
+      reg_live    <= '0;
+      reg_rem     <= '0;
+      reg_cand    <= 6'd0;
+      reg_rr      <= 6'd0;
+      reg_own     <= '0;
+      reg_core_d  <= 1'b0;
+    end else begin
+      reg_core_d  <= i_core_en;
+      for (int idx = 0; idx < PARA_USB2_NEP1; idx++) begin
+        reg_en_i_d[idx]  <= i_epi_ctrl[idx][22];
+        reg_dis_i_d[idx] <= i_epi_ctrl[idx][21];
+      end
+      for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
+        reg_en_h_d[idx]  <= i_hc_ctrl[idx][31];
+        reg_dis_h_d[idx] <= i_hc_ctrl[idx][30];
+      end
+      // End of the job: nothing left, a window violation, or the packet just written back.
+      if ((reg_fsm_tx_current_state == ENUM_ST_T_CRED) & ~w_t_abort & ((reg_t_rem == 19'd0) | (w_t_win_hit & ~(w_sg & reg_t_dv))))
+        reg_live[reg_t_slot] <= 1'b0;
+      if (w_tx_upd & ~w_t_abort) begin
+        if (reg_t_werr | (reg_t_rem <= {7'd0, reg_t_len})) begin
+          reg_live[reg_t_slot] <= 1'b0;
+          reg_rem[reg_t_slot]  <= 19'd0;
+        end else begin
+          reg_rem[reg_t_slot]  <= reg_t_rem - {7'd0, reg_t_len};
+        end
+      end
+      for (int idx = 0; idx < LPARA_NS; idx++) begin
+        if (w_cancel[idx])
+          reg_live[idx] <= 1'b0;
+        if (w_arm[idx])
+          reg_live[idx] <= 1'b1;
+      end
+      for (int idx = 0; idx < PARA_USB2_NEP1; idx++) begin
+        if (w_arm[idx])
+          reg_rem[idx] <= i_epi_xfer[idx][18:0];
+      end
+      for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
+        if (w_arm[PARA_USB2_NEP1 + idx])
+          reg_rem[PARA_USB2_NEP1 + idx] <= i_hc_xfer[idx][18:0];
+      end
+      if (reg_fsm_tx_current_state == ENUM_ST_T_IDLE) begin
+        if (!w_pick) begin
+          reg_cand <= w_cand_nxt;
+          if (!w_ep0_first)
+            reg_rr <= w_rr_nxt;
+        end
+      end
+      if (w_pick & w_c_host & (PARA_USB2_HOST_CHQ_EN == 32'd0))
+        reg_own[w_c_per] <= w_c_idx;
+    end
+  end
+
+  // Flush of a transmit queue. Software flush: the queue is blocked from the rising edge of fl_tx
+  // and the flush is sent after fl_tx has fallen, so the register path of CLK-PHY was first. Host
+  // channel that halted or that hardware disabled: the queue with its data is flushed. Fall of
+  // core_en: every queue with data is flushed, also while the core stays disabled. A flush is sent
+  // when no packet of its queue is in the fill; the FLUSHED event gives the credit back. A soft
+  // reset empties the queues in CLK-PHY, so it drops the flush state.
+  always_comb begin : p_com_fl
+    w_fl_req   = '0;
+    w_fl_ack   = '0;
+    w_f_want   = 1'b0;
+    w_f_q      = 5'd0;
+    for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
+      if ((i_hc_halt_set[idx] | (reg_dis_h_d[idx] & ~i_hc_ctrl[idx][30])) & ~i_hc_ctrl[idx][15] &
+          ((PARA_USB2_HOST_CHQ_EN != 32'd0) | (reg_own[w_hc_per[idx]] == idx[3:0])) &
+          ((reg_credit[w_hc_q[idx]] != w_q_size[w_hc_q[idx]]) |
+           ((reg_fsm_tx_current_state != ENUM_ST_T_IDLE) & (reg_t_q == w_hc_q[idx]))))
+        w_fl_req[w_hc_q[idx]] = i_core_en & i_role_host;
+    end
+    for (int idx = 1; idx < LPARA_NQ; idx++) begin
+      if (w_core_off & ((reg_credit[idx] != w_q_size[idx]) |
+                        ((reg_fsm_tx_current_state != ENUM_ST_T_IDLE) & (reg_t_q == idx[4:0]))))
+        w_fl_req[idx] = 1'b1;
+    end
+    for (int idx = LPARA_NQ - 1; idx >= 1; idx--) begin
+      w_fl_ack[idx] = i_ev_vld & (i_ev_type == LPARA_EV_FLD[1:0]) & (i_ev_q == idx[4:0]);
+      if (reg_fl_send[idx] & ~reg_fl_out[idx] &
+          ((reg_fsm_tx_current_state == ENUM_ST_T_IDLE) | (reg_t_q != idx[4:0]))) begin
+        w_f_want = 1'b1;
+        w_f_q    = idx[4:0];
       end
     end
   end
+
+  // Lowest queue whose flush can be sent now.
+  always_comb begin : p_com_fl_gnt
+    w_fl_gnt = '0;
+    for (int idx = 1; idx < LPARA_NQ; idx++) begin
+      w_fl_gnt[idx] = w_gnt_f & (w_f_q == idx[4:0]);
+    end
+  end
+
+  // Ordered flush: block the queue, send OP_FLUSH, restore the credit on FLUSHED.
+  always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_fl
+    if (!i_rst_n_bus) begin
+      reg_fl_d     <= 1'b0;
+      reg_fl_armed <= 1'b0;
+      reg_fl_q     <= 5'd0;
+      reg_fl_send  <= '0;
+      reg_fl_out   <= '0;
+      reg_fl_wait  <= '0;
+    end else begin
+      reg_fl_d <= i_fl_tx;
+      if (i_soft_act) begin
+        reg_fl_armed <= 1'b0;
+        reg_fl_send  <= '0;
+        reg_fl_out   <= '0;
+        reg_fl_wait  <= '0;
+      end else begin
+        if (i_fl_tx & ~reg_fl_d & ({27'd0, i_tx_sel} < LPARA_NQ)) begin
+          reg_fl_armed <= 1'b1;
+          reg_fl_q     <= i_tx_sel;
+        end else if (!i_fl_tx) begin
+          reg_fl_armed <= 1'b0;
+        end
+        for (int idx = 1; idx < LPARA_NQ; idx++) begin
+          if (w_fl_gnt[idx]) begin
+            reg_fl_send[idx] <= 1'b0;
+            reg_fl_out[idx]  <= 1'b1;
+          end
+          if (w_fl_req[idx] | (reg_fl_armed & ~i_fl_tx & (reg_fl_q == idx[4:0])))
+            reg_fl_send[idx] <= 1'b1;
+          if (w_fl_ack[idx]) begin
+            reg_fl_out[idx]  <= 1'b0;
+            reg_fl_wait[idx] <= reg_fl_send[idx] | (reg_fl_armed & (reg_fl_q == idx[4:0]));
+          end
+          if (w_fl_req[idx] | (i_fl_tx & ~reg_fl_d & (i_tx_sel == idx[4:0])))
+            reg_fl_wait[idx] <= 1'b1;
+        end
+      end
+    end
+  end
+
+  // Idle status: the receive side is idle when CLK-PHY holds no received data that was not
+  // released and the drain is at rest; the transmit side when no packet is in the fill and no
+  // armed job could start (a job that waits for room in its queue does not count).
+  assign o_rx_idle = ~i_rx_pend & (reg_fsm_rx_current_state == ENUM_ST_R_IDLE) & (reg_evq_cnt == '0);
+  assign o_tx_idle = (reg_fsm_tx_current_state == ENUM_ST_T_IDLE) &
+                     (((reg_live & w_role_msk) == '0) | (reg_miss == LPARA_MISS_MAX[6:0]));
+
+  // Event pulses when a direction goes from busy to idle.
+  always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_idle
+    if (!i_rst_n_bus) begin
+      reg_miss        <= 7'd0;
+      reg_rx_idle_d   <= 1'b1;
+      reg_tx_idle_d   <= 1'b1;
+      reg_evt_rx_idle <= 1'b0;
+      reg_evt_tx_idle <= 1'b0;
+    end else begin
+      if (w_pick | (w_arm != '0) | (reg_fsm_tx_current_state != ENUM_ST_T_IDLE))
+        reg_miss <= 7'd0;
+      else if (reg_miss != LPARA_MISS_MAX[6:0])
+        reg_miss <= reg_miss + 7'd1;
+      reg_rx_idle_d   <= o_rx_idle;
+      reg_tx_idle_d   <= o_tx_idle;
+      reg_evt_rx_idle <= o_rx_idle & ~reg_rx_idle_d;
+      reg_evt_tx_idle <= o_tx_idle & ~reg_tx_idle_d;
+    end
+  end
+
+  // Idle events toward the interrupt block.
+  assign o_evt_rx_idle = reg_evt_rx_idle;
+  assign o_evt_tx_idle = reg_evt_tx_idle;
 
   // Packet of the transmit fill: its length, rows and the burst limits.
   assign w_t_cap       = w_sg ? reg_t_dlen : reg_t_mps;
@@ -722,20 +1023,22 @@ module m_usb2_dma #(
     w_fsm_tx_nxt_state = reg_fsm_tx_current_state;
     case (reg_fsm_tx_current_state)
       ENUM_ST_T_IDLE: begin
-        if (w_pick_vld & i_dma_en & i_core_en & ~reg_halt)
+        if (w_pick)
           w_fsm_tx_nxt_state = ENUM_ST_T_CRED;
       end
       ENUM_ST_T_CRED: begin
         // A window violation ends the job before any AXI access: a bad buffer of a descriptor is
         // written back with err, anything else goes back to idle.
-        casez ({w_t_win_hit, (w_sg & reg_t_dv), (reg_t_rem == 19'd0), (w_sg & ~reg_t_dv),
+        // A job that was ended leaves before it starts an AXI access of this packet.
+        casez ({w_t_abort, w_t_win_hit, (w_sg & reg_t_dv), (reg_t_rem == 19'd0), (w_sg & ~reg_t_dv),
                 (reg_credit[reg_t_q] >= w_t_rows_calc), w_rx_ar_busy})
-          6'b11????: w_fsm_tx_nxt_state = ENUM_ST_T_WBA;
-          6'b10????: w_fsm_tx_nxt_state = ENUM_ST_T_IDLE;
-          6'b0?1???: w_fsm_tx_nxt_state = ENUM_ST_T_IDLE;
-          6'b0?01?0: w_fsm_tx_nxt_state = ENUM_ST_T_DAR;
-          6'b0?0010: w_fsm_tx_nxt_state = ENUM_ST_T_AR;
-          default:   w_fsm_tx_nxt_state = ENUM_ST_T_CRED;
+          7'b1??????: w_fsm_tx_nxt_state = ENUM_ST_T_IDLE;
+          7'b011????: w_fsm_tx_nxt_state = ENUM_ST_T_WBA;
+          7'b010????: w_fsm_tx_nxt_state = ENUM_ST_T_IDLE;
+          7'b00?1???: w_fsm_tx_nxt_state = ENUM_ST_T_IDLE;
+          7'b00?01?0: w_fsm_tx_nxt_state = ENUM_ST_T_DAR;
+          7'b00?0010: w_fsm_tx_nxt_state = ENUM_ST_T_AR;
+          default:    w_fsm_tx_nxt_state = ENUM_ST_T_CRED;
         endcase
       end
       ENUM_ST_T_DAR: begin
@@ -768,23 +1071,21 @@ module m_usb2_dma #(
       end
       ENUM_ST_T_CM: begin
         if (w_grant_t)
-          w_fsm_tx_nxt_state = w_sg ? ENUM_ST_T_WBA : ENUM_ST_T_UPD;
+          w_fsm_tx_nxt_state = (w_sg & ~w_t_abort) ? ENUM_ST_T_WBA : ENUM_ST_T_UPD;
       end
       ENUM_ST_T_UPD: begin
         if (!w_rx_upd)
-          w_fsm_tx_nxt_state = ENUM_ST_T_CRED;
+          w_fsm_tx_nxt_state = ENUM_ST_T_IDLE;
       end
       default: w_fsm_tx_nxt_state = ENUM_ST_T_IDLE;
     endcase
   end
 
-  // Transmit fill registers: the job context, the packet in progress and the arming edges.
+  // Transmit fill registers: the job of the packet in progress.
   always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_tx
     if (!i_rst_n_bus) begin
-      reg_en_i_d <= '0;
-      reg_en_h_d <= '0;
-      reg_job_i  <= '0;
-      reg_job_h  <= '0;
+      reg_t_slot <= 6'd0;
+      reg_t_abort <= 1'b0;
       reg_t_host <= 1'b0;
       reg_t_idx  <= 5'd0;
       reg_t_q    <= 5'd0;
@@ -801,28 +1102,20 @@ module m_usb2_dma #(
       reg_t_dorg <= 16'd0;
       reg_t_werr <= 1'b0;
     end else begin
-      for (int idx = 0; idx < PARA_USB2_NEP1; idx++) begin
-        reg_en_i_d[idx] <= i_epi_ctrl[idx][22];
-      end
-      for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
-        reg_en_h_d[idx] <= i_hc_ctrl[idx][31];
-      end
-      reg_job_i <= reg_job_i | w_edge_i;
-      reg_job_h <= reg_job_h | w_edge_h;
-      if ((reg_fsm_tx_current_state == ENUM_ST_T_IDLE) & w_pick_vld & i_dma_en & i_core_en & ~reg_halt) begin
+      if (w_pick) begin
+        reg_t_abort <= 1'b0;
         reg_t_werr <= 1'b0;
-        reg_t_host <= w_pick_host;
-        reg_t_idx  <= w_pick_idx;
-        reg_t_q    <= w_pick_q;
+        reg_t_slot <= reg_cand;
+        reg_t_host <= w_c_host;
+        reg_t_idx  <= {1'b0, w_c_idx};
+        reg_t_q    <= w_c_q;
         reg_t_addr <= w_t_base64[PARA_USB2_AXI_ADDR_W-1:0];
-        reg_t_rem  <= w_pick_xs;
-        reg_t_mps  <= w_pick_mps;
-        reg_t_dp   <= w_pick_addr;
+        reg_t_rem  <= reg_rem[reg_cand];
+        reg_t_mps  <= w_c_ctrl[10:0];
+        reg_t_dp   <= w_c_addr;
         reg_t_dv   <= 1'b0;
-        if (w_pick_host)
-          reg_job_h[w_pick_idx[3:0]] <= 1'b0;
-        else
-          reg_job_i[w_pick_idx[3:0]] <= 1'b0;
+      end else if (reg_fsm_tx_current_state != ENUM_ST_T_IDLE) begin
+        reg_t_abort <= w_t_abort;
       end
       if (reg_fsm_tx_current_state == ENUM_ST_T_CRED) begin
         reg_t_len  <= w_t_len_calc;
@@ -854,13 +1147,12 @@ module m_usb2_dma #(
         reg_t_left <= reg_t_left - 17'd1;
         reg_t_addr <= reg_t_addr + (PARA_USB2_AXI_ADDR_W)'(LPARA_BYTES);
       end
-      if ((reg_fsm_tx_current_state == ENUM_ST_T_UPD) & ~w_rx_upd)
-        reg_t_rem <= (reg_t_werr | (reg_t_rem <= {7'd0, reg_t_len})) ? 19'd0 : (reg_t_rem - {7'd0, reg_t_len});
     end
   end
 
   // Bus port request arbitration: the transmit fill writes rows and commits, the receive drain
-  // reads rows and releases packets; the two take turns when both ask.
+  // reads rows and releases packets; the two take turns when both ask. A flush goes when neither
+  // asks. The commit carries the channel number as the owner of a host class queue.
   always_comb begin : p_com_rq
     w_r_want = 1'b0;
     w_r_op   = LPARA_OP_RD[2:0];
@@ -885,10 +1177,13 @@ module m_usb2_dma #(
   assign w_sel_r   = w_r_want & ~w_sel_t;
   assign w_grant_t = w_sel_t & i_rq_rdy;
   assign w_grant_r = w_sel_r & i_rq_rdy;
-  assign o_rq_vld  = w_sel_t | w_sel_r;
-  assign o_rq_op   = w_sel_t ? w_t_op : w_r_op;
-  assign o_rq_q    = w_sel_t ? reg_t_q : reg_r_tag;
-  assign o_rq_data = i_axim_rdata;
+  assign w_sel_f   = w_f_want & ~w_t_want & ~w_r_want;
+  assign w_gnt_f = w_sel_f & i_rq_rdy;
+  assign o_rq_vld  = w_sel_t | w_sel_r | w_sel_f;
+  assign o_rq_op   = w_sel_f ? LPARA_OP_FLUSH[2:0] : (w_sel_t ? w_t_op : w_r_op);
+  assign o_rq_q    = w_sel_f ? w_f_q : (w_sel_t ? reg_t_q : reg_r_tag);
+  assign o_rq_data = (w_sel_t & (reg_fsm_tx_current_state == ENUM_ST_T_CM)) ?
+                     (LPARA_ROW_W)'(reg_t_idx[3:0]) : i_axim_rdata;
 
   always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_pref
     if (!i_rst_n_bus)
@@ -922,7 +1217,7 @@ module m_usb2_dma #(
           reg_ld_hc_we[reg_r_tag[3:0]] <= 1'b1;
         else
           reg_ld_epo_we[reg_r_tag[3:0]] <= 1'b1;
-      end else if (w_tx_upd) begin
+      end else if (w_tx_upd & ~w_t_abort) begin
         reg_ld_addr <= w_sg ? reg_t_dp : w_t_addr_nxt[31:0];
         if (reg_t_host)
           reg_ld_hc_we[reg_t_idx[3:0]] <= 1'b1;
@@ -949,8 +1244,8 @@ module m_usb2_dma #(
       reg_axi_err <= (i_axim_bvalid & o_axim_bready & (i_axim_bresp != 2'b00)) |
                      (i_axim_rvalid & o_axim_rready & (i_axim_rresp != 2'b00));
       // Window violation of the receive drain (packet dropped at the pick) or of the transmit fill.
-      reg_win_err <= ((reg_fsm_rx_current_state == ENUM_ST_R_IDLE) & (reg_evq_cnt != '0) & i_dma_en &
-                      i_core_en & ~reg_halt & (w_r_rows_head != 17'd0) & w_r_win_bad) | w_t_win_hit;
+      reg_win_err <= ((reg_fsm_rx_current_state == ENUM_ST_R_IDLE) & w_rx_go & (w_r_rows_head != 17'd0) &
+                      w_r_win_bad) | w_t_win_hit;
       reg_dma_err <= reg_axi_err | reg_win_err |
                      ((reg_fsm_rx_current_state == ENUM_ST_R_DRD) & w_desc_last & w_d_rx_bad);
       // With ahb_err_stop = 1 an AXI error stops the DMA: no new packet is started until software

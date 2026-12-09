@@ -6,9 +6,11 @@
  * Date         : 2026-11-20
  * Description  : Reset controller (section 7.3, REQ-RESET-001). Each domain gets a reset with
  *                asynchronous assertion and synchronous release from the library synchronizer. A
- *                software reset request from CLK-BUS (u2_ctrl.soft_rst) crosses to CLK-PHY as a
- *                level, resets the protocol engines for four cycles and returns an acknowledge
- *                level; o_soft_clr tells the CSR that hardware finished. In test mode
+ *                software reset request from CLK-BUS (u2_ctrl.soft_rst) first waits until the data
+ *                interface is quiet (o_soft_busy stops new work there), then crosses to CLK-PHY as
+ *                a level, resets the protocol engines for four cycles and returns an acknowledge
+ *                level; o_soft_act and o_soft_phy reset the state that both sides share, and
+ *                o_soft_clr tells the CSR that hardware finished (DEC-053). In test mode
  *                (i_dft_test_en) the raw resets pass through (RST-04). o_phy_rst_n drives the
  *                PHY.
  */
@@ -43,6 +45,11 @@ module m_usb2_rst #(
   output logic o_soft_busy,
   output logic o_soft_clr,
 
+  // Soft reset handshake with the data interface and the crossing of the bus port
+  input  wire  i_bus_quiet,
+  output logic o_soft_act,
+  output logic o_soft_phy,
+
   // Resets to the design
   output logic o_rst_n_phy,
   output logic o_rst_n_core,
@@ -55,6 +62,7 @@ module m_usb2_rst #(
   logic                 w_rst_bus_sync;
   logic                 w_req_phy;
   logic                 w_ack_bus;
+  logic                 reg_pend;
   logic                 reg_req_bus;
   logic                 reg_ack_phy;
   logic                 reg_ack_bus_d;
@@ -109,7 +117,9 @@ module m_usb2_rst #(
   assign o_rst_n_bus  = i_dft_test_en ? i_rst_n_bus : w_rst_bus_sync;
   assign o_rst_n_core = i_dft_test_en ? i_rst_n_phy : (w_rst_phy_sync & reg_core_rst_n);
   assign o_phy_rst_n  = ~i_phy_hold & o_rst_n_bus;
-  assign o_soft_busy  = reg_req_bus | w_ack_bus;
+  assign o_soft_busy  = reg_pend | reg_req_bus | w_ack_bus;
+  assign o_soft_act   = reg_req_bus | w_ack_bus;
+  assign o_soft_phy   = ~reg_core_rst_n;
   assign o_soft_clr   = reg_ack_bus_d & ~w_ack_bus;
 
   // The soft reset is active while the request level is high and not yet acknowledged.
@@ -139,10 +149,12 @@ module m_usb2_rst #(
     end
   end
 
-  // Soft reset state on CLK-BUS: the request level is held until the acknowledge arrives and
-  // released after it; the edge of the acknowledge tells the CSR to clear soft_rst.
+  // Soft reset state on CLK-BUS: the request waits until the data interface is quiet, then its
+  // level is held until the acknowledge arrives and released after it; the edge of the
+  // acknowledge tells the CSR to clear soft_rst.
   always_ff @(posedge i_clk_bus, negedge w_rst_bus_sync) begin : p_ff_bus
     if (!w_rst_bus_sync) begin
+      reg_pend      <= 1'b0;
       reg_req_bus   <= 1'b0;
       reg_ack_bus_d <= 1'b0;
       reg_soft_d    <= 1'b0;
@@ -152,6 +164,10 @@ module m_usb2_rst #(
       // The request starts on the rising edge of the CSR bit and ends with the acknowledge; the
       // CSR bit itself stays 1 until o_soft_clr clears it (BUG-018).
       if (i_soft_req & ~reg_soft_d)
+        reg_pend <= 1'b1;
+      else if (i_bus_quiet)
+        reg_pend <= 1'b0;
+      if (reg_pend & i_bus_quiet)
         reg_req_bus <= 1'b1;
       else if (w_ack_bus)
         reg_req_bus <= 1'b0;

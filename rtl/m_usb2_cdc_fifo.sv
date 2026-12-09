@@ -37,6 +37,10 @@ module m_usb2_cdc_fifo #(
   input  wire                        i_clk_phy,
   input  wire                        i_rst_n_phy,
 
+  // Soft reset of the three FIFOs: level in CLK-BUS and level in CLK-PHY
+  input  wire                        i_soft_bus,
+  input  wire                        i_soft_phy,
+
   // Bus side request, response and event interfaces
   input  wire                        i_rq_vld,
   input  wire  [2:0]                 i_rq_op,
@@ -68,6 +72,8 @@ module m_usb2_cdc_fifo #(
 );
 
   // Internal signal declarations
+  logic                       w_sw_n_bus;
+  logic                       w_sw_n_phy;
   logic                       w_rq_full;
   logic                       w_rq_empty;
   logic [LPARA_RQ_W-1:0]      w_rq_data;
@@ -79,6 +85,12 @@ module m_usb2_cdc_fifo #(
   logic [LPARA_PTR_W-1:0]     w_zero_thr;
 
   assign w_zero_thr = '0;
+
+  // The software reset of the library FIFO empties both sides in a safe order; its request is
+  // taken in the write clock domain of each FIFO (DEC-053). The asynchronous resets of the two
+  // sides are the hard resets only.
+  assign w_sw_n_bus = ~i_soft_bus;
+  assign w_sw_n_phy = ~i_soft_phy;
 
   // Request FIFO: bus to PHY, entry {op, queue, row}.
   m_vlsit_afifo_top #(
@@ -95,7 +107,7 @@ module m_usb2_cdc_fifo #(
     .o_full        (w_rq_full),
     .o_full_thr    (),
     .o_overflow    (),
-    .i_rst_n_sw    (i_rst_n_bus),
+    .i_rst_n_sw    (w_sw_n_bus),
     .o_sw_rst_busy (),
     .i_clk_rd      (i_clk_phy),
     .i_rst_n_rd    (i_rst_n_phy),
@@ -128,7 +140,7 @@ module m_usb2_cdc_fifo #(
     .o_full        (w_rs_full),
     .o_full_thr    (),
     .o_overflow    (),
-    .i_rst_n_sw    (i_rst_n_phy),
+    .i_rst_n_sw    (w_sw_n_phy),
     .o_sw_rst_busy (),
     .i_clk_rd      (i_clk_bus),
     .i_rst_n_rd    (i_rst_n_bus),
@@ -157,7 +169,7 @@ module m_usb2_cdc_fifo #(
     .o_full        (w_ev_full),
     .o_full_thr    (),
     .o_overflow    (),
-    .i_rst_n_sw    (i_rst_n_phy),
+    .i_rst_n_sw    (w_sw_n_phy),
     .o_sw_rst_busy (),
     .i_clk_rd      (i_clk_bus),
     .i_rst_n_rd    (i_rst_n_bus),
