@@ -49,7 +49,7 @@ Bộ điều khiển USB 2.0 hỗ trợ các cấu hình device/host, giao tiế
 - [Canonical RTL filelist / Filelist RTL duy nhất](rtl/filelist.f)
 - [Rule check report / Báo cáo rule check](lint/rtl_check_report.md)
 - [Verification guide / Hướng dẫn kiểm chứng](verification/docs/README.md)
-- [Specification review, 2026-11-22 / Review đặc tả](review/vlsit_spec_2026-11-22.md)
+- [Review documents: specification reviews, RTL report, change plans / Tài liệu review](review/USB20_REVIEW_ALL.md)
 - [Historical source index / Chỉ mục source lịch sử](archive/README.md)
 
 The production tops are `m_usb2_top_utmi_axim`, `m_usb2_top_utmi_axis`, `m_usb2_top_ulpi_axim`, and `m_usb2_top_ulpi_axis`. Resolve the canonical filelist from `rtl/` and select one top at invocation.
