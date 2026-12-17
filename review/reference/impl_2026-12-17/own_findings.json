@@ -1,0 +1,83 @@
+{
+  "group": "G",
+  "items": [
+    {
+      "id": "RI-G01",
+      "title": "Timing constraints cover the RTL of 2026-12-09",
+      "reqs": ["REQ-CLK-001", "REQ-CLK-002"],
+      "rtl": ["sdc/usb2_clocks.sdc:15-16", "sdc/usb2_io.sdc:16-20", "rtl/m_usb2_phyif_utmi.sv:156", "rtl/m_usb2_core.sv:889-895"],
+      "behaviour": "usb2_clocks.sdc creates CLK_PHY at 16.667 ns and CLK_BUS at 5.000 ns, then applies set_max_delay -datapath_only 5.000 in both directions between the two clocks for every path (lines 15-16), followed by Gray-pointer specific max delays and false paths for the reset inputs, i_ovrcur_n, the ULPI wake synchroniser and the UTMI LineState wake synchroniser. The blanket clock-to-clock max delay applies to any path, including a path that has no synchroniser, so STA reports a crossing as timed and met instead of flagging it; only a structural CDC tool can find such a path, and no CDC run exists (cdc/ is empty). usb2_io.sdc constrains o_utmi_suspend_n with the UTMI outputs against CLK_PHY (line 16-20), but since DEC-049 the pin is the OR of a CLK-PHY register and the always-on CLK-BUS wake register of m_usb2_utmilp (m_usb2_phyif_utmi.sv:156, m_usb2_core.sv:889-895). The CLK_BUS-launched half is therefore timed as a 5 ns datapath to a CLK_PHY output delay of 8.333 ns, which cannot be met and is in any case meaningless while CLK_PHY is stopped. Both SDC files predate the RTL changes of 2026-12-09 (DEC-050 to DEC-054), which added soft-reset quiet and o_soft_phy crossings in m_usb2_rst.",
+      "expected": "HDS section 17.1.3 timing exception inventory and section 7.2: each crossing has a listed structure and a matching exception; the wake path of DEC-049 is an asynchronous level towards the PHY and needs its own exception.",
+      "result": "issue",
+      "related": ["F-G01", "F-G02"]
+    },
+    {
+      "id": "RI-G02",
+      "title": "Implementation evidence is current for the reviewed RTL",
+      "reqs": ["REQ-RTL-001", "REQ-VER-001"],
+      "rtl": ["rtl/m_usb2_dma.sv:1-30", "rtl/m_usb2_rst.sv:1-40", "lint/rtl_check_report.md:1-10", "syn/area_configs.txt:1-5", "verification/docs/verification_report.md:7-21", "verification/docs/bugs.md:1-133"],
+      "behaviour": "The RTL was last changed by commit 06be803 on 2026-12-09 (DMA abort and queue fixes, soft reset of the CDC FIFOs, ULPI reset). The rule check report is dated 2026-11-25 (0 failed rules, 263 warnings of CMT-01, HIE-02, NAM-08, PAR-03), the SDC 2026-11-21 and 2026-11-26, the Yosys FreePDK45 synthesis statistics 2026-12-02, and cdc/ and rdc/ hold only .gitkeep. The verification report of 2026-12-09 carries an INTEGRITY HOLD and bugs.md STATUS-2026-12-09 states that the full regression, coverage and mutation were not redone on the final RTL (75 of 224 runs were not run for lack of disk and only the BUG-064 runs were repeated). The only evidence that runs on the current RTL is the formal run of 2026-12-16 at commit 38a6724, which reports five failing items that are still open.",
+      "expected": "Rules R-022 and R-023 of the review, HDS section 15.4: lint, CDC, RDC, SDC and synthesis evidence is dated after the last RTL change it claims to cover.",
+      "result": "issue",
+      "related": ["F-G03", "F-G04", "F-G05", "F-G06"]
+    }
+  ],
+  "pbs": [],
+  "findings": [
+    {
+      "id": "F-G01", "area": "sdc_timing", "severity": "Major", "label": "FACT",
+      "locator": "sdc/usb2_clocks.sdc line 15-16; HDS section 17.1.3",
+      "title": "A blanket 5 ns max delay between CLK_PHY and CLK_BUS times every crossing, so STA cannot reveal an unsynchronised path",
+      "detail": "Lines 15-16 apply set_max_delay -datapath_only 5.000 to all paths in both directions between the asynchronous clocks. Combined with the absence of a CDC run, a raw multi-bit level crossing would pass STA silently.",
+      "owner": "SDC/timing",
+      "action": "Replace the clock-to-clock blanket with set_clock_groups -asynchronous plus explicit set_max_delay/set_bus_skew only on the listed synchroniser and Gray-pointer paths of section 7.2, and run a structural CDC tool.",
+      "verdict": "fix"
+    },
+    {
+      "id": "F-G02", "area": "sdc_timing", "severity": "Minor", "label": "INFERENCE",
+      "locator": "sdc/usb2_io.sdc line 16-20; rtl/m_usb2_phyif_utmi.sv:156; HDS section 17.1.3",
+      "title": "o_utmi_suspend_n is the OR of a CLK-PHY and a CLK-BUS register but is constrained only against CLK_PHY",
+      "detail": "After DEC-049 the CLK-BUS wake register of m_usb2_utmilp reaches the pin through a combinational OR. The SDC has no exception for this path, so STA reports a false violation or, worse, the integrator waives the pin wholesale. The OR of two asynchronous registers can also produce a short low pulse if one input falls while the other rises.",
+      "owner": "SDC/timing",
+      "action": "Add set_false_path (or a max delay that reflects the PHY's asynchronous SuspendM input) from the utmilp wake register to o_utmi_suspend_n and state in section 17.1.3 why a glitch cannot occur (the engine request only falls after reg_sq, when the wake request is low).",
+      "verdict": "fix"
+    },
+    {
+      "id": "F-G03", "area": "asic_feasibility", "severity": "Major", "label": "FACT",
+      "locator": "lint/rtl_check_report.md line 1; syn/area_configs.txt line 1; sdc/usb2_clocks.sdc line 1; git log of rtl/ (2026-12-09)",
+      "title": "Lint, SDC and synthesis evidence predates the RTL of 2026-12-09 and is STALE",
+      "detail": "Rule check 2026-11-25, SDC 2026-11-21/26, synthesis 2026-12-02; the RTL changed on 2026-12-09 (DEC-050 to DEC-054). None of these results proves anything about the current RTL.",
+      "owner": "synthesis environment",
+      "action": "Rerun the rule check, lint (Verilator --lint-only and a commercial lint), Yosys synthesis of the five configurations and an STA with the SDC on the current RTL.",
+      "verdict": "fix"
+    },
+    {
+      "id": "F-G04", "area": "clock_reset_cdc", "severity": "Major", "label": "FACT",
+      "locator": "cdc/.gitkeep; rdc/.gitkeep; HDS section 15.4",
+      "title": "No structural CDC or RDC run exists for any version of the RTL",
+      "detail": "The only crossing check is the in-house check_cdc_struct.py (FND-017 fixed its parser). With two asynchronous clocks, a stoppable CLK-PHY, a soft reset that crosses domains (DEC-053) and an always-on wake path (DEC-049), a CDC/RDC sign-off is required before integration.",
+      "owner": "verification",
+      "action": "Run a CDC and RDC tool (Spyglass, Questa CDC or VC CDC) on the four tops with the SDC; review with the vlsit-cdc-review and vlsit-rdc-review skills.",
+      "verdict": "fix"
+    },
+    {
+      "id": "F-G05", "area": "verification_quality", "severity": "Major", "label": "FACT",
+      "locator": "verification/docs/verification_report.md line 11; verification/docs/bugs.md STATUS-2026-12-09",
+      "title": "Verification is on INTEGRITY HOLD and the full regression, coverage and mutation were not rerun on the final RTL",
+      "detail": "The report summary declares INTEGRITY HOLD; 75 of 224 runs of the last full regression did not run (disk), the coverage figures belong to older RTL, and seven new tests (t_dma_idle, t_dma_abort, t_host_chdis, t_host_chq, t_axs_coreoff, t_swrst, t_ulpi_swrst) are absent from the vplan and the report. No human has reviewed BUG-054 to BUG-064.",
+      "owner": "verification",
+      "action": "Free disk, rerun the full regression, coverage merge and mutation on the current RTL, regenerate the vplan and the report, and have a human review the BUG-054..064 fixes.",
+      "verdict": "fix"
+    },
+    {
+      "id": "F-G06", "area": "functions", "severity": "Major", "label": "FACT",
+      "locator": "review/reference/2026-12-16_formal_fail_report.zip, USB2_formal_fail_report.md section 1",
+      "title": "Five formal counterexamples on the current RTL are open (two RTL fixes, two spec decisions, one spec update)",
+      "detail": "Items 1 (m_usb2_lnkrx accepts a byte with RXValid=1, RXActive=0 as a PID) and 2 (m_usb2_dma mps=0 gives ARLEN 0xFF and a 512 KB read outside the window) need RTL changes; items 3 (AxLEN/AxCACHE/AxPROT combinational from live u2_dma_cfg) and 4 (window checked in bytes, bursts in rows) wait for a spec decision; item 5 (role change with a queued device packet) needs a spec rule. The fix plan is handled separately; this review only records that they block sign-off.",
+      "owner": "RTL",
+      "action": "Close the five items through the separate fix plan; rerun the formal targets afterwards.",
+      "verdict": "fix"
+    }
+  ],
+  "matrix": []
+}

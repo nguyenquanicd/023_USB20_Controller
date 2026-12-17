@@ -1,0 +1,2 @@
+- 2026-12-17: the parent session (FixBug) began editing rtl/m_usb2_lnkrx.sv (BUG-065) and rtl/m_usb2_dma.sv (BUG-066) in the working tree during this review, under review/2026-12-17_formal_fail_change_plan.md. The review baseline is commit b4e14d2; those two files are read from `git show b4e14d2:rtl/<file>`. The final hash check is expected to differ for those two files only.
+- agent_F cited rtl/m_usb2_dma.sv:748-762 and :854-861 from the modified working tree; the builder rewrites them to the b4e14d2 lines 735-749 and 841-848 (offset -13, checked by content).

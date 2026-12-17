@@ -1,0 +1,120 @@
+# scenario dma_win_row seed 1
+WD 4e20
+CHK DBU-VER
+R 0 10000 ffff0000
+W 40 1000000
+W 2c0 100100
+W 2c4 400110
+W 2c8 400150
+W 2cc 400190
+W 2d0 4001d0
+W 34 10
+W 14 1ffffff
+W 4 61
+CHK DBU-OFF
+WP 0 5 df 7d0
+W 20 80
+IB 190
+CHK DBR-CHIRP
+WP 0 14 df 320
+LS 0
+WP 3 1 1 17
+XP 0 12 df
+WP 0 12 df 320
+LS 2
+ID c8
+XP 0 12 df
+XC 75 334 0 3a9
+LS 0
+LS 2
+I 5
+LS 1
+I 5
+LS 2
+I 5
+LS 1
+I 5
+LS 2
+I 5
+LS 1
+I 5
+LS 0
+CHK DBR-HS
+WP 0 0 df 42
+CHK DBU-ENUM
+P 10 82 82 190
+R 8 0 6
+FLUSH
+SG 1 96
+W 10 1ffffff
+W 20 85
+IB 190
+W 68 6000
+W 2c 200000
+W 10 1ffffff
+R 10 0 10000
+CHK DWR-RXREJ
+W 6c 603d
+IB 64
+WIN 6000 603d
+MW 6000 40 ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee
+W 484 6000
+W 444 8003e
+W 404 481040
+IB 190
+TK 1 5 1 0
+DT 3 0 3e 44 20 82 3c fd e6 f1 c2 6b 30 f9 e c7 dd 1 e4 88 75 34 a2 f b d 4 c3 6e d8 e 71 e0 fd 77 b0 76 70 eb 94 b d5 33 5f 97 3d aa d8 61 9b 91 ff c9 11 f5 7c ce d4 58 bb bf 2c e0 37 53
+XH 2 190
+GAP 1 c
+P 10 10000 10000 190
+IB 3e8
+MC 6000 40 ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee ee
+W 10 1ffffff
+R 10 0 10000
+W 4c4 1
+CHK DWR-RXOK
+W 6c 603f
+IB 64
+WIN 6000 603f
+W 484 6000
+W 444 8003e
+W 404 481040
+IB 190
+TK 1 5 1 0
+DT 3 0 3e c9 bd fa f f0 16 9d c9 57 56 74 6 66 76 cf b0 b4 eb 89 2 c4 42 69 da 1c f6 ba 66 d3 f8 b6 d4 b1 0 a9 ea e 75 5a 5c 2e 82 10 24 2a 8 e7 7 8f 7f 89 38 5e b0 94 23 55 51 82 56 8b 96
+XH 2 190
+GAP 1 c
+P 8 20000 20000 190
+IB 3e8
+MC 6000 3e c9 bd fa f f0 16 9d c9 57 56 74 6 66 76 cf b0 b4 eb 89 2 c4 42 69 da 1c f6 ba 66 d3 f8 b6 d4 b1 0 a9 ea e 75 5a 5c 2e 82 10 24 2a 8 e7 7 8f 7f 89 38 5e b0 94 23 55 51 82 56 8b 96
+R 10 0 10000
+CHK DWR-TXREJ
+W 6c 610c
+IB 64
+WIN 6100 610c
+MW 6100 10 e8 a4 fe f2 3a c 9f c5 af d7 60 84 37 55 55 55
+W 284 6100
+W 244 8000d
+W 204 481040
+P 10 10000 10000 190
+P 8 40000 40000 190
+W 10 1ffffff
+R 10 0 10000
+W 204 201040
+IB 258
+W 304 3
+CHK DWR-TXOK
+W 6c 610f
+IB 64
+WIN 6100 610f
+W 288 6100
+W 248 8000d
+W 208 481040
+IB bb8
+TK 9 5 2 0
+XD 3 7d0 d e8 a4 fe f2 3a c 9f c5 af d7 60 84 37
+GAP 1 c
+HS 2
+P 308 1 1 190
+R 10 0 10000
+END

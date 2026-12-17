@@ -1,0 +1,861 @@
+{
+ "group": "F",
+ "items": [
+  {
+   "id": "RI-F01",
+   "title": "APB4 completer timing, PSLVERR, PSTRB and PPROT handling of m_vlsit_csr_usb2",
+   "reqs": [
+    "REQ-IF-005"
+   ],
+   "rtl": [
+    "rtl/csr/m_vlsit_csr_usb2.sv:1471-1520",
+    "rtl/csr/m_vlsit_csr_usb2.sv:1819-1851",
+    "rtl/csr/m_vlsit_csr_usb2.sv:5589-5597",
+    "rtl/m_usb2_regs.sv:2334-2355"
+   ],
+   "behaviour": "PARA_ASYNCHRONOUS is tied to 0 in m_usb2_regs (single clock i_clk_apb = CLK-BUS), so branch g_sync_csr is used. SETUP is psel & ~penable (1471). w_apb_slverr = i_slverr_en & (PPROT[1]-check-failed | paddr[1:0]!=0 | (pwrite & PSTRB != 4'hF)) (1473-1476); the PPROT check is only active when i_protect_en=1 (1472). A legal SETUP in cycle C0 captures reg_addr/reg_wdata/reg_wstrb at the end of C0 (1483-1504) and reg_wr_capture/reg_rd_capture (1828-1836); in C1 (first ACCESS cycle) w_wr_en/w_rd_en=1, the register flops and reg_rdata (5591-5596) update at the end of C1 and reg_pready rises (1842-1847), so PREADY is 1 in C2: exactly one wait state, PRDATA registered and valid with PREADY. An erroneous SETUP sets reg_slverr (1512-1518) and w_pready_nxt directly (1842), so the error completes with zero wait states and no register changes because w_apb_complete is 0. With i_slverr_en=0, a partial strobe writes only the selected byte lanes through w_wmask (1505-1509); an unaligned address is accepted but matches no register offset (full reg_addr compare) so a write is ignored and a read returns 0; a PPROT[1]=1 access is accepted even when i_protect_en=1 (see F-F07). PSLVERR is held between transfers (only updated in SETUP while slverr_en=1). Reset: pready, pslverr, prdata 0.",
+   "expected": "HDS 11.4: one wait state; PSTRB not all ones -> PSLVERR and no change when i_slverr_en=1, byte-lane write when 0; unaligned -> PSLVERR when slverr_en=1; unmapped aligned -> OKAY/read 0; PPROT[1]=1 -> PSLVERR when protect_en=1 and slverr_en=1; reserved bits read 0. APB4 (IHI0024C) allows PREADY high in the first ACCESS cycle and requires PADDR/PWDATA/PSTRB/PPROT stable from SETUP to the end of ACCESS, so sampling in SETUP is legal.",
+   "result": "pass",
+   "related": [
+    "F-F07",
+    "F-F14"
+   ]
+  },
+  {
+   "id": "RI-F02",
+   "title": "w1c versus hardware set and rwi versus hardware load in the same cycle",
+   "reqs": [
+    "REQ-IF-005",
+    "REQ-REG-003"
+   ],
+   "rtl": [
+    "rtl/csr/m_vlsit_csr_usb2.sv:1914-1916",
+    "rtl/csr/m_vlsit_csr_usb2.sv:1984-1985",
+    "rtl/csr/m_vlsit_csr_usb2.sv:2040-2072",
+    "rtl/csr/m_vlsit_csr_usb2.sv:3357",
+    "rtl/m_usb2_regs.sv:1909-1960"
+   ],
+   "behaviour": "Every u2_irq_raw field is generated as nxt = hw_we ? hw_wdata : (we & wmask ? reg & ~(wdata & wmask) : reg) (e.g. 2040-2072): a hardware set in the cycle of a software write-1-to-clear wins, so the new event is kept. m_usb2_regs drives every hw_wdata of u2_irq_raw to 1 and hw_we from m_usb2_irq o_set (1911-1960), so the hardware path can only set. rwi fields (u2_ctrl.swrst 1914-1916, u2_epi_xfr.xsize 3357) use the opposite priority: software-selected byte lanes override the hardware load in the same cycle, unselected lanes take the hardware value. swrst is cleared by o_soft_clr (regs 1909-1910). The command word sent to CLK-PHY is the CSR word one cycle after the accepted write (regs 1398-1408), so it always contains the value software wrote even if a hardware load lands in the following cycle.",
+   "expected": "HDS 11.3: hardware set wins over a software clear for w1c; a software write wins over a hardware clear for rwi in the same cycle (u2_ctrl.swrst row); SVA-008.",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-F03",
+   "title": "o_int_usb registered level output",
+   "reqs": [
+    "REQ-IF-008"
+   ],
+   "rtl": [
+    "rtl/m_usb2_irq.sv:40-60",
+    "rtl/m_usb2_regs.sv:1786-1905"
+   ],
+   "behaviour": "m_usb2_irq: o_set = i_evt | (i_inj & ~reg_inj_d) feeds the w1c hardware loads; w_sts = i_raw & i_en; reg_int <= (w_sts != 0) on every CLK-BUS edge, reset 0 by the synchronized bus reset; o_int_usb = reg_int (40-60). The raw flags are CSR flops, so o_int_usb is a flop output in CLK-BUS that rises one cycle after a raw flag with its enable is 1 and falls one cycle after software clears the last enabled raw flag or its enable. The 27 causes are assembled in p_com_irq_raw / p_com_irq_en (regs 1800-1891); CLK-BUS causes (axi_err, dma_err, ocur, xq_ovf, rx_idle, tx_idle) enter directly (1789-1797) and CLK-PHY causes through the update FIFO set kind (1787). Injection raises the raw flag on its rising edge only; reg_inj_d resets to 0.",
+   "expected": "REQ-IF-008 and HDS 6.4: level output, high while any enabled status bit is set, registered in CLK-BUS, reset 0.",
+   "result": "pass",
+   "related": [
+    "PB-F01"
+   ]
+  },
+  {
+   "id": "RI-F04",
+   "title": "Ordering of u2_irq_raw.ep_xfer/hc_xfer against the per-endpoint and per-channel flags",
+   "reqs": [
+    "REQ-IF-008",
+    "REQ-CLK-003"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dev.sv:755-756",
+    "rtl/m_usb2_core.sv:1767-1773",
+    "rtl/m_usb2_regs.sv:78-95",
+    "rtl/m_usb2_xreg.sv:368-375",
+    "rtl/m_usb2_xreg.sv:415-425",
+    "rtl/m_usb2_xreg.sv:429-461",
+    "rtl/m_usb2_regs.sv:1773-1787"
+   ],
+   "behaviour": "In one CLK-PHY cycle the device engine raises o_epi_int_set[k] and, through w_xfer_hit (dev 755-756), w_dev_evt_xfer, which becomes bit 18 of the irq_raw set word (core 1767). The two sets sit in reg_set_pend of two different xreg slots: IRQ_RAW is slot 3 (regs 81) and EPI_INT[k] is slot 9+2*NEP1+k (regs 89; 27+k with NEP1=9), HC_INT[c] is slot 9+6*NEP1+NHC+c (71+c). A set is pushed only when the scanner reaches its slot and w_hit = set & ~clr_pend & ~pub_dirty & ~evt_hold (xreg 374-375); nothing orders set kinds of different slots. The scanner advances one slot per idle cycle (415-425), so after the 7-cycle hold expires its position p is arbitrary: for p in (27+k, NA) or [0,3] the irq_raw slot is pushed first and the per-endpoint flag 24+k CLK-PHY cycles later (68+c cycles for a host channel, about 1.1 to 1.3 us at 60 MHz and twice that at 30 MHz). During that window u2_irq_raw.ep_xfer/hc_xfer and o_int_usb are 1 while u2_ep_sum_i/o or u2_hc_sum (computed in CLK-BUS from the CSR flags, regs 1773-1785) still read 0.",
+   "expected": "HDS 6.4 and 11.2 S16: the driver reads u2_irq_sts, then the summaries, then clears with w1c; an event must not be lost. REQ-CLK-003 requires the crossing to deliver state consistently.",
+   "result": "issue",
+   "related": [
+    "PB-F01"
+   ]
+  },
+  {
+   "id": "RI-F05",
+   "title": "i_ovrcur_n synchronizer, 16-cycle filter and o_vbus_pwr_en",
+   "reqs": [
+    "REQ-IF-010"
+   ],
+   "rtl": [
+    "rtl/m_usb2_ocp.sv:53-63",
+    "rtl/m_usb2_ocp.sv:66-112",
+    "rtl/m_usb2_core.sv:639-662"
+   ],
+   "behaviour": "i_ovrcur_n goes through the library m_vlsit_afifo_sync (2FF, reset value 1 = inactive) in CLK-BUS (53-63). w_oc_in = ~sync & oc_en. reg_cnt counts consecutive active cycles; w_act_nxt rises when reg_cnt >= 15, i.e. on the 16th consecutive synchronized low cycle, and the counter restarts at 0 on any inactive cycle, so a 15-cycle glitch is ignored (74-84). The off latch is set by w_act_nxt and released only when the u2_irq_raw.ocur flag is 0 and vbus_drv is 0 (90-97); reg_pwr_en <= vbus_drv & ~off is a flop reset to 0 (100-112), so o_vbus_pwr_en is a registered CLK-BUS output that falls one edge after the filtered flag (within 2 cycles) and is 0 whenever vbus_drv=0. o_oc_evt is the rising edge of the filtered flag into irq_raw.ocur (CLK-BUS cause, regs 1793). o_vbus_pwr_en (flop) is synchronized to CLK-PHY by u_sync_pwr (core 654-662).",
+   "expected": "REQ-IF-010, HDS 6.3 over-current row and CDC-006: asynchronous active-low input, 2FF + 16-cycle filter, registered o_vbus_pwr_en, off within 2 cycles, restore only after the flag is cleared.",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-F06",
+   "title": "xq_free reporting and xq_ovf drop rule of the register command FIFO",
+   "reqs": [
+    "REQ-REG-002",
+    "REQ-CLK-003"
+   ],
+   "rtl": [
+    "rtl/m_usb2_xreg.sv:147-174",
+    "rtl/m_usb2_xreg.sv:228-286",
+    "rtl/m_usb2_regs.sv:1293-1408",
+    "rtl/m_usb2_regs.sv:1789-1797",
+    "rtl/m_usb2_regs.sv:1700"
+   ],
+   "behaviour": "Only addresses decoded by p_com_dec (regs 1293-1394) are crossing registers. An accepted APB write gives o_reg_wr_en in C1; reg_wr_vld/reg_wr_slot are registered in C2 (1398-1406) and the 32-bit command word is the whole CSR word of that slot in C2 (1408). xreg: w_used = reg_push_cnt - binary(sync(Gray pop counter)) (264), free = 8 - used, o_xq_free = 0 when the FIFO flag is full (271); w_cmd_wr_ok = wr_en & ~full & free!=0; o_xq_ovf = wr_en & ~ok (272-274), i.e. a push is dropped exactly when the visible free count is 0; push counter and tag move only on an accepted push (277-286). The Gray pop counter is a CLK-PHY flop (238-245) synchronized by the library 2FF (247-253); the count is pessimistic (late to rise, never early). o_xq_ovf goes to irq_raw.xq_ovf as a CLK-BUS cause (regs 1794) and xq_free is read live in u2_sts (1700). Since APB transfers take 3 cycles, a read of xq_free after a write already includes that write. Reset: both counters 0 (free = 8).",
+   "expected": "REQ-REG-002 and HDS 11.2: u2_sts.xq_free = free entries 0..8; a write to a crossing field while xq_free=0 is dropped and sets xq_ovf; SVA-012.",
+   "result": "pass",
+   "related": [
+    "F-F13"
+   ]
+  },
+  {
+   "id": "RI-F07",
+   "title": "Generation-tag rule for stale hardware updates",
+   "reqs": [
+    "REQ-REG-003"
+   ],
+   "rtl": [
+    "rtl/m_usb2_xreg.sv:147",
+    "rtl/m_usb2_xreg.sv:197-202",
+    "rtl/m_usb2_xreg.sv:296-321",
+    "rtl/m_usb2_xreg.sv:469-478",
+    "rtl/m_usb2_regs.sv:1438-1454",
+    "rtl/m_usb2_regs.sv:2019-2026",
+    "rtl/m_usb2_dev.sv:652-692",
+    "rtl/m_usb2_dma.sv:748-762",
+    "rtl/m_usb2_dma.sv:854-861"
+   ],
+   "behaviour": "The tag is a single global 4-bit sequence reg_seq stamped into each command entry (xreg 147) and reg_upd_seq into each update entry (469-478); neither is per register, and o_ld_* export no tag (197-202). The shadow ignores the tag (comment 296-300, DEC-002). In CLK-BUS every published word of an xfr slot is loaded into the rwi xsize/pkt_cnt fields unconditionally (regs 1452-1454, 2019-2026). The engine publishes {pkt_cnt, xsize} of its working counters (dev 747); they change at ep_en (load from the shadow), at each packet commit and at the soft reset (reset to 0, dev 652-661). A published word that was produced before a software write but loaded after it overwrites the software value in the CSR. The AXI master DMA arms a transmit job from the CSR copy in CLK-BUS: w_arm = rising ep_en & (xsize != 0) and reg_rem <= CSR xsize (dma 754, 856).",
+   "expected": "REQ-REG-003, HDS 7.2 CDC-002 and 11.3: a hardware update is applied only if its tag equals the CSR-side tag of that register; a software write increments the tag; stale updates are dropped; SVA-013.",
+   "result": "issue",
+   "related": [
+    "PB-F02",
+    "F-F02",
+    "F-F03"
+   ]
+  },
+  {
+   "id": "RI-F08",
+   "title": "Whole-word crossing and structures of every CLK-PHY/CLK-BUS crossing",
+   "reqs": [
+    "REQ-CLK-002",
+    "REQ-CLK-003"
+   ],
+   "rtl": [
+    "rtl/m_usb2_xreg.sv:150-226",
+    "rtl/m_usb2_xreg.sv:296-321",
+    "rtl/m_usb2_regs.sv:1571-1700",
+    "rtl/m_usb2_core.sv:620-687",
+    "rtl/m_usb2_core.sv:1479-1514",
+    "rtl/m_usb2_rst.sv:89-111",
+    "rtl/m_usb2_cdc_fifo.sv:89-170"
+   ],
+   "behaviour": "CLK-BUS to CLK-PHY: commands are 48-bit entries of the library Gray FIFO (xreg 150-174) and one entry writes one whole 32-bit shadow word in one cycle (302-320); published words are one entry and all fields of the slot are loaded in the same CLK-BUS cycle (regs 1571-1700). Bus-port data uses three library Gray FIFOs (cdc_fifo 96-170, core 1479-1514). Single-bit crossings use the library synchronizer with a flop source: soft-reset req/ack (rst 89-111), o_vbus_pwr_en to CLK-PHY (core 654-662), reg_alive to CLK-BUS (665-673, 689-695), reg_rx_pend to CLK-BUS (677-685, fifo 371), xq pop counter as a registered Gray code (xreg 238-253). A scan of the m_usb2_core instance connections found no w_bus_* CSR level used by a CLK-PHY engine and no CLK-PHY level used by m_usb2_dma/m_usb2_axs except through these structures (core 820-1475 vs 1516-1754). Interrupt causes do not use m_usb2_cdc_pulse (not present in rtl/) but the set kind of the update FIFO.",
+   "expected": "REQ-CLK-002: every crossing uses a structure listed in HDS 7.2; REQ-CLK-003: CSR fields cross only through the command/update FIFOs as whole 32-bit words, never as unqualified multi-bit levels.",
+   "result": "pass",
+   "related": [
+    "F-F04",
+    "F-F11"
+   ]
+  },
+  {
+   "id": "RI-F09",
+   "title": "Reset synchronizers and the soft reset (including BUG-063 fix for both FIFO sides)",
+   "reqs": [
+    "REQ-RESET-001"
+   ],
+   "rtl": [
+    "rtl/m_usb2_rst.sv:76-90",
+    "rtl/m_usb2_rst.sv:116-175",
+    "rtl/m_usb2_cdc_fifo.sv:89-170",
+    "rtl/m_usb2_core.sv:620-637",
+    "rtl/m_usb2_core.sv:1479-1488",
+    "rtl/m_usb2_xreg.sv:150-226"
+   ],
+   "behaviour": "Both pin resets go through m_vlsit_rst_sync (RN sync cells: asynchronous assertion, release after 2 destination edges) (rst 76-90). Soft reset: rising edge of u2_ctrl.swrst sets reg_pend; when the data interface reports i_bus_quiet, reg_req_bus=1 (155-175) and crosses by a 2FF to CLK-PHY; w_soft_active = req & ~ack runs reg_soft_cnt 0..4, reg_core_rst_n is a flop held 0 while active (o_rst_n_core = sync & reg_core_rst_n, assertion and release both synchronous), reg_ack_phy rises at count 4 (137-150); the ack crosses back, req falls, ack falls, and o_soft_clr is the falling edge of the synchronized ack (123), which clears swrst. o_soft_act (bus flops) and o_soft_phy (= ~reg_core_rst_n) drive the library software reset of the request FIFO (write side CLK-BUS) and of the response/event FIFOs (write side CLK-PHY) (cdc_fifo 92-93), so both sides of the three bus-port FIFOs are emptied (BUG-063 fix present and complete for these three FIFOs). The xreg command/update FIFOs and shadows are on the hard resets only (xreg 157-226), so commands in flight at a soft reset are delivered, not discarded. 4-phase handshake is safe for any clock ratio; if CLK-PHY is stopped the request waits.",
+   "expected": "REQ-RESET-001, HDS 7.3 and DEC-053: async assert / sync release per domain; soft reset returns protocol state and both sides of the bus-port FIFOs to reset values; HDS 7.2 CDC-001: entries in flight at a soft reset are discarded.",
+   "result": "pass",
+   "related": [
+    "F-F04",
+    "PB-F02"
+   ]
+  },
+  {
+   "id": "RI-F10",
+   "title": "Test-mode reset override, scan clock-gate enable and FIFO RAM bypass",
+   "reqs": [
+    "REQ-DFT-001"
+   ],
+   "rtl": [
+    "rtl/m_usb2_rst.sv:116-118",
+    "rtl/m_usb2_rst.sv:94-111",
+    "rtl/m_usb2_rst.sv:137-175",
+    "rtl/m_usb2_core.sv:161-162",
+    "rtl/m_usb2_core.sv:620-637",
+    "rtl/m_usb2_fifo.sv:392-404"
+   ],
+   "behaviour": "o_rst_n_phy/bus/core = i_dft_test_en ? raw pin reset : synchronized (or soft) reset (rst 116-118), so in test mode every functional flop outside m_usb2_rst is reset directly from a pin and the soft reset flop is bypassed; the override is only in m_usb2_rst. Inside m_usb2_rst, p_ff_phy, p_ff_bus and the req/ack synchronizers are reset by w_rst_phy_sync / w_rst_bus_sync, the un-muxed outputs of the reset synchronizer cells (94-111, 137, 155), so their asynchronous reset is not controlled from a pin in test mode. i_dft_scan_en enters m_usb2_core (162) and is used nowhere: the RTL has no clock gate (no ICG, latch or gated clock found), so the clock-gate test-enable rule is vacuously met. i_dft_test_en reaches only m_usb2_rst (core 625); the FIFO RAM m_vlsit_sfifo_ram_macro instance (fifo 392-404) has no test port and no bypass.",
+   "expected": "REQ-DFT-001 and HDS 16: all flops scannable, test-enable on every clock gate, test mode overrides reset sources in the reset controller only; HDS 6.2 i_dft_test_en row and HDS 16: test mode bypasses the FIFO RAM macro.",
+   "result": "issue",
+   "related": [
+    "PB-F05",
+    "F-F06"
+   ]
+  },
+  {
+   "id": "RI-F11",
+   "title": "m_usb2_cfgchk coverage of illegal parameter values",
+   "reqs": [
+    "REQ-PARAM-001",
+    "REQ-PARAM-004",
+    "REQ-PARAM-005"
+   ],
+   "rtl": [
+    "rtl/m_usb2_cfgchk.sv:84-122",
+    "rtl/m_usb2_core.sv:600-617"
+   ],
+   "behaviour": "LPARA_CFG_ERR flags: SPLIT_EN=1 with ROLE=0; PHY_IF=1 with UTMI_W=16; SG_EN=1 with DATA_IF=1; DATA_IF=1 with NUM_DMA_CH=0; FIFO_DEPTH <256, >32768 or not a power of two; TSCALE not in {1,16,256,4096}; AXI_DATA_W != 4*UTMI_W (DEC-010); and LPARA_CHQ_ERR (HOST_CHQ_EN>1; with CHQ_EN=1 and ROLE!=0: WORDS<16, odd WORDS with UTMI_W=16, NUM_HC*WORDS > FIFO_DEPTH, NUM_EP+NUM_HC > 30) (84-111). $error is raised only when VLSIT_SYNTHESIS is not defined (116-120). Not checked: ROLE>2, PHY_IF>1, UTMI_W not in {8,16} (only indirectly through AXI_DATA_W), DATA_IF>1, NUM_EP outside 1..15, NUM_HC outside 1..16, AXI_ADDR_W not in {32,40,64}, AXI_ID_W outside 1..8, NUM_DMA_CH > 16, LPM_EN/SPLIT_EN/DBUF_EN/SG_EN/RAM_PAR_EN > 1, HOST_CHQ_EN=1 with ROLE=0, and none of the 7 PIPE_*/RAM_1P options (AXI_ADDR_W, AXI_ID_W, NUM_EP, NUM_HC, LPM_EN, DBUF_EN, RAM_PAR_EN are not even passed to the checker, core 600-614). FIFO_DEPTH power-of-two >=256 and all four CHQ rules of REQ-PARAM-005 are covered.",
+   "expected": "REQ-PARAM-001: every value outside HDS section 8 is a configuration error reported by m_usb2_cfgchk; REQ-PARAM-004 and REQ-PARAM-005 rules.",
+   "result": "issue",
+   "related": [
+    "PB-F03",
+    "F-F10"
+   ]
+  },
+  {
+   "id": "RI-F12",
+   "title": "HDS delivery configurations against the configuration check",
+   "reqs": [
+    "REQ-PARAM-001"
+   ],
+   "rtl": [
+    "rtl/m_usb2_cfgchk.sv:107",
+    "rtl/m_usb2_top_ulpi_axim.sv:178-184",
+    "rtl/m_usb2_top_utmi_axim.sv:206-212"
+   ],
+   "behaviour": "cfgchk rejects AXI_DATA_W != 4*UTMI_W (107). CFG-DUAL-FULL (HDS 4: ULPI 8-bit, AXI4 master 64-bit; HDS 8: AXI_DATA_W 64 with UTMI_W default 8) gives 64 != 32 and stops elaboration in the ULPI wrapper (which ties UTMI_W=8, ulpi_axim 182). CFG-CAM-HOST (HDS 4: UTMI+ 16-bit, AXI4 master 32-bit; HDS 8 overrides UTMI_W 16 but leaves AXI_DATA_W at 32) gives 32 != 64 and is rejected too. The area run syn/area_configs.txt elaborates CFG-DUAL-FULL on m_usb2_top_utmi_axim, not on the ULPI wrapper that HDS 4 names.",
+   "expected": "HDS 8 lists CFG-FC-DEV, CFG-CAM-HOST, CFG-DUAL-FULL, CFG-MIN as the elaboration/lint/synthesis targets; HDS 14.3 requires a CFG-DUAL-FULL synthesis before sign-off.",
+   "result": "issue",
+   "related": [
+    "F-F01"
+   ]
+  },
+  {
+   "id": "RI-F13",
+   "title": "Role and feature generate gating (unused logic absent)",
+   "reqs": [
+    "REQ-PARAM-002",
+    "REQ-FUNC-028"
+   ],
+   "rtl": [
+    "rtl/m_usb2_core.sv:1147-1354",
+    "rtl/m_usb2_core.sv:697-711",
+    "rtl/m_usb2_core.sv:1194",
+    "rtl/m_usb2_regs.sv:1188",
+    "rtl/m_usb2_regs.sv:1206",
+    "rtl/m_usb2_regs.sv:1707-1713",
+    "rtl/m_usb2_dev.sv:268-270",
+    "rtl/m_usb2_host.sv:319",
+    "rtl/m_usb2_host.sv:699",
+    "rtl/m_usb2_regs.sv:2334-2354"
+   ],
+   "behaviour": "Role: gen_dev exists only when ROLE!=1 and gen_host only when ROLE!=0, with tie-off branches gen_nodev/gen_nohost (core 1147-1354); endpoint and channel logic is generated per NEP1/NHC. PHY and data interface are selected by generate. LPM, split and DBUF: PARA_USB2_LPM_EN, SPLIT_EN and DBUF_EN reach only m_usb2_cfgchk and the u2_build constants (core 605-709, regs 1707-1713); they are not passed to m_usb2_dev, m_usb2_host, m_usb2_spd or m_usb2_lnk. The device LPM answer is enabled by the CSR bit u2_lpm_cfg[2] from the shadow (regs 1188 -> core 1194 -> dev 268-270) and the host split phase by u2_hc_spl[17] (regs 1206 -> host 319, 699), so with LPM_EN=0 or SPLIT_EN=0 the logic stays in the netlist and becomes active if software sets those bits. DBUF has no logic of its own (DEC-040). CSR banks: PARA_U2_HC_*_COUNT = NUM_HC also in ROLE=0 builds and the endpoint banks = NUM_EP+1 also in ROLE=1 builds (regs 2337-2354).",
+   "expected": "REQ-PARAM-002: host logic absent for ROLE=0, device logic absent for ROLE=1, LPM, split, double-buffer and scatter-gather logic absent when their enable is 0; HDS 11.1: control fields of omitted features have no effect; REQ-FUNC-028: unused logic absent.",
+   "result": "issue",
+   "related": [
+    "PB-F04",
+    "F-F09"
+   ]
+  },
+  {
+   "id": "RI-F14",
+   "title": "Derivation of the CSR bank counts",
+   "reqs": [
+    "REQ-PARAM-003"
+   ],
+   "rtl": [
+    "rtl/m_usb2_core.sv:125",
+    "rtl/m_usb2_core.sv:697-711",
+    "rtl/m_usb2_regs.sv:2334-2354"
+   ],
+   "behaviour": "LPARA_NEP1 = NUM_EP+1 (core 125) is passed as PARA_USB2_NEP1, NUM_HC as PARA_USB2_NHC and NUM_DMA_CH (697-700); m_usb2_regs ties every PARA_U2_xx_COUNT of m_vlsit_csr_usb2 from them (2336-2354): u2_dma_map = NUM_DMA_CH, all u2_epi_*/u2_epo_* = NUM_EP+1, all u2_hc_* = NUM_HC. The integrator sets no count. The derivation sits in m_usb2_core/m_usb2_regs, not in m_usb2_cfgchk as HDS 14.2 says (documentation detail only). In AXI-master wrappers NUM_DMA_CH is tied to 1, so u2_dma_map has one entry.",
+   "expected": "REQ-PARAM-003: bank counts derived from NUM_EP, NUM_HC and NUM_DMA_CH.",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-F15",
+   "title": "HDS 6.2 port list and section 8 parameters against the four wrappers",
+   "reqs": [
+    "REQ-IF-005",
+    "REQ-IF-008",
+    "REQ-IF-010",
+    "REQ-PARAM-001"
+   ],
+   "rtl": [
+    "rtl/m_usb2_top_utmi_axim.sv:14-200",
+    "rtl/m_usb2_top_utmi_axis.sv:14-206",
+    "rtl/m_usb2_top_ulpi_axim.sv:14-176",
+    "rtl/m_usb2_top_ulpi_axis.sv:14-178",
+    "rtl/m_usb2_core.sv:16-135"
+   ],
+   "behaviour": "Parsed the 121 rows of the HDS 6.2 table and the ANSI headers of the four wrappers: utmi_axim 84 ports = 84 expected, utmi_axis 82 = 82, ulpi_axim 61 = 61, ulpi_axis 59 = 59. No missing or extra port; all directions match; all widths match (symbolic widths [PARA_x-1:0] equal the HDS width PARA_x; AXI/DMA widths use PARA_USB2_AXI_ID_W, AXI_ADDR_W, AXI_DATA_W, AXI_DATA_W/8, NUM_DMA_CH). Unused interfaces are tied inside the wrapper (inputs '0, outputs open), per HDS 4. Parameter defaults equal HDS 8 (ROLE 2, UTMI_W 8, NUM_EP 8, NUM_HC 8, FIFO_DEPTH 1024, LPM_EN 0, SPLIT_EN 0, AXI_ADDR_W 32, AXI_DATA_W 32, AXI_ID_W 4, NUM_DMA_CH 4 (AXI-slave wrappers; tied 1 in AXI-master wrappers), DBUF_EN 1, SG_EN 0, RAM_PAR_EN 1, TSCALE 1, HOST_CHQ_EN 0, HOST_CHQ_WORDS 128); PHY_IF/DATA_IF fixed per wrapper and UTMI_W tied 8 in the ULPI wrappers. Extra wrapper parameters not in the HDS 8 table: PARA_USB2_RAM_1P, PIPE_PHY_IN, PIPE_RX, PIPE_CRC, PIPE_MODE, PIPE_AXS, PIPE_XREG. The crosscheck.json 'extra_in_rtl' entries (511) are all ports of the internal generated module m_vlsit_csr_usb2 (APB, i_hw_wdata_*, i_hw_we_*, o_u2_*), which is not a top and not part of the HDS 6.2 list; that file also reports spec_ports=0 and 19 'parameter_missing_in_rtl', which are parser artefacts (all 19 parameters exist on m_usb2_core and the wrappers).",
+   "expected": "HDS 6.2 static wrapper port lists and HDS 8 parameter table.",
+   "result": "pass",
+   "related": [
+    "F-F05",
+    "F-F15"
+   ]
+  },
+  {
+   "id": "RI-F16",
+   "title": "PARA_USB2_TSCALE default and delivered-netlist rule",
+   "reqs": [
+    "REQ-VER-002"
+   ],
+   "rtl": [
+    "rtl/m_usb2_top_utmi_axim.sv:98",
+    "rtl/m_usb2_top_utmi_axis.sv:102",
+    "rtl/m_usb2_top_ulpi_axim.sv:94",
+    "rtl/m_usb2_top_ulpi_axis.sv:98",
+    "rtl/m_usb2_core.sv:112",
+    "rtl/m_usb2_cfgchk.sv:105-106",
+    "rtl/m_usb2_cfgchk.sv:116-120",
+    "rtl/m_usb2_spd.sv:53",
+    "rtl/m_usb2_host.sv:313",
+    "rtl/m_usb2_host.sv:381"
+   ],
+   "behaviour": "TSCALE defaults to 1 in all four wrappers and the core. The speed controller shifts its millisecond timer reloads by $clog2(TSCALE) (spd 53) and the host divides the frame length and budget estimate (host 313, 381). cfgchk accepts 1, 16, 256 and 4096 (105-106) and its $error is compiled only when VLSIT_SYNTHESIS is not defined (116-120), so a synthesis run with TSCALE=256 elaborates without any message.",
+   "expected": "REQ-VER-002 and HDS 4: TSCALE must be 1 in every delivered netlist; illegal values are reported by the configuration check.",
+   "result": "pass",
+   "related": [
+    "F-F12"
+   ]
+  },
+  {
+   "id": "RI-F17",
+   "title": "o_phy_rst_n reset value and u2_ctrl.phy_rst",
+   "reqs": [
+    "REQ-RESET-001"
+   ],
+   "rtl": [
+    "rtl/m_usb2_rst.sv:119",
+    "rtl/m_usb2_regs.sv:2331",
+    "rtl/csr/m_vlsit_csr_usb2.sv:1888-1898"
+   ],
+   "behaviour": "o_phy_rst_n = ~u2_ctrl.phy_rst & o_rst_n_bus (rst 119, regs 2331). u2_ctrl.phy_rst resets to 0 (csr 1896, workbook reset 0x0 = released), so o_phy_rst_n is 0 only while the CLK-BUS reset is asserted and rises with the synchronized release of i_rst_n_bus, before software runs; software can only re-assert it by writing 1. In test mode o_rst_n_bus is the raw pin, so o_phy_rst_n follows i_rst_n_bus.",
+   "expected": "HDS 6.2: o_phy_rst_n reset/idle value 0 (asserted), driven from a CSR field; HDS 11.2 S03: write u2_ctrl.phy_rst = 0 to release the PHY and keep it in reset until its supply is stable.",
+   "result": "issue",
+   "related": [
+    "F-F08"
+   ]
+  },
+  {
+   "id": "RI-F18",
+   "title": "RTL rule compliance evidence",
+   "reqs": [
+    "REQ-RTL-001"
+   ],
+   "rtl": [
+    "rtl/filelist.f:1-51",
+    "rtl/m_usb2_cfgchk.sv:116-120"
+   ],
+   "behaviour": "rtl/filelist.f lists all 27 local RTL files plus rtl/csr and the 000_Common / 001_AsyncGrayFIFO library files in compile order. Headers, ANSI ports, parameter comment triplets and named connections are present in the files read. lint/rtl_check_report.md reports no failed rule but is dated 2026-11-25, predates the RTL changes of 2026-12-09 (BUG-063/064 fixes) and excludes rtl/csr. The only RTL macro is VLSIT_SYNTHESIS in cfgchk, which HDS 8 sanctions. No CDC/RDC tool report exists (cdc/ and rdc/ folders empty).",
+   "expected": "REQ-RTL-001: RTL complies with REF-003; TEST-022 rule check and lint with no error.",
+   "result": "not-assessable",
+   "related": [
+    "F-F11"
+   ]
+  },
+  {
+   "id": "RI-F19",
+   "title": "Verification environment requirements (checkers, BFMs, interoperability)",
+   "reqs": [
+    "REQ-VER-001",
+    "REQ-VER-003"
+   ],
+   "rtl": [
+    "rtl/m_usb2_top_utmi_axim.sv:14",
+    "rtl/m_usb2_top_ulpi_axis.sv:14"
+   ],
+   "behaviour": "Not an RTL property. verification/env/tb holds wrapper testbenches with APB/AXI/UTMI/ULPI checks (a_apb, a_ulpi_bus), a ULPI PHY BFM and tb_cfgchk/tb_xreg; plan_vplan.csv marks REQ-VER-001 and REQ-VER-003 as 'implemented' by t_rev_process with no run. No FPGA prototype or interoperability run against a Linux host/device stack (TEST-037) is in the repository.",
+   "expected": "REQ-VER-001: protocol checker per interface and a USB BFM per role; REQ-VER-003: interoperability tests with real stacks and a compliance pre-check list.",
+   "result": "not-assessable",
+   "related": [
+    "F-F16"
+   ]
+  },
+  {
+   "id": "RI-F20",
+   "title": "Operation with asynchronous CLK-PHY (60/30 MHz) and CLK-BUS",
+   "reqs": [
+    "REQ-CLK-001"
+   ],
+   "rtl": [
+    "rtl/m_usb2_core.sv:132",
+    "rtl/m_usb2_xreg.sv:150-253",
+    "rtl/m_usb2_rst.sv:89-111"
+   ],
+   "behaviour": "LPARA_CLK_MHZ = 30 for UTMI_W=16 else 60 (core 132) feeds the timers. All crossings are handshake or Gray FIFOs with no frequency assumption; the xq_free count is pessimistic for any ratio; the soft reset is a 4-phase handshake. The only ratio-dependent item is latency (scanner up to NA CLK-PHY cycles per slot pass), which is a performance matter, not a functional one.",
+   "expected": "REQ-CLK-001: functional with CLK-BUS asynchronous to CLK-PHY at 60 or 30 MHz.",
+   "result": "pass",
+   "related": []
+  }
+ ],
+ "pbs": [
+  {
+   "id": "PB-F01",
+   "title": "irq_raw.ep_xfer/hc_xfer can reach the CSR up to ~75 CLK-PHY cycles before the per-endpoint/per-channel flag: lost endpoint interrupt",
+   "location": "rtl/m_usb2_xreg.sv:368-375",
+   "trigger": "Default build (NEP1=9, NHC=8, NA=95). A host channel c completes (o_hc_int_set[c] with hc_ien and w_host_evt_xfer in the same CLK-PHY cycle, core 1767). After the 7-cycle event hold the scanner is at slot p=80 (any p in 79..94 or 0..3). It reaches slot 3 (IRQ_RAW) first: irq_raw.hc_xfer is set, o_int_usb rises; it reaches slot 71+c (HC_INT[c]) about 68+c CLK-PHY cycles later (~1.2 us at 60 MHz, ~2.4 us at 30 MHz). The ISR reads u2_irq_sts (hc_xfer=1) and u2_hc_sum (still 0) inside that window, clears hc_xfer by w1c and returns. Same for endpoints with a gap of 24+k cycles.",
+   "behaviour": "Set kinds of different xreg slots are pushed in scanner order only; w_hit (375) orders clears before sets (w_clr_pend) and pubs before events, but never per-entry sets before the summary cause. The per-entry flag arrives after the cause was cleared; no new ep_xfer/hc_xfer is raised for it (the summary is not an interrupt source), so o_int_usb stays low with a pending channel flag.",
+   "expected": "HDS 6.4 and 11.2 S16: the interrupt service reads the summary after u2_irq_sts and must find the cause; an event is never lost (DEC-002 'a pulse is never lost').",
+   "impact": "Lost or delayed endpoint/channel completion interrupts; the driver stalls until another event. Polling-based testbenches do not see it.",
+   "severity": "Major",
+   "confidence": "INFERENCE",
+   "confirm": "Directed test: force the scanner phase (or sweep the completion time over NA cycles) and assert in CLK-BUS: $rose(irq_raw.hc_xfer) |-> (u2_hc_sum != 0) within 0 cycles; or SVA in m_usb2_regs: w_sethit_irq_raw & reg_ld_val[19] |-> (|w_hcsum) || pending set for HC_INT in the update FIFO.",
+   "items": [
+    "RI-F04",
+    "RI-F03"
+   ],
+   "fix": "Generate ep_xfer/hc_xfer in CLK-BUS from the per-entry set loads instead of from the CLK-PHY event, so the cause and the flag land in the same cycle: in m_usb2_regs, w_irq_evt_bus[18] = |(w_sethit_epi_int & ien-hit) | |(w_sethit_epo_int & ien-hit); w_irq_evt_bus[19] = |(w_sethit_hc_int & ien-hit) where ien-hit[i] = |(reg_ld_val & w_cfg_xx_ien[i]); and drop bits 18/19 from w_set_irq_raw in m_usb2_core. Alternative: in m_usb2_xreg let a set of the IRQ_RAW slot wait while any other slot has a pending set (w_sel_set_ok &= ~(reg_scan == IRQ_RAW_SLOT) | ~|(w_setany & ~w_sel))."
+  },
+  {
+   "id": "PB-F02",
+   "title": "No generation-tag check: a stale published xsize/pkt_cnt overwrites the software value; after a soft reset the TX DMA can miss the arm",
+   "location": "rtl/m_usb2_regs.sv:2019-2026",
+   "trigger": "Device AXI-master build. EP1 IN transfer aborted with xsize remaining 512 (reg_xs_i=512, CSR shows 512). Software: core_en=0, swrst=1, polls swrst=0 (cleared about 12 CLK-PHY cycles after the soft reset started, rst 123), then quickly rewrites u2_epi_xfr[1] = {pkt_cnt 1, xsize 64} and writes u2_epi_ctl[1].ep_en=1. The soft reset set reg_xs_i/reg_pc_i to 0 (dev 652-661), so the published word changed 512 -> 0 and is dirty; the scanner reaches slot EPI_XFR[1] up to NA (95..169) CLK-PHY cycles later (1.6..2.8 us). If that stale {0,0} entry is loaded between the xfr write and the ep_en write, CSR xsize becomes 0.",
+   "behaviour": "m_usb2_regs loads every published xfr word into the rwi fields without a tag compare (2019-2026; the tag is not even exported by xreg 197-202). The DMA arms on the rising CSR ep_en only if the CSR xsize != 0 and copies the CSR xsize (dma 754, 856): w_arm = 0, so the DMA never fills the endpoint while the CLK-PHY engine, which loaded 64 from the shadow, waits for data and NAKs every IN. The CSR read-back shows 0 until the engine republishes 64. Also any read-modify-write of u2_epi_xfr/u2_hc_xfer in such a window sends the stale value to CLK-PHY.",
+   "expected": "REQ-REG-003, HDS 7.2 CDC-002 and 11.3: an update is applied only if its tag equals the CSR-side tag of that register, a software write increments the tag, so 'a stale count never overwrites' the software value; SVA-013.",
+   "impact": "IN endpoint or host OUT channel hangs after a soft reset (or other window where an old count is in flight); wrong read-back of xsize/pkt_cnt/pid.",
+   "severity": "Major",
+   "confidence": "INFERENCE",
+   "confirm": "Directed test t_swrst variant: abort an IN transfer with xsize != 0, soft reset, then write xfr and ep_en back-to-back within 1 us at CLK-BUS 200 MHz with the largest NUM_EP/NUM_HC; check that the DMA arms (reg_live) and the IN data is sent. SVA-013 as written (a pub with tag != CSR tag never changes the field) fails on this RTL by construction.",
+   "items": [
+    "RI-F07"
+   ],
+   "fix": "Implement the per-register tag of REQ-REG-003: in CLK-BUS keep reg_tag[slot] (4 bit) incremented on every accepted push of that slot and put it in the entry; in CLK-PHY store the tag of the last command per slot (reg_sh_tag[slot]) and stamp the update entries of that slot with it; export it on o_ld_tag and in m_usb2_regs gate w_pubhit_xx with (reg_ld_tag == reg_tag[reg_ld_slot]). Minimal variant for the xfr slots only: count commands in flight per xfr slot in CLK-BUS (inc on push, dec when the shadow-ack comes back) and ignore pub loads while the count is non-zero."
+  },
+  {
+   "id": "PB-F03",
+   "title": "m_usb2_cfgchk does not report most out-of-range parameter values",
+   "location": "rtl/m_usb2_cfgchk.sv:84-111",
+   "trigger": "Elaborate m_usb2_top_utmi_axim with PARA_USB2_NUM_EP=16 (or NUM_HC=17, ROLE=3, AXI_ID_W=0, AXI_ADDR_W=48, LPM_EN=2, NUM_DMA_CH=20 on an AXI-slave wrapper).",
+   "behaviour": "LPARA_CFG_ERR stays 0 and elaboration continues silently: NUM_EP, NUM_HC (except inside the CHQ rule), ROLE range, AXI_ADDR_W, AXI_ID_W, NUM_DMA_CH upper bound and the boolean options are not checked, and several are not even parameters of m_usb2_cfgchk (core 600-614). With NUM_EP=16 the endpoint index field (4 bits) and the CSR bank decode (addr[5:2] < NEP1=17) no longer match the design.",
+   "expected": "REQ-PARAM-001 and HDS 8: values outside the section 8 ranges are configuration errors that m_usb2_cfgchk reports; TEST-020 'each is reported'.",
+   "impact": "Undefined hardware delivered without a message; low probability because the wrappers document ranges, but the requirement is not met.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "tb_cfgchk/run_builds.py CHK entries for NUM_EP=0/16, NUM_HC=0/17, ROLE=3, AXI_ADDR_W=48, AXI_ID_W=0/9, NUM_DMA_CH=17, LPM_EN=2 expecting o_cfg_err=1.",
+   "items": [
+    "RI-F11"
+   ],
+   "fix": "Pass all section-8 parameters to m_usb2_cfgchk and add terms: (ROLE > 2) | (PHY_IF > 1) | ((UTMI_W != 8) & (UTMI_W != 16)) | (DATA_IF > 1) | (NUM_EP < 1) | (NUM_EP > 15) | (NUM_HC < 1) | (NUM_HC > 16) | ((AXI_ADDR_W != 32) & (AXI_ADDR_W != 40) & (AXI_ADDR_W != 64)) | (AXI_ID_W < 1) | (AXI_ID_W > 8) | (NUM_DMA_CH > 16) | (LPM_EN > 1) | (SPLIT_EN > 1) | (DBUF_EN > 1) | (SG_EN > 1) | (RAM_PAR_EN > 1) | ((HOST_CHQ_EN == 1) & (ROLE == 0))."
+  },
+  {
+   "id": "PB-F04",
+   "title": "LPM and split logic present and software-enabled in builds with PARA_USB2_LPM_EN=0 / PARA_USB2_SPLIT_EN=0",
+   "location": "rtl/m_usb2_regs.sv:1188",
+   "trigger": "Build with LPM_EN=0 (default, e.g. CFG-FC-DEV) in device role; software writes u2_lpm_cfg with bit 2 = 1 (runtime enable) and resp=0; host sends an LPM extended token. Or SPLIT_EN=0 host build and software sets u2_hc_spl[c][17].",
+   "behaviour": "o_ph_lpm_cfg is the raw shadow word (regs 1188) and m_usb2_dev decodes the LPM token when i_lpm_cfg[2]=1 (dev 268-270), answers ACK/NYET/STALL (542-543) and enters L1 through m_usb2_spd; u2_build.lpm_cfg reads 0 (regs 1707). Likewise the host uses u2_hc_spl[17] (regs 1206 -> host 319, 699) to send SPLIT tokens. The enables only feed cfgchk and u2_build, so the LPM and split logic is never removed by synthesis.",
+   "expected": "REQ-PARAM-002: LPM and split logic absent when their enable is 0; HDS 11.1: control fields of omitted features have no effect; HDS 8 'LPM logic and CSR fields', 'Split engine and level 3 PHY path'.",
+   "impact": "Area of LPM/split stays in every build (DWC_otg reference: ~1.2K gates for LPM); a build that reports no LPM can still answer LPM tokens and enter L1 if the driver writes the field.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Synthesis of CFG-FC-DEV with LPM_EN 0 and 1: identical cell count; directed device test with LPM_EN=0 and u2_lpm_cfg.en=1 sends an LPM token and sees ACK.",
+   "items": [
+    "RI-F13"
+   ],
+   "fix": "Gate at the source so synthesis prunes the cones: in m_usb2_regs assign o_ph_lpm_cfg = (PARA_USB2_LPM_CFG != 0) ? shadow : '0; mask u2_hport.lpm_req the same way; o_ph_hc_spl[i] = (PARA_USB2_SPLIT_CFG != 0) ? shadow : '0; or pass LPM_EN/SPLIT_EN into m_usb2_dev/m_usb2_host/m_usb2_spd and wrap the logic in generate-if."
+  },
+  {
+   "id": "PB-F05",
+   "title": "Flops of m_usb2_rst are reset by the un-muxed synchronizer outputs in test mode",
+   "location": "rtl/m_usb2_rst.sv:137-175",
+   "trigger": "Scan test with i_dft_test_en=1: the reset-synchronizer cells u_rst_sync_phy/u_rst_sync_bus are clocked by the scan clock and their outputs w_rst_phy_sync/w_rst_bus_sync change during shift.",
+   "behaviour": "p_ff_phy (reg_soft_cnt, reg_ack_phy, reg_core_rst_n), p_ff_bus (reg_pend, reg_req_bus, reg_ack_bus_d, reg_soft_d) and the req/ack synchronizers u_sync_req/u_sync_ack use negedge w_rst_phy_sync / w_rst_bus_sync (94-111, 137, 155), not the test-muxed o_rst_n_phy/o_rst_n_bus (116-117). Their asynchronous reset is therefore not controllable from a pin in test mode; a typical scan DRC flags them (uncontrolled async reset) and they are excluded from the chain or corrupt it.",
+   "expected": "REQ-DFT-001 and HDS 16: all flops scannable; i_dft_test_en makes m_usb2_rst override the resets.",
+   "impact": "About 10 flops not scannable or a DRC violation; ATPG coverage loss in the soft-reset logic.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "Scan DRC (e.g. DFT Compiler/Tessent) on any configuration: report of asynchronous set/reset not controlled for u_rst/reg_*.",
+   "items": [
+    "RI-F10"
+   ],
+   "fix": "Create w_rst_n_phy_tm = i_dft_test_en ? i_rst_n_phy : w_rst_phy_sync (and the bus equivalent) inside m_usb2_rst and use them for p_ff_phy, p_ff_bus and the i_rst_n_dst of u_sync_req/u_sync_ack; o_rst_n_phy/bus can then be these signals."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-F01",
+   "area": "parameters",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "HDS section 4 line 274-275, section 8 line 1085-1104, DEC-010 line 5840; rtl/m_usb2_cfgchk.sv:107",
+   "title": "Two of the four HDS delivery configurations are rejected by the configuration check",
+   "detail": "DEC-010 (and cfgchk line 107) require AXI_DATA_W = 4 * UTMI_W. CFG-DUAL-FULL is 'ULPI 8-bit, AXI4 master 64-bit' (section 4) / 'AXI_DATA_W 64' (section 8): illegal (32 required). CFG-CAM-HOST is 'UTMI+ 16-bit, AXI4 master 32-bit' (section 4) / UTMI_W 16 with default AXI_DATA_W 32 (section 8): illegal (64 required). The section 8 table still says AXI_DATA_W has no dependency. The area run uses CFG-DUAL-FULL on the UTMI+ wrapper, not on ULPI.",
+   "owner": "specification",
+   "action": "Update sections 4 and 8: CFG-CAM-HOST AXI_DATA_W 64, CFG-DUAL-FULL either UTMI+ 16-bit with AXI 64 or ULPI with AXI 32; add the AXI_DATA_W = 4*UTMI_W dependency to the section 8 row and to the section 4 illegal combinations.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F02",
+   "area": "documentation",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "HDS 3 REQ-REG-003 line 259, 7.2 CDC-002 line 1052, 11.3 line 5271, SVA-013 line 5583 versus DEC-002 line 5832; rtl/m_usb2_xreg.sv:296-300",
+   "title": "The HDS both requires and waives the generation-tag rule",
+   "detail": "REQ-REG-003, CDC-002, section 11.3 and SVA-013 say an update is applied only if its tag equals the CSR-side tag of the register. DEC-002 says the tag stays in the entry but is not used to drop an update, and the RTL follows DEC-002 (one global sequence, no per-register tag, tag not exported). The requirement is therefore not implemented and PB-F02 shows a concrete consequence.",
+   "owner": "specification",
+   "action": "Decide: implement the per-register tag (PB-F02 fix) or rewrite REQ-REG-003/CDC-002/11.3/SVA-013 to the DEC-002 rule and add the software rule that xfr writes need a quiet window after a soft reset.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F03",
+   "area": "verification_quality",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "verification/docs/plan_vplan.csv REQ-REG-003 rows; verification/env/tb/tb_xreg.sv:5-110",
+   "title": "REQ-REG-003 and TEST-030 'stale updates dropped' are reported passing without any tag check",
+   "detail": "plan_vplan.csv marks REQ-REG-003 passing by t_fml_cdc_xreg and t_dev_suspend_lpm_reset. t_fml_cdc_xreg is the simulation testbench tb_xreg.sv (testlist 'sim'), which checks XRG-OVF and XRG-WORD (order, no torn words) but never a tag, and the RTL has no tag compare. SVA-013 does not exist as an assertion on the DUT.",
+   "owner": "verification",
+   "action": "Mark REQ-REG-003 not verified; add the directed race test of PB-F02 and SVA-013 on m_usb2_regs.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F04",
+   "area": "clock_reset_cdc",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 6.4 line 1023, 7.2 lines 1051-1058, 15 CDC row line 5600; rtl/m_usb2_core.sv:654-685; rtl/m_usb2_xreg.sv:150-174",
+   "title": "Crossing table of HDS 7.2 does not match the RTL structures",
+   "detail": "(1) CDC-003 and 6.4 name m_usb2_cdc_pulse for interrupt causes; no such module exists, causes cross as set masks of the CDC-002 update FIFO. (2) Three single-bit level crossings are not listed: o_vbus_pwr_en to CLK-PHY (u_sync_pwr), PHY-alive to CLK-BUS (u_sync_alive) and rx_pend to CLK-BUS (u_sync_rx_pend); DEC-012 mentions only the first two. (3) CDC-001 says entries in flight at a soft reset are discarded; the command FIFO and shadows are on the hard resets only, so they are delivered (which keeps shadow and CSR equal). (4) The CDC sign-off row speaks of 'five crossings' while 7.2 lists eight.",
+   "owner": "specification",
+   "action": "Update 6.4/7.2 (CDC-003 structure, add CDC-009..011 for the three synchronizers, correct the CDC-001 reset handling) and the sign-off row.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F05",
+   "area": "documentation",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 8 lines 1075-1098; rtl/m_usb2_top_utmi_axim.sv:66-94, 106-108",
+   "title": "Wrapper parameters missing from the HDS 8 parameter table",
+   "detail": "All four wrappers expose PARA_USB2_RAM_1P, PIPE_PHY_IN, PIPE_RX, PIPE_CRC, PIPE_MODE, PIPE_AXS and PIPE_XREG (default 0, range 0..1), described only in DEC-003/012/025/029/032. The wrappers state HOST_CHQ_WORDS range '16 to 16384', the HDS '16 or more'. Port names, directions, widths and the other defaults match HDS 6.2 and 8 exactly (RI-F15).",
+   "owner": "specification",
+   "action": "Add the seven options to the section 8 table with their latency effect and align the HOST_CHQ_WORDS range.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F06",
+   "area": "dft",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 6.2 i_dft_test_en row line 832, HDS 16 lines 5606-5612; rtl/m_usb2_core.sv:161-162, 625; rtl/m_usb2_fifo.sv:392-404",
+   "title": "Test mode does not bypass the FIFO RAM; i_dft_scan_en is unused",
+   "detail": "i_dft_test_en reaches only m_usb2_rst; the RAM wrapper m_vlsit_sfifo_ram_macro has no test input and no bypass, so the RAM output is an X source for ATPG and the logic around it is not observable. i_dft_scan_en is connected to nothing (there is no clock gate, so the clock-gate rule is vacuous, but the port is dead). HDS 14.3 also names a u_dont_touch_sram wrapper that is not in the FIFO path.",
+   "owner": "RTL",
+   "action": "Add a test-mode bypass (write data to read data register) or state in HDS 16 that the memory flow wraps the RAM and remove the bypass claim; document i_dft_scan_en as reserved.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F07",
+   "area": "security_ras",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 11.4 line 5283; rtl/csr/m_vlsit_csr_usb2.sv:1472-1480",
+   "title": "PPROT protection is silently disabled when i_slverr_en = 0",
+   "detail": "w_apb_slverr includes the PPROT[1] check only through i_slverr_en; with i_protect_en=1 and i_slverr_en=0 a non-secure access completes normally and writes the register. HDS 11.4 only specifies the slverr_en=1 case, so an integrator can believe protection is active.",
+   "owner": "specification",
+   "action": "State in HDS 11.4 and 14.4 that i_protect_en requires i_slverr_en=1, or block the write (no update, read 0) when protect fails regardless of slverr_en (generator option).",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F08",
+   "area": "interfaces",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 6.2 o_phy_rst_n row line 815, 11.2 S03 line 5222; spec/csr/regs_usb2.json u2_ctrl.phy_rst reset 0x0; rtl/m_usb2_rst.sv:119",
+   "title": "o_phy_rst_n is released automatically after the bus reset",
+   "detail": "u2_ctrl.phy_rst resets to 0 (released) so o_phy_rst_n rises with the synchronized i_rst_n_bus; the PHY is not kept in reset 'until its supply is stable' as S03 describes, and the S03 write of 0 does nothing. If the board needs the PHY held in reset, the workbook reset value must be 1.",
+   "owner": "specification",
+   "action": "Choose: workbook reset of phy_rst = 1 (PHY held until software releases it) or change S03 and the 6.2 row to say the PHY leaves reset with the bus reset.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F09",
+   "area": "area_power",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 8 NUM_HC 'Used when ROLE is 1 or 2' line 1083, HDS 5356; rtl/m_usb2_regs.sv:2336-2354",
+   "title": "Host CSR banks exist in device-only builds and endpoint banks in host-only builds",
+   "detail": "PARA_U2_HC_*_COUNT = NUM_HC regardless of ROLE, so CFG-FC-DEV (ROLE 0, NUM_HC default 8) keeps 8 host channel banks of readable rw flops (HDS 5356: 1 288 flops at 8 channels); host-only builds keep NUM_EP+1 endpoint banks in both directions. Readable flops are not removed by synthesis. HDS 11.1 keeps the addresses, not necessarily the storage.",
+   "owner": "RTL",
+   "action": "Derive the bank count as 1 (or make the bank read-as-zero) when the role excludes it, e.g. LPARA_NHC_CSR = (ROLE == 0) ? 1 : NUM_HC, or document that integrators set NUM_HC=1 in device builds.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F10",
+   "area": "verification_quality",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "verification/env/scripts/run_builds.py:22-56; HDS 15.2 TEST-013/TEST-020",
+   "title": "Parameter tests do not cover the requirement",
+   "detail": "The CHK list of t_dir_param_builds has no case for NUM_EP, NUM_HC, ROLE, AXI_ADDR_W, AXI_ID_W, NUM_DMA_CH upper bound or boolean options (vplan claims 'one illegal value per parameter'); the hierarchy compare cannot see that LPM/split logic is kept (PB-F04); the elaborated builds do not include the four named section-8 configurations (two of which are illegal, F-F01).",
+   "owner": "verification",
+   "action": "Add the missing illegal cases, elaborate CFG-FC-DEV/CAM-HOST/DUAL-FULL/MIN by name, and compare synthesis cell counts with LPM_EN/SPLIT_EN 0 versus 1.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F11",
+   "area": "verification_quality",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "lint/rtl_check_report.md (2026-11-25); cdc/ and rdc/ empty; HDS 15 CDC/RDC row line 5600",
+   "title": "Rule-check evidence is stale and no CDC/RDC tool evidence exists",
+   "detail": "The rule-check report predates the 2026-12-09 RTL changes and does not cover rtl/csr; REQ-CLK-002 and REQ-CLK-003 name 'CDC analysis' but the cdc/ and rdc/ folders are empty (verification/env/scripts/check_cdc_struct.py is a structural script, not a CDC tool run).",
+   "owner": "verification",
+   "action": "Re-run the rule check and lint on the current RTL including rtl/csr; run a CDC/RDC tool with the 7.2 crossings as the expected structures.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F12",
+   "area": "parameters",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 4 illegal combinations line 278, REQ-VER-002; rtl/m_usb2_cfgchk.sv:116-120",
+   "title": "TSCALE other than 1 is not reported in a synthesis run",
+   "detail": "The whole check is inside `ifndef VLSIT_SYNTHESIS, so a netlist with TSCALE=256 elaborates without a message although HDS 4 calls it an illegal combination for a delivered netlist.",
+   "owner": "RTL",
+   "action": "Add, in the synthesis branch, an elaboration $error (or $fatal) for TSCALE != 1 (elaboration system tasks are accepted by DC/Genus/Yosys), or a script check in the synthesis flow.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F13",
+   "area": "documentation",
+   "severity": "Observation",
+   "label": "FACT",
+   "locator": "HDS 11.2 line 5240, REQ-REG-002; rtl/m_usb2_regs.sv:1398-1408; rtl/m_usb2_xreg.sv:272-274",
+   "title": "A dropped write leaves the CSR and the CLK-PHY shadow different",
+   "detail": "When xq_free = 0 the APB write still updates the CSR flops; only the command is dropped. The CSR read-back shows the new value while the engines keep the old one until the next accepted write of that register (which carries the whole word). The HDS says only 'dropped'.",
+   "owner": "specification",
+   "action": "State that after xq_ovf software must rewrite the registers of the group.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F14",
+   "area": "documentation",
+   "severity": "Observation",
+   "label": "FACT",
+   "locator": "HDS 6.2 i_apb_pwdata/i_apb_pstrb rows lines 817-822, 11.4 line 5279; rtl/csr/m_vlsit_csr_usb2.sv:1483-1518, 1842",
+   "title": "APB sampling phase and error wait states differ from the HDS text",
+   "detail": "The CSR captures PADDR, PWDATA and PSTRB in the SETUP phase (legal because APB4 keeps them stable) while 6.2 says ACCESS phase; an error response completes with zero wait states while 11.4 says one wait state for every access.",
+   "owner": "specification",
+   "action": "Align the 6.2 timing column and the 11.4 table.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-F15",
+   "area": "documentation",
+   "severity": "Observation",
+   "label": "FACT",
+   "locator": "review/reference/impl_2026-12-17/crosscheck.json; HDS 6.2 line 807",
+   "title": "Static port cross-check entries are tool artefacts",
+   "detail": "The 511 'extra_in_rtl' ports are ports of the internal generated CSR m_vlsit_csr_usb2 (APB, i_hw_wdata_*, i_hw_we_*, o_u2_*); this module is not a wrapper and its ports are not part of the HDS 6.2 top port list. The file also has spec_ports = 0 and 19 'parameter_missing_in_rtl' because the parser read neither the 6.2 table nor the wrapper headers. A manual comparison of the four wrappers against 6.2 found no name, direction or width mismatch and all section-8 defaults equal (RI-F15).",
+   "owner": "verification",
+   "action": "Fix the cross-check parser (backtick port names, wrapper tops only) before reusing it.",
+   "verdict": "none"
+  },
+  {
+   "id": "F-F16",
+   "area": "verification_quality",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 15.2 TEST-022 and TEST-037; verification/docs/plan_vplan.csv REQ-VER-001/REQ-VER-003",
+   "title": "REQ-VER-001 and REQ-VER-003 have no executed evidence",
+   "detail": "Both are 'implemented' by t_rev_process only; no FPGA interoperability run (CDC-ACM, mass storage, UVC) and no compliance pre-check list result are in the repository.",
+   "owner": "verification",
+   "action": "Record the review of the checker/BFM set and plan the FPGA interoperability runs before sign-off.",
+   "verdict": "fix"
+  }
+ ],
+ "matrix": [
+  {
+   "requirement": "REQ-IF-005",
+   "rql_module": "m_vlsit_csr_usb2",
+   "rtl_location": "rtl/csr/m_vlsit_csr_usb2.sv:1471-1520",
+   "test_or_property": "TEST-016;SVA-008",
+   "status": "match",
+   "comment": "1 wait state, PSLVERR/PSTRB/PPROT per 11.4; PPROT bypass with slverr_en=0 F-F07; doc F-F14"
+  },
+  {
+   "requirement": "REQ-IF-008",
+   "rql_module": "m_usb2_irq",
+   "rtl_location": "rtl/m_usb2_irq.sv:40-60",
+   "test_or_property": "TEST-016",
+   "status": "match",
+   "comment": "registered level; cause/flag ordering hazard PB-F01"
+  },
+  {
+   "requirement": "REQ-IF-010",
+   "rql_module": "m_usb2_ocp",
+   "rtl_location": "rtl/m_usb2_ocp.sv:53-112",
+   "test_or_property": "TEST-027",
+   "status": "match",
+   "comment": "2FF + 16-cycle filter, registered o_vbus_pwr_en"
+  },
+  {
+   "requirement": "REQ-CLK-001",
+   "rql_module": "m_usb2_top_*",
+   "rtl_location": "rtl/m_usb2_core.sv:132",
+   "test_or_property": "TEST-019",
+   "status": "match",
+   "comment": "all crossings ratio-independent"
+  },
+  {
+   "requirement": "REQ-CLK-002",
+   "rql_module": "m_usb2_xreg;m_usb2_cdc_fifo;m_usb2_rst;m_usb2_core",
+   "rtl_location": "rtl/m_usb2_core.sv:654-685",
+   "test_or_property": "TEST-019",
+   "status": "mismatch",
+   "comment": "RTL structures safe but differ from the 7.2 list (no m_usb2_cdc_pulse, 3 unlisted syncs) F-F04; no CDC tool run F-F11"
+  },
+  {
+   "requirement": "REQ-CLK-003",
+   "rql_module": "m_usb2_xreg;m_usb2_regs",
+   "rtl_location": "rtl/m_usb2_xreg.sv:150-321",
+   "test_or_property": "TEST-030;SVA-012",
+   "status": "match",
+   "comment": "whole 32-bit words through Gray FIFOs; event ordering PB-F01"
+  },
+  {
+   "requirement": "REQ-RESET-001",
+   "rql_module": "m_usb2_rst;m_usb2_cdc_fifo",
+   "rtl_location": "rtl/m_usb2_rst.sv:76-175",
+   "test_or_property": "TEST-019;TEST-045;TEST-046",
+   "status": "match",
+   "comment": "async assert/sync release; BUG-063 fix covers both sides of the 3 bus-port FIFOs; xreg FIFOs not discarded F-F04; phy_rst reset value F-F08"
+  },
+  {
+   "requirement": "REQ-PARAM-001",
+   "rql_module": "m_usb2_cfgchk",
+   "rtl_location": "rtl/m_usb2_cfgchk.sv:84-120",
+   "test_or_property": "TEST-020",
+   "status": "mismatch",
+   "comment": "most range checks missing PB-F03; 2 HDS configs illegal F-F01; tests F-F10"
+  },
+  {
+   "requirement": "REQ-PARAM-002",
+   "rql_module": "m_usb2_core;m_usb2_regs",
+   "rtl_location": "rtl/m_usb2_regs.sv:1188",
+   "test_or_property": "TEST-013",
+   "status": "mismatch",
+   "comment": "role gating ok; LPM and split logic kept and enabled by CSR PB-F04; role-excluded CSR banks F-F09"
+  },
+  {
+   "requirement": "REQ-PARAM-003",
+   "rql_module": "m_usb2_core;m_usb2_regs",
+   "rtl_location": "rtl/m_usb2_regs.sv:2336-2354",
+   "test_or_property": "TEST-036",
+   "status": "match",
+   "comment": "derived from NUM_EP+1, NUM_HC, NUM_DMA_CH (in core/regs, not cfgchk)"
+  },
+  {
+   "requirement": "REQ-PARAM-004",
+   "rql_module": "m_usb2_cfgchk",
+   "rtl_location": "rtl/m_usb2_cfgchk.sv:102-104",
+   "test_or_property": "TEST-036",
+   "status": "match",
+   "comment": "power of two, 256..32768"
+  },
+  {
+   "requirement": "REQ-PARAM-005",
+   "rql_module": "m_usb2_cfgchk;m_usb2_core",
+   "rtl_location": "rtl/m_usb2_cfgchk.sv:84-92",
+   "test_or_property": "TEST-043",
+   "status": "match",
+   "comment": "<16, odd with UTMI16, NUM_HC*W > depth, NUM_EP+NUM_HC > 30 all checked"
+  },
+  {
+   "requirement": "REQ-REG-001",
+   "rql_module": "m_vlsit_csr_usb2",
+   "rtl_location": "rtl/csr/m_vlsit_csr_usb2.sv:100",
+   "test_or_property": "TEST-016",
+   "status": "match",
+   "comment": "generated CSR, u2_version at 0x0 = 1.0"
+  },
+  {
+   "requirement": "REQ-REG-002",
+   "rql_module": "m_usb2_xreg;m_usb2_regs",
+   "rtl_location": "rtl/m_usb2_xreg.sv:262-286",
+   "test_or_property": "TEST-030;SVA-012",
+   "status": "match",
+   "comment": "drop exactly when xq_free=0, xq_ovf set; CSR/shadow divergence doc F-F13"
+  },
+  {
+   "requirement": "REQ-REG-003",
+   "rql_module": "m_usb2_xreg;m_usb2_regs",
+   "rtl_location": "rtl/m_usb2_regs.sv:2019-2026",
+   "test_or_property": "TEST-030;SVA-013",
+   "status": "not implemented",
+   "comment": "no per-register tag (DEC-002); stale xsize can block DMA arm PB-F02; F-F02, F-F03"
+  },
+  {
+   "requirement": "REQ-FUNC-028",
+   "rql_module": "m_usb2_core",
+   "rtl_location": "rtl/m_usb2_core.sv:1147-1354",
+   "test_or_property": "TEST-013",
+   "status": "match",
+   "comment": "per-endpoint/channel generate; role-excluded CSR banks remain F-F09"
+  },
+  {
+   "requirement": "REQ-RTL-001",
+   "rql_module": "all modules",
+   "rtl_location": "rtl/filelist.f:1-51",
+   "test_or_property": "TEST-022",
+   "status": "not verified",
+   "comment": "rule-check report stale and excludes rtl/csr F-F11"
+  },
+  {
+   "requirement": "REQ-VER-001",
+   "rql_module": "verification environment",
+   "rtl_location": "n/a",
+   "test_or_property": "TEST-022",
+   "status": "not verified",
+   "comment": "only 'implemented' by review F-F16"
+  },
+  {
+   "requirement": "REQ-VER-002",
+   "rql_module": "m_usb2_spd;m_usb2_host;m_usb2_top_*",
+   "rtl_location": "rtl/m_usb2_spd.sv:53",
+   "test_or_property": "TEST-036",
+   "status": "match",
+   "comment": "TSCALE default 1 in all tops; not enforced in synthesis F-F12"
+  },
+  {
+   "requirement": "REQ-VER-003",
+   "rql_module": "verification environment",
+   "rtl_location": "n/a",
+   "test_or_property": "TEST-037",
+   "status": "not verified",
+   "comment": "no FPGA interoperability evidence F-F16"
+  },
+  {
+   "requirement": "REQ-DFT-001",
+   "rql_module": "m_usb2_rst;m_usb2_fifo",
+   "rtl_location": "rtl/m_usb2_rst.sv:116-175",
+   "test_or_property": "TEST-022",
+   "status": "mismatch",
+   "comment": "override only in m_usb2_rst ok; internal rst flops uncontrolled PB-F05; no RAM bypass F-F06; no clock gates (scan_en unused)"
+  }
+ ]
+}

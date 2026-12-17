@@ -118,6 +118,7 @@ module tb_usb2_utmi_axim;
   endtask
   int act_utmi_tx = 0, act_axim = 0, act_apb = 0, act_irq = 0;      // assertion activity counters (R-203)
 
+  int aw_hold = 0, ar_hold = 0;                     // op AXH: AWREADY or ARREADY held low for that many CLK-BUS cycles
   // ------------------------------------------------------------------ axi_mem_model (subordinate, 1 MB, errors, backpressure)
   byte unsigned mem [0:1048575];
   int bp_pct = 0; int unsigned lfsr = 32'h1ACEB00C;
@@ -130,7 +131,8 @@ module tb_usb2_utmi_axim;
   always @(posedge clk_bus) if (awvalid && awready) awlen_q <= awlen;
   typedef enum {WIDLE, WDATA, WRESP} wst_t;
   wst_t wst = WIDLE; logic [31:0] w_addr_q; int w_beats; logic w_err; logic w_stall = 0, r_stall = 0;
-  assign awready = (wst == WIDLE) & ~w_stall;
+  always @(posedge clk_bus) begin if (aw_hold > 0) aw_hold = aw_hold - 1; if (ar_hold > 0) ar_hold = ar_hold - 1; end
+  assign awready = (wst == WIDLE) & ~w_stall & (aw_hold == 0);
   assign wready  = (wst == WDATA) & ~w_stall;
   always @(posedge clk_bus) begin
     w_stall <= bp_now();
@@ -160,7 +162,7 @@ module tb_usb2_utmi_axim;
   end
   typedef enum {RIDLE, RDATA} rst_t;
   rst_t rstt = RIDLE; logic [31:0] r_addr_q; int r_left; logic r_err;
-  assign arready = (rstt == RIDLE) & ~rvalid;
+  assign arready = (rstt == RIDLE) & ~rvalid & (ar_hold == 0);
   always @(posedge clk_bus) begin
     r_stall <= bp_now();
     if (rvalid && rready) begin rvalid <= 1'b0; rlast <= 1'b0; end
@@ -194,12 +196,16 @@ module tb_usb2_utmi_axim;
   end
   // a_axim: valid and payload stable until ready
   logic awv_d = 0, arv_d = 0, wv_d = 0, awr_d = 0, arr_d = 0, wr_d = 0; logic [31:0] awa_d, ara_d; logic [AXI_DATA_W-1:0] wd_d;
+  logic [14:0] awc_d, arc_d;                        // AxLEN, AxCACHE, AxPROT of the previous cycle (BUG-067)
   always @(posedge clk_bus) begin
     awv_d <= awvalid; awr_d <= awready; awa_d <= awaddr; arv_d <= arvalid; arr_d <= arready; ara_d <= araddr;
+    awc_d <= {awlen, awcache, awprot}; arc_d <= {arlen, arcache, arprot};
     wv_d <= wvalid; wr_d <= wready; wd_d <= wdata;
     if (rst_n) begin
       if (awv_d && !awr_d && (!awvalid || awaddr != awa_d)) a_fail("a_axim", "AWVALID or AWADDR changed before AWREADY");
       if (arv_d && !arr_d && (!arvalid || araddr != ara_d)) a_fail("a_axim", "ARVALID or ARADDR changed before ARREADY");
+      if (awv_d && !awr_d && awvalid && {awlen, awcache, awprot} != awc_d) a_fail("a_axim", "AWLEN, AWCACHE or AWPROT changed before AWREADY");
+      if (arv_d && !arr_d && arvalid && {arlen, arcache, arprot} != arc_d) a_fail("a_axim", "ARLEN, ARCACHE or ARPROT changed before ARREADY");
       if (wv_d && !wr_d && (!wvalid || wdata != wd_d)) a_fail("a_axim", "WVALID or WDATA changed before WREADY");
     end
   end
@@ -471,6 +477,10 @@ module tb_usb2_utmi_axim;
           for (int i = 0; i < n; i++) begin utmi_datain <= {8'h00, b[i]}; utmi_rxvalid <= 1; @(posedge clk_phy); end
           utmi_rxvalid <= 0; repeat (d) @(posedge clk_phy); utmi_rxactive <= 0; t_rx_end = $realtime; repeat (ipg) @(posedge clk_phy); end
         "RAW": begin m = rdi(); n = rdi(); b = new[n]; for (int i = 0; i < n; i++) b[i] = 8'(rdi()); phy_send(b, n, m - 1); end
+        "STRAY": begin n = rdi(); b = new[n]; for (int i = 0; i < n; i++) b[i] = 8'(rdi());   // n bytes with RXValid and no RXActive (non-compliant PHY, HDS 6.3, BUG-065)
+          wait (!busy_sof); idle_cnt = 0;
+          for (int i = 0; i < n; i++) begin @(posedge clk_phy); utmi_datain <= {8'h00, b[i]}; utmi_rxvalid <= 1; end
+          @(posedge clk_phy); utmi_rxvalid <= 0; end
         "XH": begin pid = rdi(); t = rdi(); get_pkt(t, got, p);                        // expect handshake
           chk(got && p.size() == 1 && p[0] == pidb(pid[3:0]), $sformatf("line %0d: expected handshake PID %h, got %s", line_no, pid[3:0],
               got ? $sformatf("%0d byte(s), first %02x", p.size(), p[0]) : "nothing")); end
@@ -540,6 +550,7 @@ module tb_usb2_utmi_axim;
           end
           chk((k & m) == (d & m), $sformatf("line %0d: pin group %0d did not reach %0h (mask %0h) in %0d cycles, last %0h", line_no, a, d, m, t, k)); last_gap = n; end
         "BP": begin bp_pct = rdi(); end
+        "AXH": begin a = rdi(); d = rdi(); if (a == 0) aw_hold = d; else ar_hold = d; end     // hold AWREADY (0) or ARREADY (1) low for d CLK-BUS cycles
         "TXR": begin txready_low = rdi(); end
         "AXE": begin a = rdi(); d = rdi(); m = rdi(); if (a == 0) err_wr_at = d; else err_rd_at = d; err_code = m; end
         "WIN": begin win_lo = rdi(); win_hi = rdi(); win_on = 1; end

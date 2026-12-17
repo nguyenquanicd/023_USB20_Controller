@@ -1,0 +1,5 @@
+DUAL-OPT0 rc=0 secs=121
+DUAL-PIPE rc=0 secs=155
+HOST-OPT0 rc=0 secs=72
+MIN-OPT0 rc=0 secs=47
+MIN-PIPE rc=0 secs=48

@@ -1,0 +1,612 @@
+{
+ "group": "E",
+ "baseline_note": "rtl/m_usb2_dma.sv cited at commit b4e14d2 (working copy under edit for BUG-066); other files at HEAD",
+ "items": [
+  {
+   "id": "RI-E01",
+   "title": "AXI4 master address/data handshake and burst shape (INCR, <=16 beats, 4 KB, WLAST)",
+   "reqs": [
+    "REQ-IF-006"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dma.sv:410",
+    "rtl/m_usb2_dma.sv:423-434",
+    "rtl/m_usb2_dma.sv:437-449",
+    "rtl/m_usb2_dma.sv:513-527",
+    "rtl/m_usb2_dma.sv:545-597",
+    "rtl/m_usb2_dma.sv:601-655",
+    "rtl/m_usb2_dma.sv:993-1011",
+    "rtl/m_usb2_dma.sv:1022-1083"
+   ],
+   "behaviour": "Write side: AWVALID = (rx state R_AW) | write-back address state; it depends only on state registers, never on AWREADY, and the state leaves R_AW only on AWREADY, so VALID is held until READY. AWADDR=reg_r_addr and AWLEN=w_r_nb_calc-1 come from reg_r_left/reg_r_addr, which change only on o_rs_pop (R_W) or at the descriptor read (R_DRD), so they are stable in R_AW (AWLEN/AWCACHE/AWPROT from live u2_dma_cfg = formal item 3, not re-reported). Burst length = min(burst_len clamped 1..16, rows left, (4096-addr[11:0])>>BSH clamped to 16): <=16 beats and no 4 KB crossing for a row-aligned address. reg_r_nb is captured every R_AW cycle and WLAST = (reg_r_beat == reg_r_nb-1); reg_r_beat resets in R_AW and counts pops, so exactly AWLEN+1 beats with WLAST on the last. WVALID = R_W & i_rs_vld; i_rs_vld comes from the response FIFO and only falls on a pop, which needs WREADY, so WVALID/WDATA are stable until WREADY. Last-beat strobes keep len mod row bytes. Read side: ARVALID = T_AR | descriptor-read states; ARADDR/ARLEN from reg_t_addr/reg_t_left (changed only by accepted R beats) are stable; RREADY = T_R & bus-port grant (READY depending on VALID is legal). One outstanding read and one outstanding write; IDs 0. No alignment check of reg_r_addr/reg_t_addr or of a descriptor word 0: an address in the last row of a page (0xFFE on 32-bit) gives (4096-0xFFE)>>2 = 0, nb=0 and AxLEN=0xFF (PB-E06). (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "REQ-IF-006 / HDS 6.3 line 944: INCR <=16 beats, aligned full-width beats, no 4 KB crossing; AMBA AXI (REF-010): VALID held until READY with stable payload, VALID not dependent on READY; bursts must not cross 4 KB.",
+   "result": "issue",
+   "related": [
+    "PB-E06"
+   ]
+  },
+  {
+   "id": "RI-E02",
+   "title": "BRESP/RRESP error handling and recovery of the AXI4 master",
+   "reqs": [
+    "REQ-IF-006"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dma.sv:1237-1261",
+    "rtl/m_usb2_dma.sv:476-482",
+    "rtl/m_usb2_dma.sv:561-564",
+    "rtl/m_usb2_dma.sv:625-634",
+    "rtl/m_usb2_dma.sv:1050-1053",
+    "rtl/m_usb2_dma.sv:1133-1141",
+    "rtl/m_usb2_dma.sv:532",
+    "rtl/m_usb2_dma.sv:807-809"
+   ],
+   "behaviour": "reg_axi_err is a one-cycle pulse on any accepted B (bvalid&bready) or R beat (rvalid&rready) whose response is not OKAY; reg_dma_err follows one cycle later. reg_halt is set by reg_axi_err & ahb_err_stop and cleared only while dma_en=0; it is tested only in w_rx_go and w_pick, so the packet in progress always completes. A write burst with SLVERR still proceeds (next burst, UPD, POP): the packet is released and the buffer address advanced, data lost with only the global flag. A read data beat with SLVERR is written into the transmit queue and the packet committed (accepted by DEC-042 FND-003, so it is sent on USB). A descriptor read (R_DRD/T_DRD) with SLVERR/DECERR is decoded exactly like a good one: w_d_w0/w_d_w1 from i_axim_rdata of the errored beats immediately select the buffer address, the length and the next state (R_AW for receive, T_CRED->T_AR for transmit), see PB-E02. err_stop=1 halts all endpoints (global), not 'the endpoint', and no per-endpoint flag exists. Recovery: dma_en 0 then 1 clears the halt; no ERR state as drawn in HDS 10.1.8. (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "HDS 6.3 line 944 'Stop the channel, set DMA error status, raise interrupt'; 10.1.8 DESC_RD/RDATA/BRESP -> ERR on an error response; ERR-007 'DMA stops when ahb_err_stop = 1; endpoint or channel flag'; DEC-042 FND-003 accepts commit of a data read burst with error. AXI REF-010: data of a beat with SLVERR/DECERR is not valid.",
+   "result": "issue",
+   "related": [
+    "PB-E02",
+    "F-E01",
+    "F-E07"
+   ]
+  },
+  {
+   "id": "RI-E03",
+   "title": "Scatter-gather descriptor read, write-back, pointer +8 and end of chain",
+   "reqs": [
+    "REQ-FUNC-036"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dma.sv:453-513",
+    "rtl/m_usb2_dma.sv:548-579",
+    "rtl/m_usb2_dma.sv:601-668",
+    "rtl/m_usb2_dma.sv:716-724",
+    "rtl/m_usb2_dma.sv:1029-1083",
+    "rtl/m_usb2_dma.sv:1085-1150",
+    "rtl/m_usb2_dma.sv:1204-1230"
+   ],
+   "behaviour": "Receive: R_IDLE checks the 8-byte descriptor window, goes R_DAR (ARLEN=1 on 32 bit, 0 on 64 bit, only when the transmit fill neither holds nor is about to take the AR channel); R_DRD captures word 0 and on RLAST evaluates w_d_rx_bad = (len < packet length) | buffer outside window. Good -> R_AW data bursts -> R_B -> R_WBA: one beat at dp+4 (strobe 0F; upper lane at dp on 64 bit) with {short, err, done=1, software bits [23:16] kept, bytes not transferred}; overflow -> no data access, write-back err=1, len unchanged, dma_err pulse. reg_r_dp += 8 on the write-back B, R_UPD loads reg_r_dp into the address CSR, R_POP releases the packet. Transmit: T_CRED -> T_DAR/T_DRD (descriptor window first) -> T_CRED with dv=1 -> T_AR/T_R -> T_CM commit -> T_WBA..T_WBB (reg_t_dp += 8) -> T_UPD (credit -= reg_t_rows, CSR load of reg_t_dp). len is capped to mps; len=0 ends the job without write-back; last/ioc are not interpreted. A transmit buffer window violation goes T_CRED->T_WBA with reg_t_len=0 and werr but reg_t_rows keeps the rows of the never-committed packet, which T_UPD subtracts from the credit (PB-E01). A zero-length OUT packet goes R_IDLE->R_POP with no descriptor read or write-back (PB-E08). An errored descriptor read is used as valid (PB-E02). (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "REQ-FUNC-036 and HDS section 9: one descriptor per packet; write back done/err/short and bytes not transferred; keep software bits; +8 after each packet; an OUT packet longer than len is not stored, gets err+done and dma_err; transmit len=0 ends the transfer; DEC-013 channel sharing.",
+   "result": "issue",
+   "related": [
+    "PB-E01",
+    "PB-E02",
+    "PB-E08",
+    "F-E02",
+    "F-E03"
+   ]
+  },
+  {
+   "id": "RI-E04",
+   "title": "DMA address window check before any AXI access",
+   "reqs": [
+    "REQ-IF-014"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dma.sv:483-496",
+    "rtl/m_usb2_dma.sv:548-555",
+    "rtl/m_usb2_dma.sv:1029-1045",
+    "rtl/m_usb2_dma.sv:1127-1132",
+    "rtl/m_usb2_dma.sv:1246-1250"
+   ],
+   "behaviour": "w_win_top = wlim+1 (inclusive limit); object ends are computed in 33 bits so a wrap past 2^32 is a violation. Receive plain: at R_IDLE the head packet [base, base+len) is checked; a violation goes directly to R_POP (packet dropped, no AXI access, address not advanced) and reg_win_err -> dma_err. Receive SG: the 8-byte descriptor is checked at R_IDLE (violation -> drop, dma_err, no descriptor access); the buffer [w0, w0+len) is checked at the last descriptor beat before any data access (violation -> write-back with err, dma_err). Transmit: in T_CRED, before T_AR/T_DAR, w_t_win_hit checks the descriptor (dv=0) or the packet [addr, addr+min(rem,cap)); plain/descriptor violation -> T_IDLE, job ended, dma_err; SG buffer violation -> write-back err and the job ends at T_UPD. The descriptor write-back address lies inside the checked 8 bytes. Byte-versus-row length is formal item 4 (not re-reported). Credit side effect of the SG transmit violation: PB-E01. Note: the working copy under edit for BUG-066 routes mps=0 through w_t_win_hit too, which would inherit PB-E01 in SG mode. (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "REQ-IF-014 / ERR-017: with win_en=1 only buffers and descriptors inside [wbase, wlim]; a violation stops the transfer before any AXI access, sets dma_err and marks the descriptor err.",
+   "result": "pass",
+   "related": [
+    "PB-E01"
+   ]
+  },
+  {
+   "id": "RI-E05",
+   "title": "End of a transmit job on ep_dis, ch_dis, halt, core_en fall and flush (BUG-054..062 fixes)",
+   "reqs": [
+    "REQ-FUNC-042"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dma.sv:742-768",
+    "rtl/m_usb2_dma.sv:803-812",
+    "rtl/m_usb2_dma.sv:815-872",
+    "rtl/m_usb2_dma.sv:880-952",
+    "rtl/m_usb2_dma.sv:1029-1045",
+    "rtl/m_usb2_dma.sv:1068-1075",
+    "rtl/m_usb2_axs.sv:325",
+    "rtl/m_usb2_axs.sv:538-604",
+    "rtl/m_usb2_axs.sv:608-640"
+   ],
+   "behaviour": "DMA: w_cancel[slot] = rising edge of ep_dis/ch_dis | core_en fall | soft-reset hold | i_hc_halt_set | rising fl_tx on the slot's queue (shared host queue: only its owner). It clears reg_live; a running packet sees w_t_abort: in T_CRED it leaves to T_IDLE before any AXI access; in T_AR/T_R the packet completes, T_CM commits it, T_UPD skips the address load (no SG write-back). Each such committed packet is followed by an ordered OP_FLUSH because reg_fl_send is set (software fl_tx after it falls; hardware for halted/disabled host channels and for every queue with data at the core_en fall) and w_f_want waits until reg_t_q no longer names the queue; reg_fl_wait blocks w_c_ok of the queue until FLUSHED, which restores the credit. dma_en=0 only blocks w_pick (pause). Device ep_dis relies on the documented software flush (HDS 11.2). The BUG-054/055/056/062 fixes are complete in the DMA. Write windows (AXS): the core_en fall flushes queues with data or with a burst open; a burst open with reg_w_rows=0 is held (w_w_hold) only until FLUSHED, then its beats are written and committed while core_en is still 0, with the credit forced to the region size, so the rows survive into the next enable (PB-E09). (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "REQ-FUNC-042 and DEC-050 (2),(3),(4),(7): end at a packet boundary; no data of an ended job and no byte queued before core_en fell is sent after re-enable, in the DMA and in the write windows.",
+   "result": "issue",
+   "related": [
+    "PB-E09"
+   ]
+  },
+  {
+   "id": "RI-E06",
+   "title": "Transmit job scheduling: no wait inside a job, EP0 first, host class queue owner",
+   "reqs": [
+    "REQ-FUNC-043"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dma.sv:771-812",
+    "rtl/m_usb2_dma.sv:815-872",
+    "rtl/m_usb2_dma.sv:1029-1045",
+    "rtl/m_usb2_dma.sv:1204-1230"
+   ],
+   "behaviour": "In T_IDLE a candidate slot is picked only if live, of the active role, not cancelled, not ep_dis/ch_dis, queue credit >= rows of min(rem, mps), its queue not waiting for a flush, and (shared host queue) the queue empty or owned by this channel (plus the periodic multi-transaction rule). When the candidate cannot start, reg_cand moves every cycle: to EP0 if live and the last candidate was not EP0 (device role), else to the next live slot after reg_rr with wrap. After every packet the CSR address load pulse (reg_ld_epi_we/reg_ld_hc_we) blocks w_pick for one cycle, which forces a rotation, so one packet per grant. The credit only grows between pick and T_CRED and the SG length is <= mps, so the T_CRED wait for credit is bounded; the other T_CRED wait (AR channel held by a receive descriptor read) is bounded too. A full region is skipped, not waited for, and EP0 is every second candidate. (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "REQ-FUNC-043, DEC-050 (1), DEC-051: no wait inside a job for room; a job whose region has no room or whose class queue is owned by another channel does not delay others; EP0 first.",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-E07",
+   "title": "rx_idle / tx_idle status and busy-to-idle causes",
+   "reqs": [
+    "REQ-FUNC-044"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dma.sv:959-985",
+    "rtl/m_usb2_fifo.sv:357-368",
+    "rtl/m_usb2_core.sv:676-686",
+    "rtl/m_usb2_core.sv:1727-1731"
+   ],
+   "behaviour": "o_rx_idle = ~i_rx_pend & receive FSM in R_IDLE & event queue empty. i_rx_pend is the 2-FF copy of the CLK-PHY level (sop | packet open | packet length queue not empty), set at the start of a packet (before done) and cleared only after the bus side POP removed the last packet; the DMA reaches R_IDLE only after the data B (and the SG write-back B) and the POP, so rx_idle=1 implies memory written with response and released; the sync delay only lengthens busy. Halt or dma_en=0 with pending packets keeps rx_idle=0 (correct). o_tx_idle = T_IDLE & (no live job of the active role | reg_miss saturated at 2*NS+2 cycles without pick/arm). Events pulse on each 0->1 change; both reset to 1. AXI-slave builds tie both to 1 and the events to 0. After a credit event or dma_en returning to 1 makes a waiting job able to proceed, tx_idle stays 1 until the rotation reaches it (about NS+1 cycles), F-E09 (Observation). fl_rx with announced packets can keep rx_idle at 0 forever (PB-E05). (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "REQ-FUNC-044 / DEC-052: rx_idle only when every received packet is in memory with write response and released; tx_idle only when no transmit packet is fetched and no armed job can proceed; one cause per busy-to-idle change.",
+   "result": "pass",
+   "related": [
+    "F-E09",
+    "PB-E05"
+   ]
+  },
+  {
+   "id": "RI-E08",
+   "title": "AXI4 slave windows: FIXED/INCR bursts, SLVERR outside windows, multi-burst packets",
+   "reqs": [
+    "REQ-IF-007"
+   ],
+   "rtl": [
+    "rtl/m_usb2_axs.sv:262-273",
+    "rtl/m_usb2_axs.sv:276-278",
+    "rtl/m_usb2_axs.sv:321-361",
+    "rtl/m_usb2_axs.sv:363-382",
+    "rtl/m_usb2_axs.sv:385-397",
+    "rtl/m_usb2_axs.sv:430-489",
+    "rtl/m_usb2_axs.sv:491-512",
+    "rtl/m_usb2_axs.sv:701-707"
+   ],
+   "behaviour": "AWREADY/ARREADY = FSM idle. The channel is address bits [15:12]; bits [11:0], burst type, size and length are not checked (FIXED and INCR behave the same because every beat is the next row; WRAP, a narrow AxSIZE or AxLEN > 15 are also accepted). Write: reg_w_err = ~w_w_ok (win_en, core_en, no soft reset, channel present, enabled, dir_in=1, queue exists); with err every beat is accepted and dropped, BRESP=SLVERR, o_err_evt pulses; else each beat becomes one OP_WR (WREADY = bus-port grant), WLAST -> W_CM (commit) -> W_RESP; BVALID/BID stable until BREADY. Read: reg_r_err = ~w_r_ok | event queue empty | head tag != region; with err ARLEN+1 beats of 0 with SLVERR. Good read: reg_r_left <= rows of the head packet, reg_r_rq_left <= min(ARLEN+1, rows); after the burst R_POP releases the packet only when reg_r_left==0, else returns to R_IDLE for a further burst. But the next AR reloads reg_r_left with the full head rows, so a packet read in two or more bursts is never released and later reads run past it (PB-E03). A burst with ARLEN+1 > rows requests only 'rows' then waits for i_rs_vld forever: no RLAST, read channel hung until a soft reset (PB-E04). Soft reset: W sets reg_w_err in W_DATA/W_CM, R sets reg_r_err only between beats; RVALID/RDATA stable until RREADY with PIPE 0 and 1.",
+   "expected": "REQ-IF-007, HDS 6.3 line 945, IF-005: FIXED and INCR bursts of at most 16 beats into a window, SLVERR outside; with the 16-beat AXI3 profile a packet above 64 bytes (32-bit) must be read in several bursts. AXI REF-010: a slave completes every accepted burst with ARLEN+1 beats.",
+   "result": "issue",
+   "related": [
+    "PB-E03",
+    "PB-E04",
+    "F-E05"
+   ]
+  },
+  {
+   "id": "RI-E09",
+   "title": "o_dma_req / i_dma_ack handshake",
+   "reqs": [
+    "REQ-IF-009"
+   ],
+   "rtl": [
+    "rtl/m_usb2_axs.sv:658-698"
+   ],
+   "behaviour": "w_req_cond[c]: channel enabled, win_en and core_en; write window: credit of the mapped queue >= max(1 row, min(req_thr in rows, region size)) and credit != 0; read window: event queue not empty and head tag == region (req_thr ignored, DEC-038). o_dma_req = cond & ~busy & ~reg_req_msk, busy = a burst of that channel between its address and its response/release, reg_req_msk = i_dma_ack delayed one cycle. So the request falls at the start of the burst (not when the DMA controller finishes it), is blanked one cycle after an ack and rises again if the condition holds. An ack without a request is only a one-cycle blank; nothing counts it as an error. core_en=0 drops every request without an ack (DEC-050 (7)). The request is combinational from registered state and CSR copies only.",
+   "expected": "REQ-IF-009: request rises at the threshold, stays high until the DMA controller finishes the burst, ack one pulse per burst; HDS 6.3 line 946: an ack without request is ignored and counted as a DMA error; DEC-036 revised the request to fall during a burst.",
+   "result": "issue",
+   "related": [
+    "F-E04"
+   ]
+  },
+  {
+   "id": "RI-E10",
+   "title": "Write window request versus free room, and flush during a write",
+   "reqs": [
+    "REQ-IF-016"
+   ],
+   "rtl": [
+    "rtl/m_usb2_axs.sv:280-319",
+    "rtl/m_usb2_axs.sv:325",
+    "rtl/m_usb2_axs.sv:491-512",
+    "rtl/m_usb2_axs.sv:538-604",
+    "rtl/m_usb2_axs.sv:608-640",
+    "rtl/m_usb2_axs.sv:658-678"
+   ],
+   "behaviour": "The mapped queue (region_q: device endpoint n -> n+1, 30/31 -> host class queues, 16+n -> channel queue when HOST_CHQ_EN=1) has a credit counter that starts at the region size, gains the CRD events from CLK-PHY and loses one row per accepted beat; the request follows that credit. On a rising fl_tx for the queue reg_fl_wait is set, but neither the credit nor a high request changes; a burst that arrives with no row written yet is held with WREADY low (w_w_hold) until FLUSHED, then written into the emptied queue, and FLUSHED restores the credit. A burst that already wrote rows keeps writing; the ordered OP_FLUSH is sent only after that burst left W_DATA/W_CM, so those rows are discarded. The register-path flush in CLK-PHY comes first, the ordered flush second (DEC-050 (3),(5)). Matches the requirement; the core_en-fall variant is PB-E09.",
+   "expected": "REQ-IF-016, DEC-050 (5), DEC-051: the request follows the free room of the mapped queue; a flush does not withdraw a high request; a write during a flush waits and is stored in the emptied queue.",
+   "result": "pass",
+   "related": [
+    "PB-E09"
+   ]
+  },
+  {
+   "id": "RI-E11",
+   "title": "Bus-port CDC FIFOs and outstanding read bookkeeping",
+   "reqs": [
+    "REQ-IF-006",
+    "REQ-IF-007"
+   ],
+   "rtl": [
+    "rtl/m_usb2_cdc_fifo.sv:83-190",
+    "rtl/m_usb2_dma.sv:601-655",
+    "rtl/m_usb2_dma.sv:1156-1201",
+    "rtl/m_usb2_axs.sv:491-528"
+   ],
+   "behaviour": "Three library Gray-pointer async FIFOs of depth 8 (2-FF cells): request (CLK-BUS->CLK-PHY, {op,q,row}, write = vld & ~full, o_rq_rdy=~full), response (CLK-PHY->CLK-BUS, written when the RAM read of a bus request returns, no back pressure: a write while full would be dropped) and event (CLK-PHY->CLK-BUS, o_ev_rdy=~full back-pressures m_usb2_fifo). Both bus engines pop events every cycle. The response FIFO is protected by bookkeeping: the DMA keeps reg_r_outst <= 4 (increment on an RD grant, decrement on pop, both in one cycle leave it unchanged), the AXI slave keeps reg_rs_out < 8 = depth. For the 8-deep case a pop moves the read pointer at least one CLK-BUS cycle before the request that reuses the slot is written, and that request needs the 2-FF write-pointer sync, the RAM read and the response register in CLK-PHY, so the response write sees the updated synchronized read pointer. Soft reset (DEC-053) empties both sides with the library software reset after o_quiet. The 8-entry DMA/AXS event queues match the 8-entry packet length queue of m_usb2_fifo, so the event queue cannot overflow. (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "HDS section 7 CDC-004, DEC-006, DEC-053: the response FIFO is never written while full; events never lost.",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-E12",
+   "title": "Soft reset (swrst) with an AXI burst in progress",
+   "reqs": [
+    "REQ-IF-006",
+    "REQ-IF-007"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dma.sv:532-534",
+    "rtl/m_usb2_dma.sv:742-744",
+    "rtl/m_usb2_dma.sv:700-712",
+    "rtl/m_usb2_axs.sv:276-278",
+    "rtl/m_usb2_axs.sv:378-381",
+    "rtl/m_usb2_axs.sv:477-480"
+   ],
+   "behaviour": "DMA: i_soft_busy blocks w_rx_go and w_pick and cancels every job (w_job_off); a job in T_CRED leaves before any AXI access, a burst in progress runs to completion (B received, packet committed or popped), so no AXI transaction is left open; o_quiet = both FSMs idle; i_soft_act then clears the event queue, the credits and the flush state. AXS: a write burst in W_DATA/W_CM sets reg_w_err (remaining beats sunk, BRESP=SLVERR, uncommitted rows dropped by the CLK-PHY reset); a read burst sets reg_r_err only between beats (~w_rb_vld | w_rb_rdy), so RDATA/RRESP never change under RVALID without RREADY; o_quiet lets the reset proceed while the burst completes with SLVERR. A hung AXI memory keeps rstbusy=1 (documented in DEC-053). (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "HDS 7.3 line 1067 and DEC-053: the AXI master finishes its packet and starts no other; a slave burst in progress ends with SLVERR; a read changes its response only between beats.",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-E13",
+   "title": "Receive flush (fl_rx) with packets already announced to the bus side",
+   "reqs": [
+    "REQ-FUNC-044"
+   ],
+   "rtl": [
+    "rtl/m_usb2_fifo.sv:496-525",
+    "rtl/m_usb2_fifo.sv:542-575",
+    "rtl/m_usb2_fifo.sv:670-686",
+    "rtl/m_usb2_dma.sv:686-712",
+    "rtl/m_usb2_axs.sv:608-627"
+   ],
+   "behaviour": "fl_rx (queue 0 flush, register path) resets reg_wptr/rptr/cnt[0] and reg_rd_off, but not the packet length queue (reg_plq_* are written only by commit and pop) and not the 8-entry event queue of m_usb2_dma/m_usb2_axs (cleared only by i_soft_act). With packets pending (DMA halted after an AXI error with ahb_err_stop=1, or dma_en=0) the bus side still holds their events: after dma_en=1 the DMA reads 'rows' from reg_rd_off=0, writes them to memory as the packet, and OP_POP subtracts w_rows_head from reg_cnt[0]=0, so the 17-bit count wraps, the free-room value saturates to 0 and the receive region refuses every later packet; rx_pend stays 1 while the PLQ is not empty, so rx_idle may never return (PB-E05). No test exercises this. (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "CSR u2_fifo_ctl.fl_rx: 'Discards all data in the receive region' (usage: when the core is idle); REQ-FUNC-044 rx_idle; after a flush both sides of the packet bookkeeping must be consistent.",
+   "result": "issue",
+   "related": [
+    "PB-E05"
+   ]
+  },
+  {
+   "id": "RI-E14",
+   "title": "Isochronous IN throughput of the transmit fill",
+   "reqs": [
+    "REQ-PERF-001"
+   ],
+   "rtl": [
+    "rtl/m_usb2_dma.sv:993-1011",
+    "rtl/m_usb2_dma.sv:1022-1083",
+    "rtl/m_usb2_dma.sv:1156-1201",
+    "rtl/m_usb2_cdc_fifo.sv:83-118"
+   ],
+   "behaviour": "Per packet the fill spends T_IDLE (pick, plus one blocked cycle after each address load), T_CRED, then per burst T_AR (>=1 cycle) and 16 R beats at one beat per cycle when the bus-port grant is free, with a single outstanding AR (no address pipelining), then T_CM and T_UPD. With 32-bit beats a 1024-byte packet needs 16 bursts: about 16*(16+1+L)+5 cycles, L = memory read latency. At 100 MHz and L=20 this is ~600 cycles = 6 us per 1024 bytes = ~170 MB/s, against 24.576 MB/s (3 packets per 125 us). The request FIFO into CLK-PHY (60 MHz, one row per cycle when the RAM port is free) supports 240 MB/s. Credit back-pressure needs a region of at least two 1024-byte packets for continuous high-bandwidth isochronous IN (software sizing). The receive drain alternates on the bus port and does not change the conclusion. Large margin by analysis; evidence on the final RTL is missing (F-E06). (line numbers of rtl/m_usb2_dma.sv are those of baseline b4e14d2)",
+   "expected": "REQ-PERF-001: with CLK-BUS >= 100 MHz sustain 24.576 MB/s isochronous IN without FIFO overflow (goal); TEST-017.",
+   "result": "pass",
+   "related": [
+    "F-E06"
+   ]
+  }
+ ],
+ "pbs": [
+  {
+   "id": "PB-E01",
+   "title": "SG transmit buffer window violation subtracts the rows of a never-committed packet from the queue credit",
+   "location": "rtl/m_usb2_dma.sv:1119-1132; rtl/m_usb2_dma.sv:716-724; rtl/m_usb2_dma.sv:1033-1041 (baseline b4e14d2)",
+   "trigger": "PARA_USB2_SG_EN=1, sg_mode=1, win_en=1, IN endpoint n armed with a descriptor whose buffer word 0 lies outside [wbase, wlim]. Cycle t: T_CRED with dv=1, w_t_win_hit=1: reg_t_rows <= w_t_rows_calc (e.g. 128 rows for 512 bytes), reg_t_len <= 0, reg_t_werr <= 1, next T_WBA. t+1..: T_WBA/T_WBW/T_WBB write back err. Then T_UPD: reg_credit[reg_t_q] <= credit - reg_t_rows, although no OP_WR/OP_COMMIT was sent.",
+   "behaviour": "The queue credit drops by the rows of the rejected packet and never comes back (CRD events only return rows that were committed and sent). After one or two violations with a region of 1-2 packets, reg_credit < rows of an mps packet, so w_c_ok is never true for that endpoint: the next valid transfer is never fetched (NAK forever). w_c_empty also stays false, which for a host class queue blocks every non-owner channel of the class, and the core_en-fall logic sees 'data' and sends a needless flush. Note: the BUG-066 working copy also routes mps=0 through w_t_win_hit, so the same leak would apply to that case in SG mode.",
+   "expected": "REQ-IF-014: the violating transfer is stopped and the descriptor marked err, nothing else changes; REQ-FUNC-043: later jobs are not delayed; credit is consumed only by rows actually written (DEC-050).",
+   "impact": "An endpoint or a host channel class silently stops after a window error until software flushes the region or toggles core_en; the window (a safety feature) becomes a liveness failure.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed test on dev_utmi8_axim with SG and win_en: two descriptors outside the window, then a valid list on the same endpoint; expected data, RTL answers NAK. SVA: credit is reduced in T_UPD only if a commit of reg_t_q was granted for this packet.",
+   "items": [
+    "RI-E03",
+    "RI-E04"
+   ],
+   "fix": "Clear the rows of a rejected packet so T_UPD subtracts 0: in p_ff_tx add 'reg_t_rows <= 17'd0;' inside 'if (w_t_win_hit)' (it follows the T_CRED assignment, so it wins). Alternative: a flag reg_t_cm set on the commit grant, subtract only when it is 1."
+  },
+  {
+   "id": "PB-E02",
+   "title": "Descriptor read with an AXI error response is decoded and used as a valid descriptor",
+   "location": "rtl/m_usb2_dma.sv:476-491; rtl/m_usb2_dma.sv:561-564; rtl/m_usb2_dma.sv:625-634; rtl/m_usb2_dma.sv:1050-1053; rtl/m_usb2_dma.sv:1133-1141 (baseline b4e14d2)",
+   "trigger": "SG mode; the descriptor pointer of an OUT endpoint points to memory that answers RRESP=SLVERR or DECERR (bad pointer with win_en=0, or unmapped memory inside the window). Cycle of the last R beat in R_DRD: w_desc_last=1, reg_r_addr <= {u2_dma_hi, rdata word 0}, reg_r_dorg from word 1, next state R_AW (or R_WBA if len < packet). reg_axi_err rises one cycle later; reg_halt (err_stop=1) is checked only at the next packet start. Same for the transmit fill: T_DRD -> T_CRED -> T_AR.",
+   "behaviour": "The receive drain writes the packet to whatever address the errored beat carried (often 0) and writes a 'done' status back to the failing descriptor address; the transmit fill reads from a garbage buffer address and sends those bytes on USB; in both cases the pointer advances by 8.",
+   "expected": "HDS 10.1.8: DESC_RD -> ERR on an rresp error ('stops the transfer'), 6.3 line 944 'Stop the channel'; AXI REF-010: data of a beat with an error response is not valid. DEC-042 FND-003 accepts only data read bursts, not descriptors.",
+   "impact": "Memory corruption at an arbitrary address (receive) or wrong data on USB (transmit) after one bus error on a descriptor fetch; a safety/security issue for an SoC bus master.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "t_fi_axi_err variant returning SLVERR with rdata=0 on a descriptor read of an OUT endpoint: expect no AW; RTL issues AW to {dma_hi, 0}. SVA: a descriptor beat with rresp!=0 is never followed by R_AW/T_AR of that packet.",
+   "items": [
+    "RI-E02",
+    "RI-E03"
+   ],
+   "fix": "Accumulate reg_d_err |= rresp[1] over the descriptor beats and treat w_desc_last & (reg_d_err | i_axim_rresp[1]) like a pointer window violation: receive -> R_POP (drop the packet, dma_err), transmit -> T_IDLE with reg_live=0 and reg_t_rem=0. This also realises the ERR exit of HDS 10.1.8."
+  },
+  {
+   "id": "PB-E03",
+   "title": "AXI slave read window: a packet read in more than one burst is never released",
+   "location": "rtl/m_usb2_axs.sv:453-466; rtl/m_usb2_axs.sv:444-447; rtl/m_usb2_axs.sv:500-502",
+   "trigger": "AXI-slave build, 32-bit, OUT packet of 128 bytes = 32 rows read by the external DMA with the 16-beat profile of REQ-IF-007. AR#1 ARLEN=15 in R_IDLE: reg_r_left <= 32, reg_r_rq_left <= 16; 16 beats -> reg_r_left=16; R_POP: reg_r_left != 0 -> R_IDLE (no OP_POP). AR#2 ARLEN=15 in R_IDLE: reg_r_left <= w_head_rows = 32 again, rq_left=16; 16 beats -> reg_r_left=16; R_POP -> R_IDLE again.",
+   "behaviour": "The packet is never popped: the event-queue head stays, o_dma_req of the read window rises again after the burst, and a third burst reads rows 32.. from reg_rd_off past the packet (next packet or stale RAM) while the receive region never frees, so the endpoint NAKs once full. Tests only read whole packets of <= 16 rows in one burst (gen_dev_axis_win mps <= 64), so this was never exercised.",
+   "expected": "REQ-IF-007 (bursts of at most 16 beats) with DEC-011 (a read channel reads the head packet and releases it after the last row): rows must be counted across bursts. The RTL already intends multi-burst reads (rq_left = min(ARLEN+1, rows), POP only when r_left==0).",
+   "impact": "AXI-slave builds cannot receive an OUT packet longer than 16 beats (64 B on 32 bit, 128 B on 64 bit) within the AXI3 profile; high-speed bulk (512 B) corrupts data and stalls reception.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed test on dev_utmi8_axis: 128-byte OUT packet read with two 16-beat INCR bursts; check data, request fall and region release. Assertion: rows popped per packet == rows of the packet.",
+   "items": [
+    "RI-E08"
+   ],
+   "fix": "Keep the progress of the head packet: add reg_r_open (set after the first good AR of a packet, cleared on the OP_POP grant and soft_act); in R_IDLE load 'reg_r_left <= reg_r_open ? reg_r_left : w_head_rows' and rq_left = min(ARLEN+1, that value). The POP then follows the last row of the last burst."
+  },
+  {
+   "id": "PB-E04",
+   "title": "AXI slave read burst longer than the head packet never completes (no RLAST)",
+   "location": "rtl/m_usb2_axs.sv:389; rtl/m_usb2_axs.sv:440-443; rtl/m_usb2_axs.sv:458-462; rtl/m_usb2_axs.sv:497-502",
+   "trigger": "Read window with a head packet of 3 rows; the external DMA issues ARLEN=15 (16 beats, within REQ-IF-007). R_IDLE: reg_r_rq_left <= 3, reg_r_beats=15. Three rows are requested and returned; reg_r_beats=12, reg_r_left=0; no more OP_RD (rq_left=0), i_rs_vld stays 0, w_rb_vld=0.",
+   "behaviour": "The FSM stays in R_DATA forever: RVALID low, RLAST never sent, ARREADY low; the slave read channel and the external DMA channel hang until a soft reset sets reg_r_err.",
+   "expected": "AXI REF-010: every accepted read burst returns ARLEN+1 beats. HDS 6.3 line 945 lists SLVERR as the slave error answer; a read past the packet should complete with SLVERR (or padding). DEC-011 asks the DMA to read exactly the packet rows, but system DMAs usually use a fixed burst size.",
+   "impact": "Interconnect/DMA hang on any short OUT packet read with a fixed burst size; recoverable only by swrst.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed test: 1-byte OUT packet read with a 4-beat burst; expected 4 beats with RLAST (extra beats SLVERR); RTL hangs (a_axis 'no RVALID within 4000 cycles').",
+   "items": [
+    "RI-E08"
+   ],
+   "fix": "When reg_r_left reaches 0 with reg_r_beats != 0, set a pad flag that drives w_rb_vld=1 with RRESP=SLVERR and data 0 for the remaining beats (as reg_r_err already does), then go to R_POP; or answer SLVERR for the whole burst when ARLEN+1 exceeds the remaining rows."
+  },
+  {
+   "id": "PB-E05",
+   "title": "Receive flush (fl_rx) clears neither the packet length queue nor the bus-side event queue",
+   "location": "rtl/m_usb2_fifo.sv:496-525; rtl/m_usb2_fifo.sv:542-575; rtl/m_usb2_dma.sv:686-712; rtl/m_usb2_axs.sv:608-627",
+   "trigger": "AXI-master build: an AXI error with ahb_err_stop=1 halts the DMA (or dma_en=0); two OUT packets are received and announced (plq_cnt=2, DMA evq_cnt=2). Recovery writes fl_rx=1: CLK-PHY resets reg_wptr/rptr/cnt[0] and reg_rd_off to 0; PLQ and evq unchanged. dma_en=1: the DMA reads rows_head rows from offset 0 and writes them to the buffer, then OP_POP: reg_cnt[0] = 0 - rows_head wraps (17 bit), reg_rptr jumps.",
+   "behaviour": "Wrong data are written to memory as a received packet, reg_cnt[0] underflows so the receive free room becomes 0 and every later OUT packet is refused until a soft reset; rx_pend stays 1 while the PLQ is not empty, so rx_idle may never return.",
+   "expected": "u2_fifo_ctl.fl_rx 'Discards all data in the receive region'; after a flush the packet bookkeeping on both sides must be empty (as the soft reset does, DEC-053).",
+   "impact": "A plausible error-recovery sequence kills reception. Boundary between m_usb2_fifo and the bus engines; the CSR usage text 'when the core is idle' does not say that announced packets make the flush illegal.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed test: dma_en=0, receive 2 OUT packets, fl_rx, dma_en=1, receive a new packet; check memory and ACK of the new packet. Assertion in m_usb2_fifo: reg_cnt[0] >= w_rows_head at every pop.",
+   "items": [
+    "RI-E13"
+   ],
+   "fix": "Clear reg_plq_* in CLK-PHY on a queue-0 flush and send an ordered 'receive flushed' event that clears the DMA/AXS event queue, or make the queue-0 flush an ordered bus-port flush as DEC-050 does for transmit; minimum: ignore fl_rx while plq_cnt != 0 and document 'only with rx_idle = 1'."
+  },
+  {
+   "id": "PB-E06",
+   "title": "No alignment check of buffer/descriptor addresses: an unaligned address gives AxLEN=0xFF and a 4 KB crossing",
+   "location": "rtl/m_usb2_dma.sv:423-434; rtl/m_usb2_dma.sv:993-1001; rtl/m_usb2_dma.sv:517; rtl/m_usb2_dma.sv:1005; rtl/m_usb2_dma.sv:625-627; rtl/m_usb2_dma.sv:1133-1135 (baseline b4e14d2)",
+   "trigger": "32-bit build; u2_epi_dma = 0x1FFE, or an SG descriptor word 0 = 0x1FFE read from memory, or an unaligned u2_epo_dma. T_AR: w_t_4k_wide = (4096-0xFFE)>>2 = 0, w_t_4k=0, w_t_nb_calc=0, ARLEN = 0-1 = 0xFF; AWLEN likewise via w_r_4k. An unaligned start elsewhere keeps WSTRB all ones on full-width beats.",
+   "behaviour": "A 256-beat INCR burst (illegal in the AXI3 profile) that crosses the 4 KB boundary is issued, and the fill/drain counts no longer match the burst (wrong rows in the queue or memory); unaligned starts also write bytes below the buffer. Different trigger from formal item 2 (mps=0).",
+   "expected": "REQ-IF-006: only full-width aligned beats, INCR <= 16 beats, no 4 KB crossing; CSR addr 'Limits: aligned to the AXI data width'; section 9: descriptors aligned to 8 bytes. A master protocol rule should not depend on software or on memory content (descriptor word 0).",
+   "impact": "AXI protocol violation and memory corruption from one software or descriptor error; some interconnects hang on such a burst.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "SVA-005 under formal with unconstrained CSR/descriptor addresses (awlen<=15, no 4 KB crossing) fails; directed test with epi_dma=0x1FFE.",
+   "items": [
+    "RI-E01"
+   ],
+   "fix": "Force alignment in hardware (drop addr[BSH-1:0] when loading reg_r_addr/reg_t_addr, dp[2:0] for descriptors) and report a misaligned address as dma_err like a window violation; also clamp nb_calc to >= 1."
+  },
+  {
+   "id": "PB-E08",
+   "title": "Zero-length OUT packet in SG mode consumes no descriptor and gets no write-back",
+   "location": "rtl/m_usb2_dma.sv:548-555; rtl/m_usb2_dma.sv:414 (baseline b4e14d2)",
+   "trigger": "SG mode; an OUT endpoint receives a ZLP (end of a transfer that is a multiple of mps). w_r_rows_head=0, so R_IDLE takes the '4'b11??' branch to R_POP: no descriptor read, no write-back, pointer not advanced.",
+   "behaviour": "The ZLP is released silently; the descriptor list does not show it (the endpoint done flag still does).",
+   "expected": "Section 9 and DEC-013: one descriptor per USB packet with done/short/bytes-not-transferred written back. Either the ZLP consumes a descriptor (done, short, len unchanged) or the HDS should state that ZLPs are not reported in the list.",
+   "impact": "A driver that walks the descriptor list to find the end of a transfer misses the terminating ZLP.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "t_dev_sg_dma variant: OUT transfer of 2*mps followed by a ZLP; check whether the third descriptor is written back.",
+   "items": [
+    "RI-E03"
+   ],
+   "fix": "Specification decision first; if ZLPs must be reported, in R_IDLE with w_sg and rows_head==0 go to R_DAR, then R_DRD -> R_WBA (no data) with short=1."
+  },
+  {
+   "id": "PB-E09",
+   "title": "AXS write burst open at the core_en fall with no row yet is written and committed after the core-off flush",
+   "location": "rtl/m_usb2_axs.sv:325; rtl/m_usb2_axs.sv:491-500; rtl/m_usb2_axs.sv:538-555; rtl/m_usb2_axs.sv:565-604; rtl/m_usb2_axs.sv:633-640",
+   "trigger": "AXI-slave device build; a write burst to EP1 has its AW accepted (W_DATA, reg_w_rows=0) and the DMA has not yet driven WVALID; software clears core_en. Cycle t: w_core_off, w_fl_req[q] (state != W_IDLE), reg_fl_send/reg_fl_wait set, w_w_hold=1. w_f_want is not blocked (rows==0): OP_FLUSH sent, FLUSHED returns, reg_fl_wait=0, w_w_hold=0. The beats are then accepted (w_w_want ignores core_en) and committed in W_CM; the credit is forced to the region size while core_en=0.",
+   "behaviour": "A packet written while the core is disabled stays in the transmit queue after core_en=1 and is sent at the next IN token; the credit says 'empty' while rows are queued.",
+   "expected": "DEC-050 (7) / BUG-062: no byte queued before core_en is set again is sent afterwards; TEST-044: a write while disabled is refused.",
+   "impact": "Narrow window; stale data on USB after re-enable and a credit/queue mismatch until the next flush.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "Directed test on dev_utmi8_axis: AW accepted, WVALID delayed, core_en cleared, beats sent; re-enable and IN token: expected NAK, RTL sends the data.",
+   "items": [
+    "RI-E05"
+   ],
+   "fix": "Set reg_w_err when core_en falls during W_DATA/W_CM, as for i_soft_busy ('if ((i_soft_busy | w_core_off) & (W_DATA | W_CM)) reg_w_err <= 1'), so the rest of the burst is sunk with SLVERR."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-E01",
+   "area": "documentation",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 10.1.8 lines 2158-2306, 6.3 line 944; rtl/m_usb2_dma.sv:202-232,545-597,1022-1083 (b4e14d2)",
+   "title": "HDS FSM of the DMA does not describe the RTL",
+   "detail": "HDS 10.1.8 shows one FSM reg_fsm_dma_axi_current_state with 9 states (incl. ERR) and ERR exits on rresp/bresp errors. The RTL has two concurrent FSMs (receive drain and transmit fill, 11 states each incl. T_CRED, T_CM, T_UPD), no ERR state; errors only pulse axi_err/dma_err and the packet completes (DEC-042 FND-003). 6.3 'Stop the channel' contradicts FND-003.",
+   "owner": "specification",
+   "action": "Regenerate the FSM figures/tables from the RTL; align 6.3 and ERR-007 with FND-003 and with the fix of PB-E02.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-E02",
+   "area": "documentation",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS DEC-010 line 5840; DEC-013 line 5843; section 9 line 1129",
+   "title": "DEC-010 still says scatter-gather is not implemented and PARA_USB2_SG_EN must be 0",
+   "detail": "DEC-010 ends with 'scatter-gather descriptors ... are not implemented and PARA_USB2_SG_EN must be 0' and 'the transmit fill ... waits for credit', superseded by DEC-013 (SG implemented) and DEC-050 (no wait).",
+   "owner": "specification",
+   "action": "Mark those sentences of DEC-010 as superseded.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-E03",
+   "area": "documentation",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS SVA-010 line 5580; OP-021; section 9 line 1129; rtl/m_usb2_dma.sv:628-629,1137 (b4e14d2)",
+   "title": "SVA-010 expects the list to stop at 'last', but hardware does not interpret 'last'",
+   "detail": "Section 9 and DEC-013 say last/ioc are kept and not interpreted; the RTL only copies them into the write-back. A transmit job ends on xsize used up or len=0. SVA-010 'the list stops at last' and OP-021 'follow the list to the last descriptor' cannot hold.",
+   "owner": "specification",
+   "action": "Rewrite SVA-010 and OP-021.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-E04",
+   "area": "interfaces",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS REQ-IF-009 line 239, 6.3 line 946, WF-019 line 3645, DEC-036 line 5866; rtl/m_usb2_axs.sv:680-698",
+   "title": "DMA request rule: requirement text, error table and RTL disagree; ack without request not counted",
+   "detail": "REQ-IF-009 and WF-019 say o_dma_req stays high until the burst finishes; DEC-036 and the RTL drop it at burst start and blank it one cycle after i_dma_ack. HDS 6.3 says an ack without request is counted as a DMA error; the RTL only uses it as a mask. Read windows ignore req_thr (DEC-038) although REQ-IF-009 says 'crosses its threshold'.",
+   "owner": "specification",
+   "action": "Update REQ-IF-009/WF-019 to DEC-036/DEC-038; implement the error count (o_err_evt on i_dma_ack & ~o_dma_req & ~busy) or delete the 6.3 row.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-E05",
+   "area": "interfaces",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS REQ-IF-007 line 237, 6.3 line 945, IF-005 line 802; rtl/m_usb2_axs.sv:262-273,363-382,453-466",
+   "title": "AXI slave does not enforce its burst profile; 6.3 'FIFO full -> SLVERR' is stale",
+   "detail": "AxBURST (WRAP, reserved), AxSIZE (narrow) and AxLEN > 15 are not checked: such bursts are accepted as full-width rows (WRAP or narrow bursts corrupt packet data silently). WSTRB is ignored (packet length from the transfer registers, FND-013). HDS 6.3 still says a write to a full FIFO gets SLVERR, whereas DEC-036 holds WREADY low.",
+   "owner": "RTL",
+   "action": "Answer SLVERR for WRAP/reserved bursts, AxSIZE != row size and, if the AXI3 profile is kept, AxLEN > 15; update 6.3.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-E06",
+   "area": "verification_quality",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "verification/docs/plan_vplan.csv; verification/tests/usb20/testlist.csv:131-144; verification/docs/bugs.md:133; verification/tests/usb20/gen_dev_axis_win.py:130-172",
+   "title": "Coverage gaps for the DMA/AXS requirements of this group",
+   "detail": "plan_vplan.csv has no row for REQ-FUNC-042, REQ-FUNC-043, REQ-FUNC-044 or REQ-IF-016 (t_dma_abort, t_dma_idle, t_axs_coreoff exist but are unmapped). t_dma_abort runs only device AXI-master builds although TEST-040 names host builds too. AXI-slave tests use mps <= 64 bytes, so no packet is read or written in more than one 16-beat burst (PB-E03) and no read burst is longer than the packet (PB-E04). No test covers descriptor-read errors (PB-E02), SG window errors followed by a valid transfer (PB-E01), fl_rx with announced packets (PB-E05) or unaligned addresses (PB-E06). bugs.md STATUS-2026-12-09: full regression, coverage and REQ-PERF-001 evidence (t_perf_iso_in, last pass r0873) not redone on the final RTL.",
+   "owner": "verification",
+   "action": "Add the vplan rows and directed tests for the PBs; rerun t_perf_iso_in and the full regression on the final RTL.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-E07",
+   "area": "security_ras",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS ERR-007 line 5311, WF-018 line 3601; rtl/m_usb2_dma.sv:1237-1261 (b4e14d2)",
+   "title": "AXI error stop is global and has no endpoint/channel flag",
+   "detail": "ERR-007 promises an 'endpoint or channel flag' and WF-018 says 'the DMA stops the endpoint'; the RTL has only global axi_err/dma_err pulses and one global reg_halt that stops every endpoint and both directions until dma_en is cleared. A BRESP error on receive data still releases the packet, advances the address and, in SG, writes back done without err, so software cannot tell which buffer is bad.",
+   "owner": "specification",
+   "action": "Add a per-endpoint/channel error flag and set err in the descriptor on a data bus error, or document the global behaviour in ERR-007/WF-018.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-E09",
+   "area": "functions",
+   "severity": "Observation",
+   "label": "FACT",
+   "locator": "HDS REQ-FUNC-044 line 228; rtl/m_usb2_dma.sv:960-978 (b4e14d2)",
+   "title": "tx_idle can read 1 for a few cycles while a job is able to proceed",
+   "detail": "o_tx_idle uses reg_miss saturated at 2*NS+2 cycles without a pick. When a credit event (or dma_en back to 1) makes a waiting job able to proceed, tx_idle stays 1 until the round robin reaches the job (about NS+1 CLK-BUS cycles), and a new tx_idle cause follows each such packet. Harmless for the documented use after ep_dis/ch_halt, but looser than 'only when no armed job can proceed'.",
+   "owner": "specification",
+   "action": "State the scheduler latency and the per-packet repetition of the cause in DEC-052.",
+   "verdict": "waive"
+  }
+ ],
+ "matrix": [
+  {
+   "requirement": "REQ-FUNC-036",
+   "rql_module": "m_usb2_dma",
+   "rtl_location": "rtl/m_usb2_dma.sv:453-513,1022-1150 (b4e14d2)",
+   "test_or_property": "TEST-028 (t_dev_sg_dma); SVA-010",
+   "status": "mismatch",
+   "comment": "Engine as specified except PB-E01 (credit leak), PB-E02 (errored descriptor used), PB-E08 (ZLP); SVA-010 wrong (F-E03)"
+  },
+  {
+   "requirement": "REQ-FUNC-042",
+   "rql_module": "m_usb2_dma;m_usb2_fifo;m_usb2_axs",
+   "rtl_location": "rtl/m_usb2_dma.sv:742-952 (b4e14d2); rtl/m_usb2_axs.sv:538-604",
+   "test_or_property": "TEST-040 (t_dma_abort); TEST-044 (t_axs_coreoff)",
+   "status": "mismatch",
+   "comment": "DMA part matches (BUG-054/055/056/062 fixes complete); AXS core_en-fall gap PB-E09; not in vplan (F-E06)"
+  },
+  {
+   "requirement": "REQ-FUNC-043",
+   "rql_module": "m_usb2_dma",
+   "rtl_location": "rtl/m_usb2_dma.sv:771-812 (b4e14d2)",
+   "test_or_property": "TEST-040 (t_dma_abort)",
+   "status": "match",
+   "comment": "Per-slot jobs, EP0 every second candidate, owner check; not mapped in vplan (F-E06)"
+  },
+  {
+   "requirement": "REQ-FUNC-044",
+   "rql_module": "m_usb2_dma;m_usb2_fifo;m_usb2_regs",
+   "rtl_location": "rtl/m_usb2_dma.sv:959-985 (b4e14d2)",
+   "test_or_property": "TEST-041 (t_dma_idle)",
+   "status": "match",
+   "comment": "Semantics hold; F-E09 Observation; fl_rx can keep rx_idle 0 (PB-E05); not in vplan (F-E06)"
+  },
+  {
+   "requirement": "REQ-IF-006",
+   "rql_module": "m_usb2_dma",
+   "rtl_location": "rtl/m_usb2_dma.sv:410-434,513-527,993-1011 (b4e14d2)",
+   "test_or_property": "TEST-017 (t_dev_enum_bulk_dma, t_rand_dev_traffic, t_fi_axi_err); SVA-005",
+   "status": "mismatch",
+   "comment": "Handshakes, <=16 beats, 4 KB, WLAST correct for aligned addresses; PB-E06, PB-E02; formal items 2-4 known; errors global only (F-E07)"
+  },
+  {
+   "requirement": "REQ-IF-007",
+   "rql_module": "m_usb2_axs",
+   "rtl_location": "rtl/m_usb2_axs.sv:262-512",
+   "test_or_property": "TEST-018 (t_dev_axis_win, t_fi_axis_err)",
+   "status": "mismatch",
+   "comment": "SLVERR outside windows OK; multi-burst read PB-E03, over-length read hang PB-E04, profile not enforced F-E05"
+  },
+  {
+   "requirement": "REQ-IF-009",
+   "rql_module": "m_usb2_axs",
+   "rtl_location": "rtl/m_usb2_axs.sv:658-698",
+   "test_or_property": "TEST-018 (t_dev_axis_win, a_dmareq)",
+   "status": "mismatch",
+   "comment": "RTL follows DEC-036 (request low during the burst), not the REQ text; ack-without-request error count missing (F-E04)"
+  },
+  {
+   "requirement": "REQ-IF-014",
+   "rql_module": "m_usb2_dma",
+   "rtl_location": "rtl/m_usb2_dma.sv:483-496,548-555,1029-1045 (b4e14d2)",
+   "test_or_property": "TEST-035 (t_fi_axi_err, t_dev_sg_dma)",
+   "status": "match",
+   "comment": "Checked before any AXI access for buffers and descriptors; byte-vs-row is formal item 4; side effect PB-E01"
+  },
+  {
+   "requirement": "REQ-IF-016",
+   "rql_module": "m_usb2_axs;m_usb2_fifo",
+   "rtl_location": "rtl/m_usb2_axs.sv:325,538-640,658-678",
+   "test_or_property": "TEST-043 (t_host_chq axis); TEST-040",
+   "status": "match",
+   "comment": "Request follows credit; flush keeps a high request; write held with WREADY low and stored after FLUSHED; not in vplan (F-E06)"
+  },
+  {
+   "requirement": "REQ-PERF-001",
+   "rql_module": "m_usb2_dma",
+   "rtl_location": "rtl/m_usb2_dma.sv:993-1083 (b4e14d2)",
+   "test_or_property": "TEST-017 (t_perf_iso_in r0873)",
+   "status": "not verified",
+   "comment": "Analysis ~170 MB/s at 100 MHz with 20-cycle latency; last pass r0873 not confirmed on final RTL (F-E06)"
+  }
+ ]
+}
