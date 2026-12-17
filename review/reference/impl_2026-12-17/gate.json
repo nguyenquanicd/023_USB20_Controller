@@ -1,0 +1,25 @@
+{
+  "status": "FAIL",
+  "reasons": [
+    "6 unwaived Critical finding(s): PB-02, PB-03, PB-22, PB-34, PB-36, PB-41"
+  ],
+  "warnings": [
+    "121 finding(s) wait for the engineer decision (Pending)"
+  ],
+  "counts": {
+    "Critical": 6,
+    "High": 49,
+    "Medium": 58,
+    "Low": 8
+  },
+  "findings": 121,
+  "waived": 2,
+  "fixed": 118,
+  "waiver_budget": 10,
+  "waiver_usage": "2/10",
+  "open_critical": 6,
+  "sampling": 1.0,
+  "closure_rate": 0.983,
+  "engineer_confirmed": 0,
+  "pending_confirmation": 121
+}

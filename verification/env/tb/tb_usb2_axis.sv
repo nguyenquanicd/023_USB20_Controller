@@ -119,6 +119,7 @@ module tb_usb2_axis;
   endtask
   int act_dmareq = 0; int act_utmi_tx = 0, act_axim = 0, act_apb = 0, act_irq = 0;      // assertion activity counters (R-203)
 
+  int aw_hold = 0, ar_hold = 0;                     // op AXH: AWREADY or ARREADY held low for that many CLK-BUS cycles
   // ------------------------------------------------------------------ axi_master_bfm (AXI4 master of the slave wrapper) and monitors
   byte unsigned mem [0:1048575];                       // scoreboard memory of the scenario (MW and MC operations)
   int bp_pct = 0; int unsigned lfsr = 32'h1ACEB00C;     // throttling of WVALID, BREADY and RREADY in percent
@@ -491,6 +492,10 @@ module tb_usb2_axis;
           for (int i = 0; i < n; i++) begin utmi_datain <= {8'h00, b[i]}; utmi_rxvalid <= 1; @(posedge clk_phy); end
           utmi_rxvalid <= 0; repeat (d) @(posedge clk_phy); utmi_rxactive <= 0; t_rx_end = $realtime; repeat (ipg) @(posedge clk_phy); end
         "RAW": begin m = rdi(); n = rdi(); b = new[n]; for (int i = 0; i < n; i++) b[i] = 8'(rdi()); phy_send(b, n, m - 1); end
+        "STRAY": begin n = rdi(); b = new[n]; for (int i = 0; i < n; i++) b[i] = 8'(rdi());   // n bytes with RXValid and no RXActive (non-compliant PHY, HDS 6.3, BUG-065)
+          wait (!busy_sof); idle_cnt = 0;
+          for (int i = 0; i < n; i++) begin @(posedge clk_phy); utmi_datain <= {8'h00, b[i]}; utmi_rxvalid <= 1; end
+          @(posedge clk_phy); utmi_rxvalid <= 0; end
         "XH": begin pid = rdi(); t = rdi(); get_pkt(t, got, p);                        // expect handshake
           chk(got && p.size() == 1 && p[0] == pidb(pid[3:0]), $sformatf("line %0d: expected handshake PID %h, got %s", line_no, pid[3:0],
               got ? $sformatf("%0d byte(s), first %02x", p.size(), p[0]) : "nothing")); end
@@ -560,6 +565,7 @@ module tb_usb2_axis;
           end
           chk((k & m) == (d & m), $sformatf("line %0d: pin group %0d did not reach %0h (mask %0h) in %0d cycles, last %0h", line_no, a, d, m, t, k)); last_gap = n; end
         "BP": begin bp_pct = rdi(); end
+        "AXH": begin a = rdi(); d = rdi(); if (a == 0) aw_hold = d; else ar_hold = d; end     // hold AWREADY (0) or ARREADY (1) low for d CLK-BUS cycles
         "TXR": begin txready_low = rdi(); end
         "AXE": begin a = rdi(); d = rdi(); m = rdi(); if (a == 0) err_wr_at = d; else err_rd_at = d; err_code = m; end
         "WIN": begin win_lo = rdi(); win_hi = rdi(); win_on = 1; end

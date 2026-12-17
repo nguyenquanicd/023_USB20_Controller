@@ -116,6 +116,7 @@ module m_usb2_lnkrx #(
   logic                    w_v1;
   logic                    w_first;
   logic                    w_eop;
+  logic                    w_stray;
   logic [1:0]              w_pay_n;
   logic [7:0]              w_pay_b0;
   logic [7:0]              w_pay_b1;
@@ -126,6 +127,8 @@ module m_usb2_lnkrx #(
   logic [7:0]              reg_s_b1;
   logic                    reg_s_eop;
   logic                    reg_s_err;
+  logic                    reg_s_stray;
+  logic                    w_s_stray;
   logic                    w_s_sop;
   logic [7:0]              w_s_pid;
   logic [1:0]              w_s_n;
@@ -208,11 +211,13 @@ module m_usb2_lnkrx #(
   assign w_in_err    = (PARA_USB2_PIPE_RX != 32'd0) ? reg_in_err : i_rx_err;
 
   // Stage A: lane extraction. The first valid byte after idle is the PID; the remaining bytes of
-  // the cycle are payload bytes in lane order.
-  assign w_v0    = w_in_valid[0];
-  assign w_v1    = w_in_valid[1] & w_in_valid[0] & (PARA_USB2_UTMI_W == LPARA_W16);
+  // the cycle are payload bytes in lane order. A byte counts only inside RXActive (HDS 6.3,
+  // BUG-065, DEC-055): a byte with RXValid and no RXActive is ignored and reported as a PID error.
+  assign w_v0    = w_in_valid[0] & w_in_active;
+  assign w_v1    = w_in_valid[1] & w_in_valid[0] & w_in_active & (PARA_USB2_UTMI_W == LPARA_W16);
   assign w_first = w_v0 & ~reg_got_pid;
   assign w_eop   = reg_act_d & ~w_in_active;
+  assign w_stray = w_in_valid[0] & ~w_in_active;
 
   always_comb begin : p_com_lane
     w_pay_n  = 2'd0;
@@ -253,7 +258,9 @@ module m_usb2_lnkrx #(
       reg_s_b1  <= 8'h00;
       reg_s_eop <= 1'b0;
       reg_s_err <= 1'b0;
+      reg_s_stray <= 1'b0;
     end else begin
+      reg_s_stray <= w_stray;
       reg_s_sop <= w_first;
       reg_s_pid <= w_in_data[7:0];
       reg_s_n   <= w_pay_n;
@@ -271,6 +278,7 @@ module m_usb2_lnkrx #(
   assign w_s_b1  = (PARA_USB2_PIPE_CRC != 32'd0) ? reg_s_b1 : w_pay_b1;
   assign w_s_eop = (PARA_USB2_PIPE_CRC != 32'd0) ? reg_s_eop : w_eop;
   assign w_s_err = (PARA_USB2_PIPE_CRC != 32'd0) ? reg_s_err : w_in_err;
+  assign w_s_stray = (PARA_USB2_PIPE_CRC != 32'd0) ? reg_s_stray : w_stray;
 
   // Classification of the PID byte: the high nibble must be the complement of the low nibble.
   assign w_pid_ok = (w_s_pid[3:0] == ~w_s_pid[7:4]);
@@ -468,7 +476,7 @@ module m_usb2_lnkrx #(
         reg_dat_sop <= 1'b1;
         reg_dat_pid <= w_s_pid[3:0];
       end
-      if (w_s_sop & ~w_pid_ok)
+      if ((w_s_sop & ~w_pid_ok) | w_s_stray)
         reg_err_pid <= 1'b1;
       if (w_data_cls | (w_s_sop & (w_cls_nxt == LPARA_CLS_DATA[2:0]))) begin
         reg_dat_n <= w_out_n[1:0];

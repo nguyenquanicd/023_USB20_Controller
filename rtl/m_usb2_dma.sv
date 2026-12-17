@@ -93,7 +93,9 @@ module m_usb2_dma #(
   localparam logic [31:0] LPARA_ONE       = 1,
   localparam logic [31:0] LPARA_CW        = $clog2(PARA_USB2_FIFO_DEPTH >> ((PARA_USB2_AXI_DATA_W == 32'd64) ? 32'd1 : 32'd0)) + 32'd1,
   localparam logic [31:0] LPARA_DESC_OFF  = (PARA_USB2_AXI_DATA_W == 32'd64) ? 32'd0 : 32'd4,
-  localparam logic [31:0] LPARA_DESC_ARL  = (PARA_USB2_AXI_DATA_W == 32'd64) ? 32'd0 : 32'd1
+  localparam logic [31:0] LPARA_DESC_ARL  = (PARA_USB2_AXI_DATA_W == 32'd64) ? 32'd0 : 32'd1,
+  localparam logic [31:0] LPARA_BURST_MAX = 16,
+  localparam logic [31:0] LPARA_DESC_SZ   = 8
 ) (
   // Clock and reset
   input  wire                               i_clk_bus,
@@ -324,7 +326,10 @@ module m_usb2_dma #(
   logic [11:0]                                w_r_len_head;
   logic [4:0]                                 w_r_tag_head;
   logic [16:0]                                w_r_rows_head;
-  logic [8:0]                                 w_burst;
+  logic [8:0]                                 w_burst_w;
+  logic [8:0]                                 w_burst_r;
+  logic [11:0]                                reg_aw_cfg;
+  logic [11:0]                                reg_ar_cfg;
   logic [8:0]                                 w_r_4k;
   logic [10:0]                                w_r_4k_wide;
   logic [10:0]                                w_t_4k_wide;
@@ -370,10 +375,17 @@ module m_usb2_dma #(
   logic                                       w_d_ovf;
   logic                                       w_d_rx_bad;
   logic                                       w_r_win_bad;
+  logic                                       w_r_tag_bad;
+  logic                                       w_r_bad;
   logic                                       w_t_win_bad;
   logic                                       w_t_win_hit;
+  logic                                       w_t_cfg_bad;
   logic [32:0]                                w_r_win_end;
   logic [32:0]                                w_d_win_end;
+  logic [32:0]                                w_r_len_up;
+  logic [32:0]                                w_d_len_up;
+  logic [32:0]                                w_t_len_up;
+  logic [32:0]                                w_row_msk;
   logic [32:0]                                w_t_win_end;
   logic [31:0]                                w_t_win_start;
   logic [32:0]                                w_win_top;
@@ -406,8 +418,28 @@ module m_usb2_dma #(
   logic [63:0]                                w_dar64;
   logic [7:0]                                 w_wb_s8;
 
-  // Address helpers: the high word of the buffer address is shared by all buffers.
-  assign w_burst  = (i_dma_cfg[4:0] == 5'd0) ? 9'd1 : ((i_dma_cfg[4:0] > 5'd16) ? 9'd16 : {4'd0, i_dma_cfg[4:0]});
+  // AXI attributes of each address channel (BUG-067, DEC-057): a copy of u2_dma_cfg[11:0]
+  // (burst_len, axi_cache, axi_prot) that follows the register except while an address waits for
+  // READY, so AxLEN, AxCACHE and AxPROT stay stable until the handshake; a new value applies to the
+  // next address. Reset values are those of the register.
+  always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_axcfg
+    if (!i_rst_n_bus) begin
+      reg_aw_cfg <= 12'h010;
+      reg_ar_cfg <= 12'h010;
+    end else begin
+      if (~(o_axim_awvalid & ~i_axim_awready))
+        reg_aw_cfg <= i_dma_cfg[11:0];
+      if (~(o_axim_arvalid & ~i_axim_arready))
+        reg_ar_cfg <= i_dma_cfg[11:0];
+    end
+  end
+
+  // Burst length of each channel, clamped to 1 to 16 beats.
+  assign w_burst_w = (reg_aw_cfg[4:0] == 5'd0) ? 9'd1 :
+                     (({27'd0, reg_aw_cfg[4:0]} > LPARA_BURST_MAX) ? LPARA_BURST_MAX[8:0] : {4'd0, reg_aw_cfg[4:0]});
+  // Read channel: the same clamp on its own copy.
+  assign w_burst_r = (reg_ar_cfg[4:0] == 5'd0) ? 9'd1 :
+                     (({27'd0, reg_ar_cfg[4:0]} > LPARA_BURST_MAX) ? LPARA_BURST_MAX[8:0] : {4'd0, reg_ar_cfg[4:0]});
 
   // Head packet of the event queue: the tag, the length, its rows and the buffer address.
   assign w_r_len_head  = reg_evq_len[reg_evq_rd];
@@ -426,7 +458,7 @@ module m_usb2_dma #(
   // Receive burst: the CSR limit, the beats left and the beats up to the next 4 KB boundary.
   always_comb begin : p_com_rburst
     w_r_4k      = (w_r_4k_wide > 11'd16) ? 9'd16 : w_r_4k_wide[8:0];
-    w_r_nb_calc = w_burst;
+    w_r_nb_calc = w_burst_w;
     if (reg_r_left < {8'd0, w_r_nb_calc})
       w_r_nb_calc = reg_r_left[8:0];
     if (w_r_4k < w_r_nb_calc)
@@ -484,15 +516,35 @@ module m_usb2_dma #(
   // DMA address window (REQ-IF-014, BUG-008): a buffer or a descriptor must lie between i_win_base
   // and i_win_lim (low 32 bits; the high word of every address is u2_dma_hi). The end of the
   // object is compared in 33 bits so that a wrap past the top of the word is also a violation.
+  // The end is that of the AXI address range: the length rounded up to whole beats (BUG-068,
+  // DEC-058), since a read burst fetches every byte of its last beat.
+  assign w_row_msk   = 33'(LPARA_BYTES - 32'd1);
+  assign w_r_len_up  = ({21'd0, w_r_len_head} + w_row_msk) & ~w_row_msk;
+  assign w_d_len_up  = ({21'd0, reg_r_len} + w_row_msk) & ~w_row_msk;
+  assign w_t_len_up  = ({21'd0, w_t_len_calc} + w_row_msk) & ~w_row_msk;
   assign w_win_top   = {1'b0, i_win_lim} + 33'd1;
-  assign w_r_win_end = {1'b0, w_r_base64[31:0]} + (w_sg ? 33'd8 : {21'd0, w_r_len_head});
-  assign w_r_win_bad = i_win_en & ((w_r_base64[31:0] < i_win_base) | (w_r_win_end > w_win_top));
-  assign w_d_win_end = {1'b0, w_d_w0} + {21'd0, reg_r_len};
+  assign w_r_win_end = {1'b0, w_r_base64[31:0]} + (w_sg ? 33'(LPARA_DESC_SZ) : w_r_len_up);
+  assign w_r_win_bad = i_win_en & ((w_r_base64[31:0] < i_win_base) | (w_r_base64[31:0] > i_win_lim) |
+                                   (w_r_win_end > w_win_top));
+  // A packet whose tag names no OUT endpoint or host channel of the current role (a role change
+  // with packets still queued, DEC-059) is dropped and reported like a window violation.
+  assign w_r_tag_bad = i_role_host ? ({27'd0, w_r_tag_head} >= PARA_USB2_NHC) :
+                                     ({27'd0, w_r_tag_head} >= PARA_USB2_NEP1);
+  // Packet dropped at the pick: outside the window or with a tag out of range.
+  assign w_r_bad     = w_r_win_bad | w_r_tag_bad;
+  // Window of a receive descriptor buffer and of the transmit fill (buffer or descriptor).
+  assign w_d_win_end = {1'b0, w_d_w0} + w_d_len_up;
   assign w_d_rx_bad  = w_d_ovf | (i_win_en & ((w_d_w0 < i_win_base) | (w_d_win_end > w_win_top)));
   assign w_t_win_start = (w_sg & ~reg_t_dv) ? reg_t_dp : reg_t_addr[31:0];
-  assign w_t_win_end = {1'b0, w_t_win_start} + ((w_sg & ~reg_t_dv) ? 33'd8 : {21'd0, w_t_len_calc});
-  assign w_t_win_bad = i_win_en & ((w_t_win_start < i_win_base) | (w_t_win_end > w_win_top));
-  assign w_t_win_hit = (reg_fsm_tx_current_state == ENUM_ST_T_CRED) & (reg_t_rem != 19'd0) & w_t_win_bad & ~w_t_abort;
+  assign w_t_win_end = {1'b0, w_t_win_start} + ((w_sg & ~reg_t_dv) ? 33'(LPARA_DESC_SZ) : w_t_len_up);
+  assign w_t_win_bad = i_win_en & ((w_t_win_start < i_win_base) | (w_t_win_start > i_win_lim) |
+                                   (w_t_win_end > w_win_top));
+  // A job whose maximum packet size is 0 has bytes left but packets of 0 bytes: it is a
+  // configuration error, ended before any AXI access like a window violation (BUG-066, DEC-056).
+  assign w_t_cfg_bad = (reg_t_mps == 11'd0);
+  assign w_t_win_hit = (reg_fsm_tx_current_state == ENUM_ST_T_CRED) & (reg_t_rem != 19'd0) &
+                       (w_t_win_bad | w_t_cfg_bad) & ~w_t_abort;
+  // Descriptor read address: the receive drain or the transmit fill, whichever is in its DAR state.
   assign w_dar       = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) | (reg_fsm_tx_current_state == ENUM_ST_T_DAR);
   assign w_dar_dp    = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) ? reg_r_dp : reg_t_dp;
   assign w_dar64     = {i_dma_hi, w_dar_dp};
@@ -517,8 +569,8 @@ module m_usb2_dma #(
   assign o_axim_awlen   = w_wb_a ? 8'd0 : (w_r_nb_calc[7:0] - 8'd1);
   assign o_axim_awsize  = LPARA_BSH[2:0];
   assign o_axim_awburst = 2'b01;
-  assign o_axim_awcache = i_dma_cfg[8:5];
-  assign o_axim_awprot  = i_dma_cfg[11:9];
+  assign o_axim_awcache = reg_aw_cfg[8:5];
+  assign o_axim_awprot  = reg_aw_cfg[11:9];
   assign o_axim_awvalid = (reg_fsm_rx_current_state == ENUM_ST_R_AW) | w_wb_a;
   assign o_axim_wdata   = w_wb_w ? w_wb_d64[PARA_USB2_AXI_DATA_W-1:0] : i_rs_data;
   assign o_axim_wstrb   = w_wb_w ? w_wb_s8[PARA_USB2_AXI_DATA_W/8-1:0] : w_wstrb;
@@ -547,7 +599,7 @@ module m_usb2_dma #(
     case (reg_fsm_rx_current_state)
       ENUM_ST_R_IDLE: begin
         casez ({w_rx_go,
-                ((w_r_rows_head == 17'd0) | w_r_win_bad), w_sg, w_rx_gate})
+                ((w_r_rows_head == 17'd0) | w_r_bad), w_sg, w_rx_gate})
           4'b11??: w_fsm_rx_nxt_state = ENUM_ST_R_POP;
           4'b1011: w_fsm_rx_nxt_state = ENUM_ST_R_DAR;
           4'b100?: w_fsm_rx_nxt_state = ENUM_ST_R_AW;
@@ -834,7 +886,8 @@ module m_usb2_dma #(
         reg_en_h_d[idx]  <= i_hc_ctrl[idx][31];
         reg_dis_h_d[idx] <= i_hc_ctrl[idx][30];
       end
-      // End of the job: nothing left, a window violation, or the packet just written back.
+      // End of the job: nothing left (a transmit descriptor with len = 0 clears the bytes left), a
+      // window or configuration error, or the packet just written back.
       if ((reg_fsm_tx_current_state == ENUM_ST_T_CRED) & ~w_t_abort & ((reg_t_rem == 19'd0) | (w_t_win_hit & ~(w_sg & reg_t_dv))))
         reg_live[reg_t_slot] <= 1'b0;
       if (w_tx_upd & ~w_t_abort) begin
@@ -992,7 +1045,7 @@ module m_usb2_dma #(
 
   always_comb begin : p_com_tburst
     w_t_4k      = (w_t_4k_wide > 11'd16) ? 9'd16 : w_t_4k_wide[8:0];
-    w_t_nb_calc = w_burst;
+    w_t_nb_calc = w_burst_r;
     if (reg_t_left < {8'd0, w_t_nb_calc})
       w_t_nb_calc = reg_t_left[8:0];
     if (w_t_4k < w_t_nb_calc)
@@ -1005,8 +1058,8 @@ module m_usb2_dma #(
   assign o_axim_arlen   = w_dar ? LPARA_DESC_ARL[7:0] : (w_t_nb_calc[7:0] - 8'd1);
   assign o_axim_arsize  = LPARA_BSH[2:0];
   assign o_axim_arburst = 2'b01;
-  assign o_axim_arcache = i_dma_cfg[8:5];
-  assign o_axim_arprot  = i_dma_cfg[11:9];
+  assign o_axim_arcache = reg_ar_cfg[8:5];
+  assign o_axim_arprot  = reg_ar_cfg[11:9];
   assign o_axim_arvalid = (reg_fsm_tx_current_state == ENUM_ST_T_AR) | w_dar;
   assign o_axim_rready  = ((reg_fsm_tx_current_state == ENUM_ST_T_R) & w_grant_t) | w_rx_dph_rd | w_tx_dph_rd;
 
@@ -1243,9 +1296,10 @@ module m_usb2_dma #(
     end else begin
       reg_axi_err <= (i_axim_bvalid & o_axim_bready & (i_axim_bresp != 2'b00)) |
                      (i_axim_rvalid & o_axim_rready & (i_axim_rresp != 2'b00));
-      // Window violation of the receive drain (packet dropped at the pick) or of the transmit fill.
+      // Window violation or tag out of range of the receive drain (packet dropped at the pick), or
+      // window violation or maximum packet size 0 of the transmit fill (w_t_win_hit, BUG-066).
       reg_win_err <= ((reg_fsm_rx_current_state == ENUM_ST_R_IDLE) & w_rx_go & (w_r_rows_head != 17'd0) &
-                      w_r_win_bad) | w_t_win_hit;
+                      w_r_bad) | w_t_win_hit;
       reg_dma_err <= reg_axi_err | reg_win_err |
                      ((reg_fsm_rx_current_state == ENUM_ST_R_DRD) & w_desc_last & w_d_rx_bad);
       // With ahb_err_stop = 1 an AXI error stops the DMA: no new packet is started until software

@@ -265,10 +265,10 @@ reg("sof_cfg", "0x30", "USB 2.0 SOF timing configuration register. Sets the micr
 # ---------------------------------------------------------------- DMA configuration
 reg("dma_cfg", "0x34", "USB 2.0 DMA configuration register. Sets the burst length and AXI attributes of the master DMA.", [
     fld("burst_len", "[4:0]", "rw", "0x10", "AXI burst length. The number of beats in each DMA burst.",
-        "Write before dma_en; larger bursts use the bus better but need more FIFO space.",
+        "May be written at any time; applies from the next AXI address (DEC-057). Larger bursts use the bus better but need more FIFO space.",
         ["0x1 to 0x10 beats (reset value 0x10)", "0x11 to 0x1F reserved"], "beat", "1 to 16"),
-    fld("axi_cache", "[8:5]", "rw", "0x0", "AXI cache attributes driven on awcache and arcache.", "Write before dma_en.", ["0x0 to 0xF AxCACHE value (reset value 0x0)"], "none", "4-bit value"),
-    fld("axi_prot", "[11:9]", "rw", "0x0", "AXI protection attributes driven on awprot and arprot.", "Write before dma_en.", ["0x0 to 0x7 AxPROT value (reset value 0x0)"], "none", "3-bit value"),
+    fld("axi_cache", "[8:5]", "rw", "0x0", "AXI cache attributes driven on awcache and arcache.", "May be written at any time; applies from the next AXI address (DEC-057).", ["0x0 to 0xF AxCACHE value (reset value 0x0)"], "none", "4-bit value"),
+    fld("axi_prot", "[11:9]", "rw", "0x0", "AXI protection attributes driven on awprot and arprot.", "May be written at any time; applies from the next AXI address (DEC-057).", ["0x0 to 0x7 AxPROT value (reset value 0x0)"], "none", "3-bit value"),
     fld("req_thr", "[19:12]", "rw", "0x10", "DMA request threshold. A write window raises o_dma_req while its queue has at least this many 32-bit words free (at least one row, at most the whole region); a read window ignores it and asks while a packet of its region waits.", "Write before dma_en in AXI slave builds.",
         ["0x1 to 0xFF words (reset value 0x10)"], "32-bit word", "1 to 255"),
     rsv("[31:20]")])
@@ -342,7 +342,7 @@ def ep_regs(d, base_off, indir):
     ien_off = "0x%X" % (base_off + (0x140 if indir else 0x100))
     fifo_off = None
     reg(p + "_ctl", ctrl_off, "USB 2.0 %s control register. Configures and controls one %s." % (n, n), [
-        fld("mps", "[10:0]", "rw", "0x0", "Maximum packet size. The largest data packet of the endpoint in bytes.", "Write before ep_en; 64 for a high-speed control endpoint, 512 for high-speed bulk.",
+        fld("mps", "[10:0]", "rw", "0x0", "Maximum packet size. The largest data packet of the endpoint in bytes.", "Write before ep_en; 64 for a high-speed control endpoint, 512 for high-speed bulk." + (" Armed with 0 and xsize above 0, the AXI4 master DMA sets dma_err (ERR-018)." if indir else ""),
             ["0x0 to 0x400 bytes (reset value 0x0)"], "byte", "at most 1024"),
         fld("type", "[12:11]", "rw", "0x0", "Endpoint type. The USB transfer type of the endpoint.", "Write before ep_en.",
             ["0x0 control (reset value)", "0x1 isochronous", "0x2 bulk", "0x3 interrupt"]),
@@ -395,7 +395,7 @@ ep_regs("o", 0x400, False)
 
 # ---------------------------------------------------------------- host channels
 reg("hc_ctrl", "0x600", "USB 2.0 host channel control register. Configures and starts one host channel.", [
-    fld("mps", "[10:0]", "rw", "0x0", "Maximum packet size. The largest packet of the target endpoint in bytes.", "Write before ch_en.", ["0x0 to 0x400 bytes (reset value 0x0)"], "byte", "at most 1024"),
+    fld("mps", "[10:0]", "rw", "0x0", "Maximum packet size. The largest packet of the target endpoint in bytes.", "Write before ch_en. An OUT channel armed with 0 and xsize above 0 sets dma_err (ERR-018).", ["0x0 to 0x400 bytes (reset value 0x0)"], "byte", "at most 1024"),
     fld("ep_num", "[14:11]", "rw", "0x0", "Endpoint number. The device endpoint that the channel talks to.", "Write before ch_en.", ["0x0 to 0xF endpoint number (reset value 0x0)"], "none", "4-bit value"),
     flag("ep_dir", 15, "Endpoint direction. Selects an IN or OUT transaction.", "Write before ch_en.", "0x0 OUT (reset value)", "0x1 IN"),
     fld("ep_type", "[17:16]", "rw", "0x0", "Endpoint type. The USB transfer type of the target endpoint.", "Write before ch_en.", ["0x0 control (reset value)", "0x1 isochronous", "0x2 bulk", "0x3 interrupt"]),
@@ -443,7 +443,7 @@ reg("dma_wbase", "0x68", "USB2 DMA window base register. Holds the lowest addres
         ["0x0 to 0xFFFFFFFF base address (reset value 0x0)"], "byte", "not above u2_dma_wlim.addr")])
 
 reg("dma_wlim", "0x6C", "USB2 DMA window limit register. Holds the highest address that the DMA may access when the window is enabled.", [
-    fld("addr", "[31:0]", "rw", "0xFFFFFFFF", "Window limit. The highest byte address that a DMA buffer or descriptor may use when win_en is 1.", "Write before dma_en together with u2_dma_wbase; the high word is taken from u2_dma_hi.",
+    fld("addr", "[31:0]", "rw", "0xFFFFFFFF", "Window limit. The highest byte address that a DMA buffer or descriptor may use when win_en is 1; a buffer is checked up to the end of its last AXI beat (DEC-058).", "Write before dma_en together with u2_dma_wbase; the high word is taken from u2_dma_hi. Set it to the last byte of an AXI beat.",
         ["0x0 to 0xFFFFFFFF limit address (reset value 0xFFFFFFFF)"], "byte", "not below u2_dma_wbase.addr")])
 
 reg("hc_cfg", "0x780", "USB2 host channel extension register. Selects double buffering, packet termination and interval polling of one channel.", [

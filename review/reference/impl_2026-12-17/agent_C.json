@@ -1,0 +1,732 @@
+{
+ "group": "C",
+ "items": [
+  {
+   "id": "RI-C01",
+   "title": "SOF timer, SOF period, frame number rollover and microframe count",
+   "reqs": [
+    "REQ-FUNC-010"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:309-315",
+    "rtl/m_usb2_host.sv:600-633",
+    "rtl/m_usb2_host.sv:483-490",
+    "rtl/m_usb2_host.sv:676-692",
+    "rtl/m_usb2_host.sv:1070",
+    "rtl/m_usb2_core.sv:1742"
+   ],
+   "behaviour": "w_sof_en = i_host_act & u2_hport.sof_en (309). While w_sof_en=0 reg_uf_cnt is forced to 0 and reg_sof_pend cleared (611-613). With w_sof_en=1 and reg_uf_cnt==0 (w_uf_end, 315) the counter reloads with uf_len>>log2(TSCALE) in HS or 8x that in FS/LS (313-314), reg_sof_pend<=~i_host_quiet, reg_tick pulses. Otherwise it decrements by 1. The period is therefore reload+1 cycles (7501 cycles for uf_len=7500 = 125.0167 us at 60 MHz, 60001 cycles = 1000.017 us in FS), inside +/-0.0625 us and +/-0.5 us. HS: reg_uf_idx increments each tick, reg_frame increments when reg_uf_idx was 7, so the frame number is repeated 8 times; the first frame after sof_en is sent only 7 times (idx 1..7). FS: reg_frame increments every tick; 11-bit reg_frame wraps 7FFh->0 naturally. In IDLE the SOF has priority over LPM and channels (483-489); the SOF token carries reg_frame (690). The SOF is only issued when the FSM is IDLE: if a transaction is still running at the tick the SOF waits until the FSM returns to IDLE, so the SOF timing depends on the 'fits before next SOF' estimate of RI-C04 (PB-C09). o_frame = {reg_uf_idx, reg_frame} (1070) feeds u2_hsts.frame_num; in FS the microframe field keeps a stale value.",
+   "expected": "REQ-FUNC-010 / REF-001 8.4.3: SOF every 1.00 ms +/-0.0005 ms (FS) and 125 us +/-0.0625 us (HS), 11-bit frame number rolling over after 7FFh and repeated 8 times in HS. CSR u2_sof_cfg.uf_len: 'number of CLK-PHY cycles in one microframe'.",
+   "result": "issue",
+   "related": [
+    "PB-C09",
+    "F-C10"
+   ]
+  },
+  {
+   "id": "RI-C02",
+   "title": "Phase-locked SOF across selective suspend and L1",
+   "reqs": [
+    "REQ-FUNC-037"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:309",
+    "rtl/m_usb2_host.sv:611-627",
+    "rtl/m_usb2_spd.sv:986-991"
+   ],
+   "behaviour": "o_host_act = role_host & port_en & ~test (spd 986) and o_host_quiet = role_host & (HP_SUSP | HP_RESM) (spd 990-991). During suspend/L1 the port stays enabled, so w_sof_en stays 1 as long as software keeps u2_hport.sof_en=1: reg_uf_cnt keeps counting, reg_frame/reg_uf_idx keep advancing, and a SOF due while quiet is dropped (reg_sof_pend<=~i_host_quiet, 616). After resume the first SOF follows at the next timer end, i.e. in phase. Two conditions break this: (1) if software clears sof_en (the CSR text of sof_en says 'clear before suspend'), the branch at 611-613 forces reg_uf_cnt to 0 and the next sof_en=1 restarts the timer immediately with an arbitrary phase; (2) the whole timer runs on i_clk_phy; in HP_SUSP the PHY row drives SuspendM low (HDS 6.3) and a UTMI+ PHY may stop CLKOUT, freezing the counter for the whole suspend, so the phase after resume is shifted by the suspend length modulo the frame. No free-running reference in an always-on clock exists.",
+   "expected": "REQ-FUNC-037 (USB 2.0 Phase-locked SOFs ECN): the microframe timer shall keep counting through the suspend or L1 interval and SOFs resume phase-locked.",
+   "result": "issue",
+   "related": [
+    "F-C03",
+    "PB-C12"
+   ]
+  },
+  {
+   "id": "RI-C03",
+   "title": "Channel scheduler: periodic before non-periodic, priority and pick pipeline",
+   "reqs": [
+    "REQ-FUNC-015"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:344-401",
+    "rtl/m_usb2_host.sv:404-419",
+    "rtl/m_usb2_host.sv:426-445",
+    "rtl/m_usb2_host.sv:483-489",
+    "rtl/m_usb2_host.sv:676-715"
+   ],
+   "behaviour": "p_com_elig computes per channel w_elig = armed & ~reg_wait & ~ch_dis(shadow) & (poll not enabled or pcnt==0 or non-periodic) & time-left & (for OUT) data available, and w_elig_p for periodic (ISO=1, INT=3) channels (361-400). Both vectors are registered (reg_elig, 435-436). p_com_pick picks the lowest-index non-periodic channel, then overrides with the lowest-index periodic channel (404-419), so any eligible periodic channel wins; the pick is registered (reg_pick_vld/ch) and masked for 3 cycles after a transaction (reg_done_p, reg_done_d, reg_done_d2, 444, 484). After each tick the SOF goes first (483-485), then the periodic channels whose interval counter reached 0. There is no rotation: within a class the lowest index always wins, so a non-periodic channel that is always ready (e.g. bulk OUT with a full queue and an ACKing device) starves every higher-index non-periodic channel until its transfer ends. The datapath decode in p_ff_trans (676-677) omits the ~reg_sof_pend term of the next-state decode (484), see PB-C16.",
+   "expected": "REQ-FUNC-015 periodic before non-periodic; HDS 10.4 line 5121: 'within each class the channel with the lowest index first, then rotate after a transaction to avoid starvation of high indexes'.",
+   "result": "issue",
+   "related": [
+    "F-C02",
+    "PB-C16"
+   ]
+  },
+  {
+   "id": "RI-C04",
+   "title": "'Cannot finish before next SOF' check and 80 %/90 % periodic budget, frm_ovr",
+   "reqs": [
+    "REQ-FUNC-015",
+    "REQ-FUNC-010"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:376-383",
+    "rtl/m_usb2_host.sv:1031-1047",
+    "rtl/m_usb2_host.sv:1018",
+    "rtl/m_usb2_host.sv:1048-1049"
+   ],
+   "behaviour": "Per channel the RTL estimates w_est = (w_len_c + PARA_USB2_HOST_OVH=48) cycles in HS, x40 (= <<5 + <<3) when the port is not HS, then >>log2(TSCALE) (376-381). A channel is eligible only if reg_uf_cnt > w_est (383). w_len_c = min(reg_xs, mps) also for IN, although the device may return up to mps bytes. The x40 factor is the FS byte time at 60 MHz and is used for LS too (LS byte = 320 cycles). The HS overhead of 48 cycles is smaller than the response time-out alone (PARA_USB2_RSP_TMO=160). A periodic channel that is eligible except for time sets reg_blkp (w_blk, 382, 1040-1041) and frm_ovr is pulsed at the next tick (1018). Nothing accumulates the periodic time of a microframe; there is no 80 % / 90 % limit, no check at arming time, and ch_en is never refused: o_hc_ctrl_clr clears ch_en/ch_dis at every rising edge (1048-1049) independent of budget, and the channel stays armed after frm_ovr.",
+   "expected": "REQ-FUNC-015 (REF-001 5.7.4): no transaction that cannot finish before the next SOF; periodic <= 80 % of a HS microframe and 90 % of a FS/LS frame; refuse to arm a periodic channel exceeding the limit (ch_en cleared, frm_ovr set). DEC-008 line 5838 lists the 80/90 % limit as 'not implemented'.",
+   "result": "issue",
+   "related": [
+    "F-C01",
+    "PB-C09"
+   ]
+  },
+  {
+   "id": "RI-C05",
+   "title": "SPLIT token fields, NYET and ERR handshakes from the hub, LS preamble path",
+   "reqs": [
+    "REQ-FUNC-017"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:699-708",
+    "rtl/m_usb2_host.sv:511-527",
+    "rtl/m_usb2_host.sv:558-588",
+    "rtl/m_usb2_host.sv:743-757",
+    "rtl/m_usb2_lnkrx.sv:283-295",
+    "rtl/m_usb2_spd.sv:809-892"
+   ],
+   "behaviour": "At pick, reg_use_split = hc_spl.split_en; reg_spl_fld = {ET=ep_type, E=0, S=(speed==LS), port[6:0], SC=reg_csplit, hub[6:0]} (706-707), which matches the 19-bit SPLIT layout (hub 7, SC 1, port 7, S 1, E 1, ET 2). PREP sends the SPLIT (kind SPLIT, PID 8) then the normal token after the HS back-to-back gap (743-757). NYET: in WAIT_HS / WAIT_IN a NYET gives RES_NYET; with split the channel waits for the next microframe (980-981). The ERR handshake (PID 1100b) is classified by m_usb2_lnkrx as a handshake (lnkrx 293-295) and arrives as i_hs_vld, but p_com_res has no ERR term: in WAIT_HS the casez on {ack,nak,nyet,stall,wait_end} gives RES_NONE, in WAIT_IN also RES_NONE; the FSM goes to DONE; no flag, no error count, no wait, and the channel is immediately eligible again. hc_spl.xact_pos [15:14] and the E bit are never used. The LS preamble path: the speed engine drives XcvrSelect 00b/01b/10b only (spd 809-892), never 11b, and the per-channel speed field is used only for the S bit, so a LS device behind a FS hub cannot be reached. After good CS IN data the host sends an ACK (RSP state).",
+   "expected": "REQ-FUNC-017: SPLIT token (PID 1000B), accept NYET and the ERR handshake from the hub, UTMI+ level 3 preamble path for LS devices behind a hub. REF-001 8.4.2.2, 11.17-11.21: ERR from the TT is a transaction error counted against the 3-strike limit.",
+   "result": "issue",
+   "related": [
+    "PB-C07",
+    "F-C05",
+    "PB-C15"
+   ]
+  },
+  {
+   "id": "RI-C06",
+   "title": "Periodic (interrupt / isochronous) split transactions",
+   "reqs": [
+    "REQ-FUNC-038"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:521-545",
+    "rtl/m_usb2_host.sv:558-583",
+    "rtl/m_usb2_host.sv:805-808",
+    "rtl/m_usb2_host.sv:853-869",
+    "rtl/m_usb2_host.sv:953-958",
+    "rtl/m_usb2_host.sv:979-995",
+    "rtl/m_usb2_host.sv:1017-1021"
+   ],
+   "behaviour": "Start-split IN: SPLIT, IN token, then WAIT_IN. The channel moves to complete-split only on w_start_ok = done & use_split & ~is_cs & res==ACK (859-860). In WAIT_IN an ACK/NYET handshake gives ACK for a start-split (577-578); a silent hub gives w_wait_end -> RES_ERR (580). A periodic start-split has no handshake on the HS bus, so with a compliant hub the interrupt IN start-split always ends in RES_ERR: reg_err++, no wait, immediate retry, third time ch_halt+timeout; an isochronous IN start-split becomes w_iso_err (slot lost, iso_inc) and never reaches complete-split. Interrupt OUT start-split: DATA then WAIT_HS, same timeout -> halt. Iso OUT start-split: DATA -> DONE with res forced ACK (805-807), so w_start_ok fires and a complete-split is sent in the next microframe; it times out -> RES_ERR & iso -> w_iso_err -> xsize not decremented, iso_inc set, for every packet. Complete-splits: after start-split ACK, reg_wait=1 so the first CS goes at the next tick (one microframe after SS). NYET or ERR increments reg_cscnt; after the third the channel restarts with a SS (986-994). A CS answered with an error (timeout/CRC) does not set reg_wait (only NYET does, 980), so the next CS is sent in the same microframe. There is no microframe-position logic (no Y6 rule, no check that SS is not issued in microframe 6/7), hc_spl.xact_pos is ignored (no 188-byte segmentation, E=0, S=0 for FS iso OUT), and an iso IN CS returning MDATA is treated as complete (upd_hit, csplit cleared).",
+   "expected": "REQ-FUNC-038 / REF-001 11.18.4, 11.20, 11.21: one SS in the microframe before the budget, CSs in following microframes (two for interrupt plus a third unless Y6), never more than one CS per microframe, never a CS for FS isochronous OUT; periodic SS has no handshake phase.",
+   "result": "issue",
+   "related": [
+    "PB-C03",
+    "PB-C04",
+    "PB-C05"
+   ]
+  },
+  {
+   "id": "RI-C07",
+   "title": "Bulk / control split transactions: SS retry, CS retry, 3-strike count, CS priority",
+   "reqs": [
+    "REQ-FUNC-039"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:794-799",
+    "rtl/m_usb2_host.sv:859-869",
+    "rtl/m_usb2_host.sv:953-1007",
+    "rtl/m_usb2_host.sv:714"
+   ],
+   "behaviour": "SS OUT: SPLIT, OUT, DATA, WAIT_HS. ACK -> w_start_ok -> reg_csplit=1, reg_wait=1, reg_err=0 (953-958); at the same DONE the queue rows are committed (797, ~reg_is_cs and res ACK). NAK on SS -> wait one microframe, err cleared, data cancelled and kept (798). Timeout on SS -> RES_ERR, reg_err++, immediate retry with the same toggle; the third error halts (869) - matches 'until the error count reaches three'. CS: SPLIT(SC=1) + token, WAIT_HS (OUT) or WAIT_IN (IN); txr_start is not issued (714). ACK/data -> w_upd_hit: xs/pid updated, csplit=0. NYET -> wait to the next microframe, csplit kept. NAK on CS: res NAK -> reg_wait=1 but reg_csplit is NOT cleared (no assignment at 996-1003), so the channel sends another complete-split each microframe for a transaction the TT has already finished; for OUT the data was already committed at the SS ACK, so a restart with a new SS would have no data. ERR handshake on CS -> RES_NONE (see RI-C05): retried at once without counting. A CS timeout counts as an error and halts at three. No logic gives a channel in its complete phase priority over other split channels (pick is lowest index, 404-419).",
+   "expected": "REQ-FUNC-039 / REF-001 11.17.1-11.17.3: retry SS on NAK or error until error count 3; retry CS on NYET or error; retry a failed CS before other bulk/control split transactions. REF-001 11.17: a CS answered NAK ends the split; the next attempt starts again with a SS.",
+   "result": "issue",
+   "related": [
+    "PB-C06",
+    "PB-C07",
+    "F-C06"
+   ]
+  },
+  {
+   "id": "RI-C08",
+   "title": "Interval polling: poll_en, interval, NAK retry, poll_rep re-arm, poll_miss",
+   "reqs": [
+    "REQ-FUNC-032"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:374-375",
+    "rtl/m_usb2_host.sv:935-939",
+    "rtl/m_usb2_host.sv:959-977",
+    "rtl/m_usb2_host.sv:996-999",
+    "rtl/m_usb2_host.sv:1018",
+    "rtl/m_usb2_host.sv:1031-1047",
+    "rtl/m_usb2_host.sv:713"
+   ],
+   "behaviour": "reg_pcnt counts down at each tick (935-938). A periodic channel with poll_en (hc_cfg[3]) is eligible only when reg_pcnt==0 (374-375); the first transaction after ch_en goes at once (pcnt reset to 0 at arm, 950). After ACK (w_upd_hit) of a periodic channel: reg_pcnt <= hc_cfg[4] (poll_rep) ? interval : 0 (973-974). So with poll_en=1, poll_rep=0 and pkt_cnt>1 the following packets are not paced by the interval at all (pcnt=0, no wait) and are sent back-to-back in the same microframe while time is left. With poll_rep=1 the packets of the transfer are paced, but at the end of the transfer w_last clears reg_act (976-977) - nothing re-arms the channel (hc_cfg[4] is used nowhere else). NAK: reg_wait=1 and pcnt <= interval (996-999) -> retry one interval later (correct). poll_miss (bit 11) = reg_tick & reg_due; reg_due is set at a tick for an armed polled periodic channel with pcnt<=1 and cleared by any result of that channel (1036-1045): it means 'due and not served in this microframe'. Data consumption is not checked: an IN is issued even without receive space (reg_rx_acc only gates the FIFO write, 713), the returned data is dropped as RES_ERR and the channel halts after three such polls (PB-C01).",
+   "expected": "REQ-FUNC-032 / CSR hc_cfg.poll_rep: issue once every interval, retry NAK/NYET in the next interval, re-arm automatically after a completed transfer when poll_rep=1, set poll_miss when the previous packet was not consumed at the next interval (ERR-014: next transaction deferred).",
+   "result": "issue",
+   "related": [
+    "PB-C08",
+    "F-C04",
+    "PB-C01"
+   ]
+  },
+  {
+   "id": "RI-C09",
+   "title": "ch_dis -> ch_halt",
+   "reqs": [
+    "REQ-FUNC-045"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:884-902",
+    "rtl/m_usb2_host.sv:940-941",
+    "rtl/m_usb2_host.sv:374",
+    "rtl/m_usb2_host.sv:426-445",
+    "rtl/m_usb2_host.sv:1027",
+    "rtl/m_usb2_host.sv:1048-1049"
+   ],
+   "behaviour": "w_edge = shadow hc_ctrl & ~previous (905). A rising ch_dis clears reg_act at the next edge (940-941), sets reg_dis_pend (897) and clears the CSR bits via o_hc_ctrl_clr (1048-1049). w_dis_done = reg_dis_pend & ~(FSM != IDLE & reg_ch == this channel) (888); it drives ch_halt (1027) and clears reg_dis_pend; ch_en in the same write wins (895-896). The shadow ch_dis bit also removes the channel from w_elig combinationally (374). Race: the pick is two registers away from w_elig (reg_elig, reg_pick_vld). If ch_dis appears at cycle t, w_elig drops at t, but reg_pick_vld at t+1 still holds a pick computed from reg_elig(t)=w_elig(t-1). If the FSM is IDLE at t+1 (e.g. at t the pick was masked by reg_done_d2 or a pending SOF), w_dis_done=1 raises ch_halt at t+1 and in the same cycle the FSM accepts the stale pick (IDLE->PREP, reg_ch<=channel, txr_start). The transaction then runs on a channel that already reported ch_halt; its w_upd_hit/w_halt_hit still update reg_xs/reg_pid, and an OUT reads the class/channel queue that software may now flush. IDLE does not recheck reg_act of the picked channel (483-489, 693-715).",
+   "expected": "REQ-FUNC-045 (DEC-050): ch_dis sets ch_halt as soon as no transaction of the channel is running; after ch_halt the channel may be armed again at once (11.2) so no transaction may start after ch_halt.",
+   "result": "issue",
+   "related": [
+    "PB-C11"
+   ]
+  },
+  {
+   "id": "RI-C10",
+   "title": "Host OUT queue ordering with PARA_USB2_HOST_CHQ_EN = 0 / 1",
+   "reqs": [
+    "REQ-FUNC-046"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:329-340",
+    "rtl/m_usb2_host.sv:361-372",
+    "rtl/m_usb2_host.sv:384-398",
+    "rtl/m_usb2_host.sv:1063-1066",
+    "rtl/m_usb2_core.sv:1260-1267"
+   ],
+   "behaviour": "CHQ_EN=1: w_srv=1 and w_dat_ok = rows in the channel's own queue (i_q_cnt[ch*17 +: 17]) >= ceil(len/bytes-per-row); o_txr_q = HQ_NP + reg_ch (1063), so each channel only reads its own queue and other channels are never blocked. CHQ_EN=0 with HQ_OWN_EN=1 (AXI-master builds, core 1265): the class queue (non-periodic or periodic, LPARA_PQ_LSB=17) must hold the rows and i_hq_own (bits 3:0 NP, 7:4 P) must name this channel unless the packet has no data (391-394); o_txr_q selects the class queue by reg_periodic. CHQ_EN=0 with HQ_OWN_EN=0 (AXI-slave builds): only the lowest armed OUT channel of each class (w_head_np / w_head_p, 364-371) may be served (DEC-008 head of line). Commit/cancel at DONE remove or keep the rows. o_hq_busy holds a flush of the queue while an OUT transaction of the host is not idle (1066). The data sent is always taken from the queue that holds data of that channel only. Split CS phases bypass the data check via reg_csplit (397). TEST-043 covers both modes and both bus types.",
+   "expected": "REQ-FUNC-046 (DEC-051): an OUT channel sends only data written for it; shared class queue owned by one channel at a time (CHQ_EN=0), one queue per channel (CHQ_EN=1).",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-C11",
+   "title": "Babble detection, no ACK, halt and report",
+   "reqs": [
+    "REQ-ERR-002"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:458",
+    "rtl/m_usb2_host.sv:538-545",
+    "rtl/m_usb2_host.sv:572-574",
+    "rtl/m_usb2_host.sv:591-597",
+    "rtl/m_usb2_host.sv:818-822",
+    "rtl/m_usb2_host.sv:864-869",
+    "rtl/m_usb2_host.sv:1020",
+    "rtl/m_usb2_fifo.sv:460-464",
+    "rtl/m_usb2_fifo.sv:285-286",
+    "rtl/m_usb2_fifo.sv:508-512",
+    "rtl/m_usb2_lnkrx.sv:507-508"
+   ],
+   "behaviour": "w_bab = i_dat_end & (i_dat_len > reg_mps) (458). In WAIT_IN, a packet end with w_bab goes to DONE without RSP (540), so no ACK; w_res_nxt = RES_ERR (573); reg_bab latched (821). w_halt_hit = ERR & reg_bab halts on the first babble also for isochronous (869), and u2_hc_int.babble (bit 8) is set (1020); w_iso_err excludes babble. The global flag for > 1024 bytes comes from m_usb2_lnkrx (507-508, counter saturating at 4095). However the receive path to the FIFO is not gated by babble: o_rxw_end is raised at the packet end and o_rxw_ok = i_dat_ok & w_pid_ok (596) without ~w_bab; m_usb2_fifo latches reg_end_ok <= i_rxw_ok (460-463) and commits the packet when reg_end_ok & ~reg_rx_ovf (285-286, 508). A babble packet with a good CRC and the expected PID, longer than mps but fitting in the receive region, is therefore committed and handed to the DMA as a good packet of that channel, although the channel is halted and the transfer counters were not updated.",
+   "expected": "REQ-ERR-002 (DEC-043, DEC-046): a packet longer than the channel mps is not acknowledged, the channel halts and babble is reported; DEC-043: the packet 'is dropped'.",
+   "result": "issue",
+   "related": [
+    "PB-C02"
+   ]
+  },
+  {
+   "id": "RI-C12",
+   "title": "Error count and retry on time-out and CRC error, response time-out, data toggle, NAK/NYET/PING",
+   "reqs": [
+    "REQ-FUNC-039",
+    "REQ-ERR-002"
+   ],
+   "rtl": [
+    "rtl/m_usb2_host.sv:49",
+    "rtl/m_usb2_host.sv:453",
+    "rtl/m_usb2_host.sv:684",
+    "rtl/m_usb2_host.sv:759-774",
+    "rtl/m_usb2_host.sv:786-789",
+    "rtl/m_usb2_host.sv:959-1007",
+    "rtl/m_usb2_host.sv:779-784",
+    "rtl/m_usb2_host.sv:713"
+   ],
+   "behaviour": "Time-out: reg_tmo is loaded with PARA_USB2_RSP_TMO=160 (core does not override it) in TOKEN/DATA and decremented in WAIT_HS/WAIT_IN until the device starts a data packet (773, 453); a handshake packet does not stop it. Expiry gives RES_ERR with reg_to=1 -> u2_hc_int.timeout; a bad CRC gives RES_ERR without reg_to -> xact_err. reg_err counts errors and the third halts a non-isochronous channel (869); ACK, NAK and toggle mismatch clear it. Retry is immediate (no wait) with the same toggle and, for OUT, the cancelled (kept) queue rows. 160 cycles is 4 LS bit times at 60 MHz (LS bit = 40 cycles) while the LS SYNC alone is 8 bit times before RXActive, so every LS response times out; in HS 160 cycles = 1280 bit times > 816. IN data without receive room (reg_rx_acc=0, 713) is not acknowledged and counted as an error. Toggle: ACK on OUT and non-split NYET toggle reg_pid; IN with an unexpected PID is ACKed (779) and discarded (RES_TOG, tog_err); the toggle also alternates DATA0/DATA1 for isochronous channels (967). NAK -> wait one (micro)frame; HS OUT NYET -> data accepted, next uses PING (971-972); PING ACK clears it.",
+   "expected": "USB 2.0 8.6.4 / 8.5.1 toggle and PING; REQ-FUNC-025 (REF-001 7.1.19): HS host times out within 816 bit times, FS/LS host waits at least 18 bit times; 3-strike error rule; HDS 10.4: full receive region causes channel deferral (host); 5.6: FS isochronous uses DATA0.",
+   "result": "issue",
+   "related": [
+    "PB-C01",
+    "PB-C10",
+    "PB-C14"
+   ]
+  }
+ ],
+ "pbs": [
+  {
+   "id": "PB-C01",
+   "title": "Host IN token is issued without receive room; the dropped data counts as an error and halts the channel",
+   "location": "rtl/m_usb2_host.sv:374-398, 713, 573, 869",
+   "trigger": "Bulk IN channel armed, receive region full because the DMA or the window reader is slow (i_rx_free < ceil(mps/4)). Cycle t: channel eligible (w_elig has no receive-space term for IN). IDLE latches reg_rx_acc=0 (713). TOKEN IN, device sends DATA0 of mps bytes. At i_dat_end w_res_nxt = RES_ERR because ~reg_rx_acc (573); no ACK. DONE: reg_err=1, no reg_wait, the channel is eligible again 3 cycles later; two more attempts in the same microframe -> reg_err==2 & ERR -> w_halt_hit, ch_halt + xact_err.",
+   "behaviour": "The IN is sent anyway, the packet is not acknowledged and is treated as a transaction error; three of them within microseconds halt the channel with xact_err. Bus time is wasted on full-size packets that are thrown away.",
+   "expected": "HDS 10.4 'Backpressure: a full receive region causes ... channel deferral (host)'; ERR-014 'next transaction deferred'; REQ-FUNC-032 poll_miss when the previous packet was not consumed.",
+   "impact": "Any host IN stream whose consumer is momentarily slower than the bus (common with the AXI-slave window or a busy AXI bus) is aborted with a false xact_err; interrupt/polled endpoints halt instead of reporting poll_miss.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed test: bulk IN with dma_en=0 and the receive region filled, device always returns data; expect no IN token (deferral) and no ch_halt. SVA: (state==IDLE && next==PREP && IN pick) |-> i_rx_free >= w_c_rows && i_plq_free.",
+   "items": [
+    "RI-C12",
+    "RI-C08"
+   ],
+   "fix": "Add the receive check to the eligibility of IN channels so the token is deferred: in p_com_elig, if (~w_is_out[idx]) w_elig[idx] &= (i_rx_free >= w_rows_mps[idx]) & i_plq_free; (w_rows_mps from the channel mps). Keep reg_rx_acc as a safety net but do not count ~reg_rx_acc as an error (no err++, defer like a NAK)."
+  },
+  {
+   "id": "PB-C02",
+   "title": "Babble packet with good CRC is committed to the receive FIFO",
+   "location": "rtl/m_usb2_host.sv:596",
+   "trigger": "HS bulk IN channel mps=512, receive region of 1024 bytes free. Device returns 600 bytes DATA0 with good CRC. At i_dat_end: w_bab=1, FSM -> DONE (no ACK), channel halts with babble. Same cycle o_rxw_end=1 and o_rxw_ok = i_dat_ok & w_pid_ok = 1; m_usb2_fifo latches reg_end_ok=1 (460-463) and commits the 600-byte packet (285-286, 508), pushing it to the packet length queue tagged with the channel.",
+   "behaviour": "The oversize packet is delivered to the DMA/window as a good packet of the halted channel; the DMA writes 600 bytes into a buffer programmed for 512-byte packets (memory overrun is an inference on the DMA buffer handling).",
+   "expected": "DEC-043: the oversize packet 'is dropped' and not acknowledged; REQ-ERR-002.",
+   "impact": "Corrupt data reaches system memory and may overrun the software buffer; the receive region holds data of a halted channel that software does not expect.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "t_host_babble extended: check that the packet length queue / DMA write count stays 0 after the babble packet; SVA: o_rxw_end & w_bab |-> !o_rxw_ok.",
+   "items": [
+    "RI-C11"
+   ],
+   "fix": "assign o_rxw_ok = i_dat_ok & w_pid_ok & ~w_bab; (w_bab is valid in the cycle of i_dat_end, the same cycle as o_rxw_end), so m_usb2_fifo discards the packet."
+  },
+  {
+   "id": "PB-C03",
+   "title": "Periodic start-split waits for a handshake that a hub never sends",
+   "location": "rtl/m_usb2_host.sv:521-545, 572-580, 859-860, 864-869",
+   "trigger": "Interrupt IN endpoint of a FS/LS device behind a HS hub, hc_spl.split_en=1, poll_en=1. SS: SPLIT(SC=0, ET=11), IN token, FSM -> WAIT_IN. A compliant hub does not answer a periodic start-split; reg_tmo runs out -> w_res_nxt = RES_ERR (580), reg_to=1. DONE: w_start_ok=0 (needs ACK), reg_err=1, no wait -> SS repeated immediately; third time -> w_halt_hit, ch_halt + timeout. For isochronous IN the ERR becomes w_iso_err: slot used up, iso_inc, never a complete-split. Interrupt OUT SS: DATA then WAIT_HS -> same time-out path.",
+   "behaviour": "Periodic split transactions only work against a hub model that ACKs the start-split (gen_host_edge.py psplit line 144 sends ACK). With real hubs the interrupt channel halts after three start-splits and isochronous IN never gets data.",
+   "expected": "REF-001 11.20 (interrupt) and 11.21 (isochronous): the periodic start-split has no handshake phase; the host moves to the complete-split schedule after sending it. REQ-FUNC-038.",
+   "impact": "FEAT-011 use case (LS RC dongle / FS interrupt endpoint behind one HS hub) is not functional; all periodic split traffic fails in silicon.",
+   "severity": "Blocker",
+   "confidence": "FACT",
+   "confirm": "Directed test with a hub model that follows 11.20 (no handshake to periodic SS): expect a CS in a later microframe and no time-out flag. Property: (reg_use_split & ~reg_is_cs & reg_periodic) |-> state never WAIT_HS/WAIT_IN after the token/data.",
+   "items": [
+    "RI-C06"
+   ],
+   "fix": "For periodic split (reg_periodic & reg_use_split & ~reg_is_cs): after the IN token, or after the OUT DATA, go straight to DONE with reg_res=ACK instead of WAIT_IN/WAIT_HS (ENUM_ST_TOKEN and ENUM_ST_DATA next-state terms). Fix the hub model of the testbench at the same time."
+  },
+  {
+   "id": "PB-C04",
+   "title": "Periodic complete-split scheduling: second CS in the same microframe after an error, no microframe-position (Y6) rule, MDATA not handled",
+   "location": "rtl/m_usb2_host.sv:979-995, 953-958, 571-583",
+   "trigger": "(a) Interrupt IN CS answered with a corrupted packet or no answer: RES_ERR, reg_cscnt++ but reg_wait is set only for NYET (980-981), so 3 cycles later the next CS of the same transaction goes out in the same microframe. (b) SS sent in microframe 6 or 7: CSs follow in the next microframes across the frame boundary; no logic checks reg_uf_idx for a SS. (c) Isochronous IN CS returns MDATA (more data in the next CS): WAIT_IN -> DONE res ACK -> w_upd_hit clears reg_csplit and decrements xs; the remaining data is never fetched.",
+   "behaviour": "More than one CS per microframe for the same transaction after errors; SS issued at any microframe; FS isochronous IN larger than one CS segment is truncated.",
+   "expected": "REQ-FUNC-038 / REF-001 11.18.4: CSs one per microframe after the budgeted start, the third omitted when the budget starts in Y6; never two CSs of one transaction in one microframe; iso IN continues CS while MDATA is returned.",
+   "impact": "Hub TT protocol errors, lost interrupt data or truncated isochronous IN data behind hubs.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed: interrupt IN CS answered with a CRC-corrupted DATA0 -> SVA no two CS tokens of a channel between two SOFs; iso IN CS answered MDATA then DATA0 -> both segments stored; SS requested in microframe 6.",
+   "items": [
+    "RI-C06"
+   ],
+   "fix": "Set reg_wait on every periodic CS result (NYET, ERR, MDATA), keep reg_csplit on MDATA (iso IN) and accumulate; record reg_uf_idx at the SS and only allow a periodic SS where the budget allows (not Y6/Y7 per 11.18.4), and limit the CS count per the Y6 rule."
+  },
+  {
+   "id": "PB-C05",
+   "title": "Full-speed isochronous OUT split: complete-split sent, xact_pos ignored, no 188-byte segmentation",
+   "location": "rtl/m_usb2_host.sv:706-707, 805-808, 859-860, 864-866, 1017",
+   "trigger": "FS iso OUT channel behind a HS hub, mps 192. SS: SPLIT(E=0, S=0 'middle'), OUT, DATA0 with 192 bytes; DATA -> DONE and reg_res forced ACK (806-807) -> w_start_ok -> reg_csplit=1, wait. Next microframe: CS SPLIT(SC=1) + OUT token -> WAIT_HS; the hub does not answer -> RES_ERR -> w_iso_err -> upd_hit without xsize decrement, iso_inc set.",
+   "behaviour": "Every iso OUT split packet is followed by an illegal complete-split, is reported as iso_inc and leaves xsize unchanged; xact_pos (hc_spl[15:14]) is never encoded into S/E and a payload > 188 bytes is sent in one SS.",
+   "expected": "REQ-FUNC-038: never a complete-split for a FS isochronous OUT; REF-001 11.18.4/11.21: S/E carry all/begin/middle/end and each SS carries at most 188 bytes.",
+   "impact": "FS isochronous OUT (audio) behind a hub is not compliant; status flags are wrong for every packet.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed: FS iso OUT through a hub model; SVA: no SPLIT token with SC=1 and ET=01 for an OUT channel.",
+   "items": [
+    "RI-C06"
+   ],
+   "fix": "For use_split & iso & OUT: at the end of DATA treat the transaction as complete (w_upd_hit, not w_start_ok); encode {E,S} from xact_pos (or from the 188-byte segment index) in reg_spl_fld; split payloads > 188 bytes across microframes."
+  },
+  {
+   "id": "PB-C06",
+   "title": "Bulk/control complete-split answered NAK is repeated forever instead of restarting with a start-split; OUT data already committed at the start-split",
+   "location": "rtl/m_usb2_host.sv:794-799, 996-1003, 953-958",
+   "trigger": "FS bulk IN device behind a HS hub that has no data (e.g. LTE modem). SS ACKed -> reg_csplit=1. Next microframe CS -> TT answers NAK (device NAKed on FS). DONE: RES_NAK -> reg_wait=1, err=0, reg_csplit stays 1. Next microframe another CS for a transaction the TT has already completed, and so on. Bulk OUT: at the SS ACK the queue rows were committed (797: ~reg_is_cs & ACK), so if the CS returns NAK the data needed for a new SS is gone.",
+   "behaviour": "The channel never issues a new SS after a CS NAK; the TT answers the orphan CSs per its own state (typically NYET/ERR), the transfer never progresses. OUT data is released at the SS, not at the final CS ACK.",
+   "expected": "REF-001 11.17.1-11.17.2: a CS that returns NAK ends the split; the host retries the whole transaction later starting with a SS; OUT data may be released only when the CS returns ACK. REQ-FUNC-039.",
+   "impact": "FEAT-011 bulk endpoints behind a hub (LTE modem) hang whenever the device NAKs; OUT data lost on CS NAK.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed: bulk IN split, CS answered NAK then device data; expect SS, CS(NAK), SS, CS(DATA). Bulk OUT split with CS NAK: expect the same DATA0 in the next SS.",
+   "items": [
+    "RI-C07"
+   ],
+   "fix": "On RES_NAK (and STALL) of a CS: reg_csplit<=0. Commit OUT rows only at the CS ACK: reg_txr_commit <= ~dir_in & ((~use_split & (ACK|NYET)) | (use_split & is_cs & ACK)); at the SS keep the rows (neither commit nor cancel the reservation, or re-read at the next SS)."
+  },
+  {
+   "id": "PB-C07",
+   "title": "ERR handshake (PID 1100b) from the hub is ignored: no flag, no error count, unbounded retry",
+   "location": "rtl/m_usb2_host.sv:558-583, 979-1007, 1017-1027",
+   "trigger": "Bulk OUT CS; the FS device timed out, the TT answers ERR. WAIT_HS: i_hs_vld=1 with pid 0xC; casez {ack,nak,nyet,stall,wait_end}=00000 -> RES_NONE; FSM -> DONE. DONE: no branch matches RES_NONE: reg_err unchanged, no reg_wait, no int flag, channel eligible again after 3 cycles -> another CS in the same microframe. Same in WAIT_IN (RES_NONE).",
+   "behaviour": "An ERR handshake is silently dropped and the CS repeated immediately, any number of times, without ever reaching the 3-strike limit or reporting xact_err; for periodic CS it also breaks the one-CS-per-microframe rule.",
+   "expected": "REQ-FUNC-017 'accept ... the ERR handshake from the hub'; REQ-FUNC-039 retry with error count three; REF-001 11.17/11.20: ERR is a transaction error counted against the 3 strikes.",
+   "impact": "Endless CS loop consuming HS bandwidth when a device behind the hub is unplugged or broken; software is never told.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed: hub answers every CS with ERR; expect xact_err and ch_halt after three, at most one CS per microframe for periodic. SVA: i_hs_vld & state==WAIT_HS |-> w_res_nxt != RES_NONE.",
+   "items": [
+    "RI-C05",
+    "RI-C07"
+   ],
+   "fix": "Decode ERR: w_err_hs = i_hs_vld & (i_hs_pid == 4'hC); map it to RES_ERR in WAIT_HS and WAIT_IN when reg_use_split, set reg_wait for periodic, and restart a bulk split from the SS (reg_csplit<=0) per 11.17."
+  },
+  {
+   "id": "PB-C08",
+   "title": "poll_rep does not re-arm the channel, and poll_en without poll_rep does not pace the packets of a transfer",
+   "location": "rtl/m_usb2_host.sv:973-977, 374-375",
+   "trigger": "(a) Interrupt IN, poll_en=1, poll_rep=1, interval=8, pkt_cnt=1: first poll ACKed -> w_upd_hit, reg_pcnt<=8, w_last (pc==1) -> reg_act<=0, done; nothing arms the channel again. (b) poll_en=1, poll_rep=0, pkt_cnt=3, interval=8: after the first ACK reg_pcnt<=0 (974), no reg_wait -> the second and third IN are sent in the same microframe.",
+   "behaviour": "poll_rep only selects whether packets inside one transfer are spaced by the interval; there is no automatic re-arm after a completed transfer, and a polled channel without poll_rep polls faster than its interval.",
+   "expected": "REQ-FUNC-032 / CSR hc_cfg.poll_rep: 're-arms the channel automatically after each completed transfer while poll_en is 1'; poll_en: 'issue the transaction of the channel once per interval'.",
+   "impact": "Software must re-arm every interrupt transfer (CPU wake per poll, the cost FEAT-019 is meant to remove); poll_rep=0 multi-packet transfers violate the endpoint interval and the periodic bandwidth.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "TEST-025 extension: poll_rep=1, pkt_cnt=1, check a second IN one interval after done without software action; poll_rep=0, pkt_cnt=3, check IN spacing = interval.",
+   "items": [
+    "RI-C08"
+   ],
+   "fix": "Always reload reg_pcnt <= w_ival after a periodic transaction when poll_en=1 (independent of poll_rep); on w_last with poll_en & poll_rep keep reg_act=1 and reload reg_xs/reg_pc from a copy of i_hc_xfer latched at arm (toggle kept), raising done each time."
+  },
+  {
+   "id": "PB-C09",
+   "title": "'Fits before next SOF' estimate too optimistic: IN uses min(xsize,mps), LS uses the FS byte time, HS overhead below the response time-out, LPM unchecked",
+   "location": "rtl/m_usb2_host.sv:376-383, 457",
+   "trigger": "(a) HS bulk IN mps=512, xsize=4: w_len_c=4, w_est=52 cycles; at reg_uf_cnt=60 the IN is started, device returns 512 bytes (~520 cycles) -> the FSM is busy when reg_tick fires; the SOF waits until DONE -> SOF ~470 cycles (~7.8 us) late. (b) HS OUT 64 bytes with no device answer: token+gap+data+RSP_TMO 160 cycles > 64+48. (c) LS port (i_port_speed=2): w_est=(8+48)*40=2240 cycles, but an LS 8-byte transaction needs about 30 LS byte times of 320 cycles. (d) w_lpm_start (457) has no time check at all.",
+   "behaviour": "Transactions are started that end after the timer end; the SOF (or keep-alive) is issued late by up to the transaction overrun.",
+   "expected": "REQ-FUNC-015 'shall not start a transaction that cannot finish before the next SOF'; REQ-FUNC-010 SOF period +/-0.0625 us (HS) / +/-0.5 us (FS).",
+   "impact": "SOF jitter far beyond tolerance; devices and hub TTs that lock to SOF lose sync; LS frames overrun the EOF.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "SVA-007 with a device that answers IN with mps bytes for xsize<mps near the end of a microframe, and with a silent device; an LS port run of t_host_budget.",
+   "items": [
+    "RI-C04",
+    "RI-C01"
+   ],
+   "fix": "Use mps (not min(xs,mps)) for IN; add RSP_TMO and turnaround to the overhead; per-speed byte time (x1 HS, x40 FS, x320 LS at 60 MHz, halved at 30 MHz) with a 7/6 bit-stuff margin; apply the same check to LPM."
+  },
+  {
+   "id": "PB-C10",
+   "title": "One response time-out for all speeds: too short for low-speed, too long for high-speed, not stopped by a handshake",
+   "location": "rtl/m_usb2_host.sv:49, 453, 684, 759-774",
+   "trigger": "LS device on the root port: OUT data sent, reg_tmo=160 cycles at 60 MHz = 4 LS bit times; the device answers after 2-7.5 bit times and RXActive rises only after the 8-bit SYNC (320 cycles) -> w_wait_end -> RES_ERR with timeout for every transaction; third -> ch_halt. HS: no answer -> the host waits 160 cycles = 1280 bit times. FS handshake: the timer keeps running during the handshake packet (only i_dat_sop stops it); a 19-bit handshake is 95 cycles, plus up to 16 bit times (80 cycles) round trip and PHY receive delay can exceed 160 cycles.",
+   "behaviour": "Low-speed transactions cannot complete; HS time-outs exceed 816 bit times; late but legal FS handshakes may be taken as time-outs.",
+   "expected": "REQ-FUNC-025 / REF-001 7.1.19: HS host times out within 816 bit times (102 cycles at 60 MHz, 51 at 30 MHz); FS/LS host waits at least 18 bit times (90 / 720 cycles at 60 MHz).",
+   "impact": "Host low-speed (FEAT-002) unusable for data; slower HS error recovery and larger SOF overrun (PB-C09).",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed LS data test (none exists in testlist.csv) with a device answering after 7 bit times; SVA on the time from tx_done to timeout per speed.",
+   "items": [
+    "RI-C12"
+   ],
+   "fix": "Select the time-out by i_port_speed (and the channel speed for PRE), e.g. HS 100 cycles (W8) / 50 (W16), FS 100, LS 760 at 60 MHz; widen LPARA_TMO_W; stop the counter on RXActive of any packet, handshake included."
+  },
+  {
+   "id": "PB-C11",
+   "title": "ch_dis race: a stale pick can start a transaction in the cycle ch_halt is raised",
+   "location": "rtl/m_usb2_host.sv:884-902, 426-445, 483-489, 693-715",
+   "trigger": "Channel 3 eligible; at cycle t-1 the FSM ended a transaction (reg_done_d2 masks the pick at t). Cycle t: the shadow ch_dis of channel 3 rises (w_edge[30]), w_elig[3] drops. Cycle t+1: reg_act[3]=0, reg_dis_pend=1, FSM IDLE -> w_dis_done=1 -> ch_halt set; reg_pick_vld (from reg_elig(t)=w_elig(t-1)=1) is valid with ch 3 and unmasked -> FSM IDLE->PREP for channel 3.",
+   "behaviour": "A full transaction (token, data, txr_start of the queue) runs after ch_halt was reported; its result still updates reg_xs/reg_pid of the channel (and of a re-armed transfer if software re-arms quickly).",
+   "expected": "REQ-FUNC-045: ch_halt only when no transaction of the channel is running; 11.2: after ch_halt the queue may be flushed and the channel re-armed at once.",
+   "impact": "Rare (one-cycle window) bus traffic and FIFO reads on a halted channel; possible toggle/xsize corruption of a re-armed transfer.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "Formal property: o_hc_int_set[ch][1] |-> !(w_fsm_host_nxt_state==PREP && w_pick_ch==ch); or a directed test writing ch_dis one cycle after a DONE.",
+   "items": [
+    "RI-C09"
+   ],
+   "fix": "Qualify the pick with the current channel state: w_pick_vld = reg_pick_vld & ~reg_done_d & ~reg_done_d2 & reg_act[reg_pick_ch] & ~i_hc_ctrl[reg_pick_ch][30] (and not dis_pend)."
+  },
+  {
+   "id": "PB-C12",
+   "title": "Frame timer clocked by CLK-PHY cannot keep counting when the PHY stops its clock in suspend/L1",
+   "location": "rtl/m_usb2_host.sv:600-627; rtl/m_usb2_spd.sv:986-991",
+   "trigger": "Host port suspended (HP_SUSP) or in L1: the PHY row drives SuspendM low (HDS 6.3 table); a UTMI+ PHY is allowed to stop CLKOUT. reg_uf_cnt, reg_uf_idx and reg_frame stop for the whole suspend.",
+   "behaviour": "After resume the SOFs restart with a phase offset equal to the suspend length modulo 125 us/1 ms and the frame number is behind by the suspended frames.",
+   "expected": "REQ-FUNC-037: the microframe timer shall keep counting through the suspend or L1 interval (Phase-locked SOFs ECN).",
+   "impact": "Phase-locked SOF requirement met only with PHYs that keep CLK-PHY running in suspend; this is not stated as an integration constraint.",
+   "severity": "Major",
+   "confidence": "INFERENCE",
+   "confirm": "TEST-034 with a PHY model that stops CLK-PHY while SuspendM=0.",
+   "items": [
+    "RI-C02"
+   ],
+   "fix": "Either keep CLK-PHY running for a suspended host port (document the power cost and the PHY requirement in 14.4), or keep a free-running microframe counter in the always-on CLK-BUS domain and re-seed the CLK-PHY timer at wake."
+  },
+  {
+   "id": "PB-C14",
+   "title": "Data PID toggles DATA0/DATA1 on isochronous channels",
+   "location": "rtl/m_usb2_host.sv:965-968",
+   "trigger": "FS isochronous OUT channel, pid=DATA0, pkt_cnt=4: after each packet (res forced ACK, w_upd_hit) reg_pid toggles, so packets 2 and 4 are sent as DATA1.",
+   "behaviour": "Isochronous OUT alternates DATA0/DATA1; HS high-bandwidth PID sequencing (by mc) is not generated.",
+   "expected": "REF-001 5.6 / 8.6.5: FS isochronous and HS isochronous with one transaction per microframe use DATA0 (HS high-bandwidth uses the mc-based PID sequence).",
+   "impact": "Devices that check the isochronous PID drop every second packet; interoperability risk.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "Directed iso OUT 4 packets; check the PID of every DATA packet.",
+   "items": [
+    "RI-C12"
+   ],
+   "fix": "Toggle reg_pid only when w_cc[17:16] != ISO; keep DATA0 for ISO (or the mc-based sequence once high-bandwidth is implemented)."
+  },
+  {
+   "id": "PB-C15",
+   "title": "Host sends ACK after complete-split IN data",
+   "location": "rtl/m_usb2_host.sv:540, 779-784",
+   "trigger": "Bulk or interrupt IN CS: hub returns DATA0 with good CRC; WAIT_IN -> RSP: the host transmits ACK on the HS bus.",
+   "behaviour": "An ACK follows every non-isochronous CS IN data packet.",
+   "expected": "REF-001 11.17/11.20 split IN complete-split: the TT already handshaked the FS device; the HS complete-split IN has no host handshake phase.",
+   "impact": "Extra HS packet the TT does not expect; effect depends on the hub (may be ignored).",
+   "severity": "Minor",
+   "confidence": "INFERENCE",
+   "confirm": "Check against the REF-001 split sequence figures with a compliant hub model; SVA: no ACK after DATA when reg_is_cs.",
+   "items": [
+    "RI-C05"
+   ],
+   "fix": "In WAIT_IN, when reg_use_split & reg_is_cs, go to DONE on good data without RSP and without the ACK request."
+  },
+  {
+   "id": "PB-C16",
+   "title": "Spurious txr_start when sof_en falls with a SOF pending",
+   "location": "rtl/m_usb2_host.sv:483-489, 676-715",
+   "trigger": "Cycle t: software has cleared sof_en (w_sof_en=0) while reg_sof_pend=1 (cleared one cycle later), i_host_act=1, w_pick_vld=1 for an OUT channel. Next-state logic: SOF term 0 and pick term has ~reg_sof_pend=0 -> stays IDLE. p_ff_trans: case 3'b001 (no ~reg_sof_pend term, 677) -> latches reg_ch, reg_len and pulses reg_txr_start.",
+   "behaviour": "m_usb2_fifo starts a queue read (reg_rd_act=1, prefetch) for a transaction that never runs; the next real pick restarts it.",
+   "expected": "Next-state and datapath decode should use identical conditions.",
+   "impact": "Low: a read is restarted; reg_rd_act stays 1 until the next transaction if none follows.",
+   "severity": "Observation",
+   "confidence": "INFERENCE",
+   "confirm": "SVA: o_txr_start |-> reg_fsm_host_current_state==PREP.",
+   "items": [
+    "RI-C03"
+   ],
+   "fix": "Add ~reg_sof_pend to the 3'b001 term in p_ff_trans (line 677) so both decodes match."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-C01",
+   "area": "functions",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "HDS section 3 REQ-FUNC-015 line 199; DEC-008 line 5838; rtl/m_usb2_host.sv:376-383, 1018, 1031-1047",
+   "title": "80 %/90 % periodic budget and refusal to arm a periodic channel not implemented; frm_ovr has a different meaning",
+   "detail": "REQ-FUNC-015 requires the periodic limit and 'ch_en is cleared and frm_ovr is set' when arming would exceed it. The RTL has only a per-transaction time-left check; DEC-008 itself states the 80/90 % limit is not implemented. frm_ovr is pulsed at a tick when a periodic channel was eligible except for time (w_blk) and the channel stays armed; with poll_en=0 or poll_rep=0 multi-packet periodic transfers it fires in most microframes.",
+   "owner": "specification",
+   "action": "Either implement a per-microframe periodic time accumulator with an arm-time check, or restate REQ-FUNC-015 to the implemented time check and the DEC-018 frm_ovr meaning.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C02",
+   "area": "performance",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS section 10.4 line 5121; DEC-008 line 5838; rtl/m_usb2_host.sv:404-419",
+   "title": "HDS says rotate after a transaction; RTL and DEC-008 use fixed lowest-index priority",
+   "detail": "A busy low-index non-periodic channel starves higher-index non-periodic channels for the whole transfer. Section 10.4 and DEC-008 disagree.",
+   "owner": "specification",
+   "action": "Choose one: add round-robin among non-periodic channels (pointer after the last served channel) or delete 'then rotate' from 10.4.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C03",
+   "area": "software_ease",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "spec/csr/regs_usb2.json u2_hport.sof_en; REQ-FUNC-037 line 221; rtl/m_usb2_host.sv:309, 611-613",
+   "title": "CSR text 'clear sof_en before suspend' defeats phase-locked SOF",
+   "detail": "Clearing sof_en makes w_sof_en=0, which forces reg_uf_cnt to 0; the timer restarts with a new phase. The RTL keeps the phase only if software leaves sof_en=1 during suspend/L1 (o_host_quiet suppresses the SOFs).",
+   "owner": "specification",
+   "action": "Change the sof_en usage text: keep sof_en=1 across suspend/L1; the port state suppresses the SOFs.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C04",
+   "area": "functions",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "REQ-FUNC-032 line 216; ERR-014 line 5318; DEC-018 line 5848; rtl/m_usb2_host.sv:1031-1047",
+   "title": "poll_miss meaning differs between REQ-FUNC-032/ERR-014 and DEC-018/RTL",
+   "detail": "REQ/ERR-014: set when the polled data was not consumed, next transaction deferred. RTL (DEC-018): due at the last tick and not served by the next tick; no deferral; an IN without receive space is issued and counted as an error (PB-C01).",
+   "owner": "specification",
+   "action": "Align the requirement and ERR-014 with the chosen behaviour (and fix PB-C01 so 'not consumed' becomes a deferral plus poll_miss).",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C05",
+   "area": "features",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "REQ-FUNC-017 line 201; HDS 6.3 PHY row 'Host low-speed behind a hub' XcvrSelect 11b; rtl/m_usb2_spd.sv:809-892; rtl/m_usb2_host.sv:706",
+   "title": "UTMI+ level 3 preamble path (PRE, XcvrSelect 11b) for LS devices behind a FS hub not implemented",
+   "detail": "XcvrSelect 11b is never driven, no PRE packet is generated and the channel speed field is only used for the split S bit. LS behind a HS hub (split) is unaffected.",
+   "owner": "RTL",
+   "action": "Implement the PRE path (per-channel speed to the link and speed engine) or remove it from REQ-FUNC-017 and the PHY row table.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C06",
+   "area": "functions",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "REQ-FUNC-039 line 223; rtl/m_usb2_host.sv:404-419, 980-981",
+   "title": "'Retry a failed complete-split before other bulk or control split transactions' not implemented",
+   "detail": "A channel in its complete phase waits a full microframe after NYET (reg_wait) and has no priority over other split channels; lower-index channels may start new start-splits to the same TT in between.",
+   "owner": "RTL",
+   "action": "Give channels with reg_csplit priority among non-periodic channels in p_com_pick, or relax the requirement.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C07",
+   "area": "verification_quality",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "verification/tests/usb20/gen_host_edge.py:135-156; verification/tests/usb20/gen_host_split_poll.py:52-104; verification/tests/usb20/testlist.csv",
+   "title": "Split, polling and LS tests encode the RTL behaviour, not USB 2.0",
+   "detail": "The hub model ACKs a periodic start-split (gen_host_edge.py line 144), so PB-C03 is invisible; a CS ERR is expected to be retried without counting (HSP-CSERR); no test sends NAK to a complete-split, no iso OUT or iso IN split, no Y6 case, no check of the SS-to-first-CS microframe offset (TEST-033 asks for Y6). No host data transfer at low speed exists (t_host_conn ls only checks attach), so PB-C10 is uncovered. TEST-025 (gen_host_periodic) uses one 3-packet transfer and does not check a re-arm by poll_rep.",
+   "owner": "verification",
+   "action": "Rewrite the hub model from REF-001 11.17-11.21 and add the missing cases; add an LS data test and a poll_rep re-arm test.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C08",
+   "area": "documentation",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "DEC-008 line 5838; DEC-018 line 5848",
+   "title": "DEC-008 still lists poll_miss, frm_ovr, babble, iso_inc and lpm_req as not implemented",
+   "detail": "They are implemented (rtl/m_usb2_host.sv:1017-1027, 830-848). The stale list hides what is really missing (mc high-bandwidth, odd_frm, 80/90 % limit, poll_rep re-arm).",
+   "owner": "specification",
+   "action": "Update the 'Not implemented' list of DEC-008 to the current state.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C09",
+   "area": "software_ease",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "spec/csr/regs_usb2.json u2_hc_ctrl.ch_en; rtl/m_usb2_host.sv:1048-1049",
+   "title": "ch_en is cleared when the channel is armed, not when it halts as the CSR text says",
+   "detail": "o_hc_ctrl_clr returns {ch_en, ch_dis} on the rising edge, so ch_en reads 0 during the whole transfer. The CSR description ('hardware clears the bit when the channel halts') and REQ-FUNC-015 ('ch_en is cleared') imply a status meaning.",
+   "owner": "specification",
+   "action": "Describe ch_en as a self-clearing command bit and point software to done/ch_halt, or keep the bit set until the halt.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C10",
+   "area": "data_representation",
+   "severity": "Observation",
+   "label": "FACT",
+   "locator": "rtl/m_usb2_host.sv:313-315, 600-627, 1070; CSR u2_sof_cfg.uf_len",
+   "title": "SOF period is uf_len+1 cycles; first HS frame after sof_en has 7 microframes; FS frame_num shows a stale microframe field",
+   "detail": "The counter reloads to uf_len and fires at 0, so the period is uf_len+1 (7501 cycles = 125.017 us; within tolerance but not the CSR meaning). reg_uf_idx increments before the first SOF, so frame 0 is sent 7 times. In FS reg_uf_idx is not cleared and frame_num[18:16] keeps an old value.",
+   "owner": "RTL",
+   "action": "Reload with uf_len-1 (or document it), clear reg_uf_idx when sof_en rises and in FS.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-C11",
+   "area": "application_fit",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "FEAT-002 line 99; DEC-008 line 5838; rtl/m_usb2_host.sv (hc_ctrl[28:27] mc and [29] odd_frm are not referenced)",
+   "title": "High-bandwidth isochronous (mc) and odd_frm not implemented although FEAT-002 needs 3 x 1024 bytes per microframe",
+   "detail": "FEAT-002 (UVC camera) states 1 to 3 transactions of up to 1024 bytes per microframe; the RTL ignores mc and odd_frm, sends DATA0/DATA1 for iso (PB-C14) and with poll_en one transaction per interval only.",
+   "owner": "specification",
+   "action": "Implement mc with the HS PID sequence or limit FEAT-002 to one transaction per microframe.",
+   "verdict": "fix"
+  }
+ ],
+ "matrix": [
+  {
+   "requirement": "REQ-FUNC-010",
+   "rql_module": "m_usb2_host",
+   "rtl_location": "rtl/m_usb2_host.sv:600-633",
+   "test_or_property": "TEST-006;SVA-007",
+   "status": "mismatch",
+   "comment": "Timer and frame number correct (F-C10 off-by-one within tolerance); SOF delayed when a started transaction overruns the tick (PB-C09)."
+  },
+  {
+   "requirement": "REQ-FUNC-015",
+   "rql_module": "m_usb2_host",
+   "rtl_location": "rtl/m_usb2_host.sv:344-419",
+   "test_or_property": "TEST-006",
+   "status": "mismatch",
+   "comment": "Periodic-first order OK; time check too optimistic (PB-C09); 80/90 % limit and arm refusal not implemented (F-C01); no rotation (F-C02)."
+  },
+  {
+   "requirement": "REQ-FUNC-017",
+   "rql_module": "m_usb2_host;m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_host.sv:699-708, 558-588",
+   "test_or_property": "TEST-008",
+   "status": "mismatch",
+   "comment": "SPLIT token OK; ERR handshake ignored (PB-C07); PRE path missing (F-C05); ACK after CS IN (PB-C15)."
+  },
+  {
+   "requirement": "REQ-FUNC-032",
+   "rql_module": "m_usb2_host",
+   "rtl_location": "rtl/m_usb2_host.sv:935-999, 1031-1047",
+   "test_or_property": "TEST-025",
+   "status": "mismatch",
+   "comment": "No poll_rep re-arm, no pacing with poll_rep=0 (PB-C08); poll_miss meaning differs (F-C04); IN without room halts (PB-C01)."
+  },
+  {
+   "requirement": "REQ-FUNC-037",
+   "rql_module": "m_usb2_host;m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_host.sv:611-627; rtl/m_usb2_spd.sv:986-991",
+   "test_or_property": "TEST-034",
+   "status": "mismatch",
+   "comment": "Phase kept only if sof_en stays 1 (CSR says clear it, F-C03) and CLK-PHY keeps running in suspend (PB-C12)."
+  },
+  {
+   "requirement": "REQ-FUNC-038",
+   "rql_module": "m_usb2_host",
+   "rtl_location": "rtl/m_usb2_host.sv:521-583, 979-995",
+   "test_or_property": "TEST-033",
+   "status": "mismatch",
+   "comment": "Periodic SS expects a handshake (PB-C03, Blocker); CS repeat in same microframe, no Y6, MDATA (PB-C04); CS for iso OUT (PB-C05)."
+  },
+  {
+   "requirement": "REQ-FUNC-039",
+   "rql_module": "m_usb2_host",
+   "rtl_location": "rtl/m_usb2_host.sv:794-799, 953-1007",
+   "test_or_property": "TEST-033",
+   "status": "mismatch",
+   "comment": "SS 3-strike OK; CS NAK loops and OUT data committed at SS (PB-C06); ERR handshake not counted (PB-C07); no CS priority (F-C06)."
+  },
+  {
+   "requirement": "REQ-FUNC-045",
+   "rql_module": "m_usb2_host",
+   "rtl_location": "rtl/m_usb2_host.sv:884-902",
+   "test_or_property": "TEST-042",
+   "status": "mismatch",
+   "comment": "Correct in the normal case; one-cycle stale-pick race starts a transaction after ch_halt (PB-C11, Minor)."
+  },
+  {
+   "requirement": "REQ-FUNC-046",
+   "rql_module": "m_usb2_host;m_usb2_fifo;m_usb2_dma",
+   "rtl_location": "rtl/m_usb2_host.sv:384-398, 1063-1066",
+   "test_or_property": "TEST-043",
+   "status": "match",
+   "comment": "Per-channel queue, owner check and head-of-line rule as DEC-051."
+  },
+  {
+   "requirement": "REQ-ERR-002",
+   "rql_module": "m_usb2_host;m_usb2_lnkrx",
+   "rtl_location": "rtl/m_usb2_host.sv:458, 596, 864-869",
+   "test_or_property": "TEST-021",
+   "status": "mismatch",
+   "comment": "No ACK, halt and flag OK; the babble packet is still committed to the receive FIFO (PB-C02)."
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+
+7. Printing statistics.
+
+=== m_usb2_top_utmi_axim ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+    78267        - wires
+   221259        - wire bits
+     4260        - public wires
+   145259        - public wire bits
+       84        - ports
+      370        - port bits
+    90257 3.39E+05 cells
+     3317  7783.34   AND2X1
+     2755 7.76E+03   AOI21X1
+     7662 2.52E+04   AOI22X1
+     4475 1.05E+04   BUFX2
+     1323 1.06E+04   DFFPOSX1
+    12293 1.27E+05   DFFSR
+     9150 1.29E+04   INVX1
+    11437 4.29E+04   MUX2X1
+    15205 2.85E+04   NAND2X1
+     4457 1.05E+04   NAND3X1
+     2414 5.66E+03   NOR2X1
+     1947 5.48E+03   NOR3X1
+     7401 2.08E+04   OAI21X1
+     2686  6.3E+03   OR2X1
+     2313 1.09E+04   XNOR2X1
+     1422 6.67E+03   XOR2X1
+
+   Chip area for module '\m_usb2_top_utmi_axim': 339327.365000
+     of which used for sequential elements: 137475.334100 (40.51%)
+

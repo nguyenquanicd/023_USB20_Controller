@@ -1424,21 +1424,21 @@
      "bits": "[4:0]",
      "type": "rw",
      "reset": "0x10",
-     "description": "AXI burst length. The number of beats in each DMA burst.\n\nUsage: Write before dma_en; larger bursts use the bus better but need more FIFO space.\n\nValues:\n0x1 to 0x10 beats (reset value 0x10);\n0x11 to 0x1F reserved.\n\nUnit: beat.\n\nLimits: 1 to 16."
+     "description": "AXI burst length. The number of beats in each DMA burst.\n\nUsage: May be written at any time; applies from the next AXI address (DEC-057). Larger bursts use the bus better but need more FIFO space.\n\nValues:\n0x1 to 0x10 beats (reset value 0x10);\n0x11 to 0x1F reserved.\n\nUnit: beat.\n\nLimits: 1 to 16."
     },
     {
      "name": "axi_cache",
      "bits": "[8:5]",
      "type": "rw",
      "reset": "0x0",
-     "description": "AXI cache attributes driven on awcache and arcache.\n\nUsage: Write before dma_en.\n\nValues:\n0x0 to 0xF AxCACHE value (reset value 0x0).\n\nUnit: none.\n\nLimits: 4-bit value."
+     "description": "AXI cache attributes driven on awcache and arcache.\n\nUsage: May be written at any time; applies from the next AXI address (DEC-057).\n\nValues:\n0x0 to 0xF AxCACHE value (reset value 0x0).\n\nUnit: none.\n\nLimits: 4-bit value."
     },
     {
      "name": "axi_prot",
      "bits": "[11:9]",
      "type": "rw",
      "reset": "0x0",
-     "description": "AXI protection attributes driven on awprot and arprot.\n\nUsage: Write before dma_en.\n\nValues:\n0x0 to 0x7 AxPROT value (reset value 0x0).\n\nUnit: none.\n\nLimits: 3-bit value."
+     "description": "AXI protection attributes driven on awprot and arprot.\n\nUsage: May be written at any time; applies from the next AXI address (DEC-057).\n\nValues:\n0x0 to 0x7 AxPROT value (reset value 0x0).\n\nUnit: none.\n\nLimits: 3-bit value."
     },
     {
      "name": "req_thr",
@@ -1766,7 +1766,7 @@
      "bits": "[10:0]",
      "type": "rw",
      "reset": "0x0",
-     "description": "Maximum packet size. The largest data packet of the endpoint in bytes.\n\nUsage: Write before ep_en; 64 for a high-speed control endpoint, 512 for high-speed bulk.\n\nValues:\n0x0 to 0x400 bytes (reset value 0x0).\n\nUnit: byte.\n\nLimits: at most 1024."
+     "description": "Maximum packet size. The largest data packet of the endpoint in bytes.\n\nUsage: Write before ep_en; 64 for a high-speed control endpoint, 512 for high-speed bulk. Armed with 0 and xsize above 0, the AXI4 master DMA sets dma_err (ERR-018).\n\nValues:\n0x0 to 0x400 bytes (reset value 0x0).\n\nUnit: byte.\n\nLimits: at most 1024."
     },
     {
      "name": "type",
@@ -2525,7 +2525,7 @@
      "bits": "[10:0]",
      "type": "rw",
      "reset": "0x0",
-     "description": "Maximum packet size. The largest packet of the target endpoint in bytes.\n\nUsage: Write before ch_en.\n\nValues:\n0x0 to 0x400 bytes (reset value 0x0).\n\nUnit: byte.\n\nLimits: at most 1024."
+     "description": "Maximum packet size. The largest packet of the target endpoint in bytes.\n\nUsage: Write before ch_en. An OUT channel armed with 0 and xsize above 0 sets dma_err (ERR-018).\n\nValues:\n0x0 to 0x400 bytes (reset value 0x0).\n\nUnit: byte.\n\nLimits: at most 1024."
     },
     {
      "name": "ep_num",
@@ -2995,7 +2995,7 @@
      "bits": "[31:0]",
      "type": "rw",
      "reset": "0xFFFFFFFF",
-     "description": "Window limit. The highest byte address that a DMA buffer or descriptor may use when win_en is 1.\n\nUsage: Write before dma_en together with u2_dma_wbase; the high word is taken from u2_dma_hi.\n\nValues:\n0x0 to 0xFFFFFFFF limit address (reset value 0xFFFFFFFF).\n\nUnit: byte.\n\nLimits: not below u2_dma_wbase.addr."
+     "description": "Window limit. The highest byte address that a DMA buffer or descriptor may use when win_en is 1; a buffer is checked up to the end of its last AXI beat (DEC-058).\n\nUsage: Write before dma_en together with u2_dma_wbase; the high word is taken from u2_dma_hi. Set it to the last byte of an AXI beat.\n\nValues:\n0x0 to 0xFFFFFFFF limit address (reset value 0xFFFFFFFF).\n\nUnit: byte.\n\nLimits: not below u2_dma_wbase.addr."
     }
    ]
   },

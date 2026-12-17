@@ -1,0 +1,838 @@
+{
+ "group": "D",
+ "items": [
+  {
+   "id": "RI-D01",
+   "title": "Host root-port reset length and reset recovery",
+   "reqs": [
+    "REQ-FUNC-011"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:70-71",
+    "rtl/m_usb2_spd.sv:452-478",
+    "rtl/m_usb2_spd.sv:596-602",
+    "rtl/m_usb2_spd.sv:867-882"
+   ],
+   "behaviour": "HP_CONN takes the port-reset command edge (w_edge_prst, hport[0] gated by reg_clr_prst) and enters HP_SE0; on that transition reg_htmr is loaded with LPARA_T_HRSE0 (3000 us x MHz >> log2 TSCALE) and reg_atmr with LPARA_T_HRST (50000 us x MHz, 3,000,000 cycles at 60 MHz, 1,500,000 at 30 MHz, fits the 28-bit timer). HP_SE0, HP_LISTK, HP_CHIRP and HP_RSTW never reload reg_atmr (BUG-047 fix), and HP_RSTW exits to HP_EN only when reg_atmr reaches 0, so the reset is one continuous SE0 of 50 ms + 1 cycle under the host HS row 00/0/00 (the chirp states use 00/0/10). There are no gaps, so the 10 ms per-segment and 3 ms gap rules are trivially met. No hardware timer enforces the 10 ms reset recovery: HP_EN sets port_en and o_host_act at once; SOF and transfers start when software sets sof_en / enables a channel. The test HBU-RECOV relies on software not setting sof_en for 10 ms.",
+   "expected": "HDS REQ-FUNC-011 / USB 2.0 7.1.7.5: root port reset TDRSTR >= 50 ms (segments >= 10 ms, gaps < 3 ms), then TRSTRCY 10 ms recovery before the first request. HDS OP-005 'Reset 50 ms, recovery 10 ms'.",
+   "result": "issue",
+   "related": [
+    "F-D04",
+    "PB-D03"
+   ]
+  },
+  {
+   "id": "RI-D02",
+   "title": "Host high-speed detection handshake (listen window, host chirp, end of sequence)",
+   "reqs": [
+    "REQ-FUNC-012"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:458-478",
+    "rtl/m_usb2_spd.sv:596-619",
+    "rtl/m_usb2_spd.sv:790-794",
+    "rtl/m_usb2_spd.sv:867-882"
+   ],
+   "behaviour": "Cycle by cycle from the reset command: HP_SE0 holds the 00/0/00 row for LPARA_T_HRSE0 = 3 ms and does not look at the line at all. Then HP_LISTK (00/0/10) runs a 2.5 ms window (reg_htmr = LPARA_T_CHWAIT); a K stable for LPARA_T_FILT = 3 us (reg_flt reloaded on every LineState change) moves to HP_CHIRP in the same cycle, with no check that the device chirp K has ended. HP_CHIRP drives 50 us units (LPARA_T_HCHIRP, 3000 cycles at 60 MHz, 1500 at 30 MHz): reg_hchirp_j toggles at each unit end and reg_cnt_kj counts completed K-J pairs; the exit condition (cnt >= 6) & reg_hchirp_j fires in the first cycle of the 7th J, so the host sends 7 K and 6 J chirps (~650 us) plus one cycle of J, then HP_RSTW holds plain SE0 (00/0/00) until reg_atmr (50 ms from the start) expires. Consequences: (a) a device chirp K that ends before 3 ms after T0 is never seen (a full-speed idle device starts its chirp 2.5 us after T0 and may stop after 1.0 ms; this IP's own device stops at 1.2 ms), so the port falls back to full speed; (b) the host chirp overlaps the device chirp K whenever the device K lasts more than 3 us into the window; (c) the sequence ends ~45 ms before the reset ends instead of 100-500 us, so an HS device sees > 3 ms of HS idle during the reset, reverts to FS, detects SE0 as a new reset and chirps again into a host that no longer listens; the device ends FS while the host enables the port at HS (reg_cnt_kj >= 6 keeps reg_speed 0, lines 749-753). Chirp unit 50 us is inside 40-60 us at both clocks.",
+   "expected": "HDS REQ-FUNC-012 and USB 2.0 7.1.7.5: detect device Chirp K >= 2.5 us anywhere from T0 (device chirp may end as early as T0+1.0 ms, TUCH, and must end by TUCHEND = 7.0 ms), start the alternating K/J sequence within 100 us after the device chirp ends (TWTDCH), each chirp 40-60 us (TDCHBIT), and continue it until 100-500 us before the end of reset (TDCHSE0). HDS 10.1.2 CHIRP_TX: 'ends 100 to 500 us before reset end'.",
+   "result": "issue",
+   "related": [
+    "PB-D01",
+    "PB-D02",
+    "PB-D03",
+    "F-D02"
+   ]
+  },
+  {
+   "id": "RI-D03",
+   "title": "Device chirp, K-J-K-J-K-J detection, speed after reset",
+   "reqs": [
+    "REQ-FUNC-013",
+    "REQ-FUNC-024"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:54-60",
+    "rtl/m_usb2_spd.sv:376-411",
+    "rtl/m_usb2_spd.sv:535-552",
+    "rtl/m_usb2_spd.sv:574-594",
+    "rtl/m_usb2_spd.sv:697-721",
+    "rtl/m_usb2_spd.sv:824-837"
+   ],
+   "behaviour": "DV_FS reloads reg_dtmr with LPARA_T_RSTDET (3 us) on every non-SE0 cycle, so DV_RST is entered after 3 us of continuous SE0 (no reset while reg_rev_wait). DV_RST goes to DV_CHK in the next cycle unless dctrl[13] (hs disable) is set, in which case it waits in RST and returns to DV_FS at the end of SE0. DV_CHK drives 0x00 bytes with OpMode 10b (00/1/10 row) for LPARA_T_CHIRPK = 1.2 ms (72,000 cycles at 60 MHz, 36,000 at 30 MHz), i.e. T0+3 us to T0+1.203 ms; from a HS idle reset the chirp starts after 3 ms idle + 400 us check and ends at ~4.6 ms; from suspend with a 5.6 ms PHY clock restart it ends at ~6.8 ms; all within 1.0-7.0 ms. DV_CHJ loads reg_dtmr = 2.5 ms and counts each K or J that is stable for 3 us and differs from the previous one; 6 alternations (reg_cnt_kj >= 6) enter DV_HS in the next cycle (TermSelect 0, speed 0, enum event), else after 2.5 ms DV_FS (speed 1, enum event) with reg_rev_wait so the remaining SE0 does not restart the chirp. The first CHJ cycles still show the device's own chirp K through the PHY receive latency, so that K is counted as the first alternation and the first hub K is not; the net requirement is still hub K-J-K-J-K-J (count reaches 6 on the third hub J), so no defect. reg_hs/reg_speed change only on the CHJ->HS or ->FS transitions, so the speed after reset follows the handshake result (REQ-FUNC-024).",
+   "expected": "HDS REQ-FUNC-013/024, 10.1.1 CHIRP_K/CHIRP_WAIT; USB 2.0 7.1.7.5: chirp K 1.0-7.0 ms from T0 (TUCH, TUCHEND), HS within 500 us of K-J-K-J-K-J, FS fallback if not seen 1.0-2.5 ms (TWTFS) after the chirp; HS only on handshake success.",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-D04",
+   "title": "Host connect/disconnect detection in FS/LS and HS",
+   "reqs": [
+    "REQ-FUNC-016"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:442-457",
+    "rtl/m_usb2_spd.sv:479-497",
+    "rtl/m_usb2_spd.sv:728-747",
+    "rtl/m_usb2_phyif_utmi.sv:168",
+    "rtl/m_usb2_phyif_ulpi.sv:496-503"
+   ],
+   "behaviour": "HP_OFF -> HP_DBNC on any non-SE0; HP_DBNC returns to OFF on SE0 or reaches HP_CONN after LPARA_T_DBNC = 100 ms, sampling the speed from the line (K = low speed). HP_CONN reports a disconnect on SE0 stable for 3 us (reg_flt). HP_SUSP reports a disconnect on SE0 stable 3 us after the 4 ms reversion window. HP_EN, the operational state, has only one disconnect term: i_hostdisc & (reg_speed == 0). For a full-speed or low-speed enabled port there is no SE0 term, so when the device is unplugged the line stays SE0 under the pull-downs and the FSM stays in HP_EN for ever: no disc event, port_en stays 1, the host keeps scheduling SOF/transfers into an empty port, and the dual-role switch (which needs HP_OFF) is blocked. The HS term samples HostDisconnect as a level at any time in HP_EN (UTMI pin straight, or the ULPI RX CMD RxEvent 10b), not only at the SOF EOP; on HP_OFF the row returns to the FS row 01/1/00, as required. reg_speed keeps 0 (HS) while disconnected until the next HP_CONN.",
+   "expected": "HDS REQ-FUNC-016 and 10.1.2 (EN_FS/EN_LS -> NODEV on 'SE0 > 2.5 us'); USB 2.0 7.1.7.3 TDDIS 2-2.5 us for FS/LS; UTMI+/ULPI HostDisconnect for HS evaluated at the SOF EOP; switch to FS terminations on an HS disconnect.",
+   "result": "issue",
+   "related": [
+    "PB-D04",
+    "F-D05",
+    "F-D02"
+   ]
+  },
+  {
+   "id": "RI-D05",
+   "title": "Device suspend entry and HS reversion",
+   "reqs": [
+    "REQ-FUNC-018"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:60-64",
+    "rtl/m_usb2_spd.sv:376-381",
+    "rtl/m_usb2_spd.sv:400-411",
+    "rtl/m_usb2_spd.sv:551-559",
+    "rtl/m_usb2_spd.sv:838-845",
+    "rtl/m_usb2_spd.sv:955-965"
+   ],
+   "behaviour": "reg_atmr (LPARA_T_IDLE = 3000 us) is reloaded in device role on i_bus_act (rx_busy | tx_busy, core:1093), on non-J in DV_FS and in every state other than DV_FS/DV_HS. DV_FS -> DV_SUSP when reg_atmr = 0 and the line is J, i.e. after 3.0 ms + 1 cycle of idle. DV_HS -> DV_FSCHK after 3.0 ms + 1 cycle without activity (inside the 3.0-3.125 ms reversion window); DV_FSCHK applies the FS row 01/1/00 (pull-up on) and samples the line once after LPARA_T_REVERT = 400 us (inside 100-875 us): SE0 -> DV_RST (chirp), else DV_SUSP. In DV_SUSP the row is 01/1/00 and SuspendM = (reg_sq != 0): reg_sq counts 8 quiet cycles of the register crossing (BUG-053) and only the first fall waits, so SuspendM falls within a few hundred CLK-PHY cycles, far below 10 ms. Timer constants at 30 MHz: 90,000 and 12,000 cycles; at TSCALE 16 the values shift right by 4.",
+   "expected": "HDS REQ-FUNC-018, 10.1.1 SUSPEND; USB 2.0 7.1.7.6: suspend after > 3.0 ms idle, suspend current within 10 ms; HS device reverts no later than 3.125 ms (TWTREV) and samples 100-875 us later (TWTRSTHS).",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-D06",
+   "title": "Device remote wakeup idle time and resume length",
+   "reqs": [
+    "REQ-FUNC-019"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:61",
+    "rtl/m_usb2_spd.sv:64",
+    "rtl/m_usb2_spd.sv:68",
+    "rtl/m_usb2_spd.sv:414-425",
+    "rtl/m_usb2_spd.sv:537-552",
+    "rtl/m_usb2_spd.sv:580-584",
+    "rtl/m_usb2_spd.sv:846-850"
+   ],
+   "behaviour": "On entry to DV_SUSP reg_dtmr is loaded with LPARA_T_RWIDLE = 1800 us. A remote wake request (w_edge_rwake, or reg_rw_pend if written earlier) with rmt_wake_en (dctrl[9]) enters DV_RWAKE only when reg_dtmr = 0. DV_RWAKE drives K (0x00, OpMode 10b, FS row 01/1/10) for LPARA_T_RWAKE = 10 ms, then DV_RESM waits for the host's EOP. Idle before the K: from HS the path is 3.0 ms idle + 0.4 ms FSCHK + 1.8 ms = 5.2 ms (meets 5 ms); from full speed the path is DV_FS -> DV_SUSP after 3.0 ms + 1 cycle, then 1.8 ms, so the K starts 4.8 ms + 2 cycles after the end of the last bus activity (288,002 cycles at 60 MHz instead of >= 300,000). The 10 ms drive is inside 1-15 ms. The comment at lines 62-63 assumes the HS path only.",
+   "expected": "HDS REQ-FUNC-019; USB 2.0 7.1.7.7: a device must not drive resume before the bus has been idle for 5 ms (TWTRSM) and drives it 1-15 ms (TDRSMUP).",
+   "result": "issue",
+   "related": [
+    "PB-D05"
+   ]
+  },
+  {
+   "id": "RI-D07",
+   "title": "Host resume, remote-wake detection in suspend, SOF after resume",
+   "reqs": [
+    "REQ-FUNC-020"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:72-75",
+    "rtl/m_usb2_spd.sv:479-501",
+    "rtl/m_usb2_spd.sv:609-610",
+    "rtl/m_usb2_spd.sv:754-755",
+    "rtl/m_usb2_spd.sv:795-799",
+    "rtl/m_usb2_spd.sv:887-900",
+    "rtl/m_usb2_spd.sv:986-991"
+   ],
+   "behaviour": "HP_EN -> HP_SUSP on port_susp (or host LPM ack); HP_SUSP loads reg_htmr = 4 ms. In HP_SUSP the port_res edge, or a K of the port speed (01b on a low-speed port) stable for 3 us, enters HP_RESM; the host K therefore starts ~3 us + 1 cycle after the device K, well inside the 1 ms limit. HP_RESM loads 20 ms (1,200,000 cycles at 60 MHz), drives 0x00 with OpMode 10b on the FS/LS row (01/1/10 or 10/1/10), then HP_EN: an HS port goes straight to the HS row 00/0/00 (transition to HS idle), an FS/LS port to its normal row; the EOP after a FS/LS resume is left to the PHY at the end of the OpMode-10 transmit. o_host_quiet holds SOF only in SUSP/RESM, so the first SOF follows within one frame, far below 3 ms. reg_evt_resume is set on RESM -> EN. The OpMode/XcvrSelect change happens in the same cycle as TXValid falls (see PB-D11).",
+   "expected": "HDS REQ-FUNC-020 and 10.1.2 RESUME; USB 2.0 7.1.7.7: resume >= 20 ms (TDRSMDN), end with LS EOP (FS/LS) or HS idle (HS), SOF within 3 ms (TRSMRCY), reflect a remote wake within 1 ms (TURSM).",
+   "result": "pass",
+   "related": [
+    "PB-D11"
+   ]
+  },
+  {
+   "id": "RI-D08",
+   "title": "Dual-role selection and role-change rule",
+   "reqs": [
+    "REQ-FUNC-023"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:262-265",
+    "rtl/m_usb2_spd.sv:689-695",
+    "rtl/m_usb2_spd.sv:808-815",
+    "rtl/m_usb2_spd.sv:977-980"
+   ],
+   "behaviour": "w_role_host is 1/0 for fixed-role builds; for PARA_USB2_ROLE = 2 it is ctrl[4] when the override ctrl[3] is set, else ~i_iddig (iddig 0 = mini-A = host). reg_role_host follows w_role_host only in a cycle where both FSMs are in their OFF state, and then pulses reg_evt_role. The device FSM is OFF only when soft_conn, VBUS valid, core_en or the device role is missing; the host FSM is OFF when port power, VBUS valid, core_en or pwr_en is missing, or after a disconnect. Thus a device->host switch needs the B-session to end (VBUS lost) or soft disconnect; a host->device switch needs a detach or port power off. o_drv_vbus is reg_role_host & vbus_drv & pwr_en, so VBUS drops as soon as the role becomes device; id_pullup is driven in dual-role builds. The rule 'after session end and detach' is met for UTMI+; it depends on the FS/LS disconnect detection in HP_EN (PB-D04: an FS device on an enabled port never lets HP_EN reach OFF, so the role stays host until software removes port power), and on the ULPI ID decode (PB-D06).",
+   "expected": "HDS REQ-FUNC-023, DEC-009 (role changes only while detached); OTG 2.0 ID semantics (mini-A host, mini-B device), CSR override.",
+   "result": "pass",
+   "related": [
+    "PB-D04",
+    "PB-D06"
+   ]
+  },
+  {
+   "id": "RI-D09",
+   "title": "Over-current filter, power-off latch and restore",
+   "reqs": [
+    "REQ-FUNC-034"
+   ],
+   "rtl": [
+    "rtl/m_usb2_ocp.sv:54-111",
+    "rtl/m_usb2_core.sv:640-663",
+    "rtl/m_usb2_spd.sv:436-440"
+   ],
+   "behaviour": "i_ovrcur_n passes the library 2FF synchronizer (reset value 1 = inactive). w_oc_in = ~sync & oc_en. reg_cnt increments on every active cycle and clears on any inactive cycle; when reg_cnt >= PARA_USB2_OC_FILT-1 (15) in an active cycle, w_act_nxt = 1, so reg_act and reg_off rise and reg_pwr_en falls at the same edge: with the pin sampled low at edges E0..E15, o_vbus_pwr_en is low after E16 (1 cycle after the 16th low sample, 2 sync cycles included in the 16), within the 2-cycle limit. A 15-cycle glitch never reaches the threshold. o_oc_evt is the one-cycle rising edge of the filtered flag; oc_act = reg_act. reg_off holds while the flag is active (BUG-003) and clears only when ocur (CSR flag) and vbus_drv are both 0; o_vbus_pwr_en = vbus_drv & ~off, so power returns only after software clears ocur and writes vbus_drv 0 then 1. pwr_en crosses to CLK-PHY by a 2FF (core:654-663) and forces the host FSM to HP_OFF (spd:438). Reset puts power off (safe).",
+   "expected": "HDS REQ-FUNC-034, 6.3 over-current row, CDC-006; USB 2.0 7.2.1.2.1.",
+   "result": "pass",
+   "related": []
+  },
+  {
+   "id": "RI-D10",
+   "title": "DrvVbus follow (UTMI+ pin and ULPI OTG Control)",
+   "reqs": [
+    "REQ-FUNC-041"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:974-979",
+    "rtl/m_usb2_phyif_utmi.sv:162",
+    "rtl/m_usb2_phyif_ulpi.sv:180-192",
+    "rtl/m_usb2_phyif_ulpi.sv:203-219",
+    "rtl/m_usb2_core.sv:951-954"
+   ],
+   "behaviour": "o_drv_vbus = reg_role_host & hport[3] & i_pwr_en (pwr_en synchronized into CLK-PHY by 2 flops), combinational to o_utmi_drvvbus: the pin follows the power-off state 2 CLK-PHY cycles after o_vbus_pwr_en falls (limit 4). In ULPI, w_otg_want bit 5 = DrvVbus and bit 6 = DrvVbus & ext_vbus; a mismatch with the shadow reg_otg_wr makes w_op_start schedule an OTG Control write (after any pending Function Control write) as soon as the adapter is idle, dir is low, the link is idle and the PHY is not asleep (w_lp_hold). While the PHY is in low power (port suspended, clock stopped) the write waits for a wake, and no wake source includes the over-current event (wake request = rmt_wake/port_res/soft reset only), so with option B of HDS 14.5 (CPEN switching VBUS) the power stays on until software resumes the port.",
+   "expected": "HDS REQ-FUNC-041 (UTMI+ within 4 CLK-PHY cycles; ULPI register write as soon as the PHY clock runs, o_vbus_pwr_en alone until then); HDS 14.5.6 item 2 option B.",
+   "result": "pass",
+   "related": [
+    "F-D07"
+   ]
+  },
+  {
+   "id": "RI-D11",
+   "title": "ULPI TX CMD, RX CMD decode, register read/write and aborts",
+   "reqs": [
+    "REQ-IF-003"
+   ],
+   "rtl": [
+    "rtl/m_usb2_phyif_ulpi.sv:176-200",
+    "rtl/m_usb2_phyif_ulpi.sv:221-287",
+    "rtl/m_usb2_phyif_ulpi.sv:292-395",
+    "rtl/m_usb2_phyif_ulpi.sv:421-456",
+    "rtl/m_usb2_phyif_ulpi.sv:476-528"
+   ],
+   "behaviour": "IDLE starts a transmit (w_tx_go: stream valid, dir and the previous dir low, no pending mode write) by driving TX CMD 0x40 | i_tx_data[3:0] and consuming the first stream byte (o_tx_ready=1); TXCMD waits for nxt, then each nxt loads the next byte; nxt with no more data sets stp for one cycle (STP state). dir high in TXCMD/TXDATA aborts (o_tx_abort, bus value 0, back to IDLE). Register operations start only from IDLE with a free bus and an idle link: immediate command 0x80/0xC0 | addr, or extended 0xAF/0xEF + address byte; write data on nxt then stp; read: RRD1 waits for the turnaround (dir rises with nxt low) and captures the data in RRD2; dir with nxt (USB receive) or a time-out of PARA_USB2_ULPI_RD_TMO cycles aborts and the operation is retried because its request stays pending. Function Control (04h) = {0, SuspendM, Reset 0, OpMode, TermSelect, XcvrSelect} and OTG Control (0Ah) = {UseExtVbusInd 0, DrvVbusExt, DrvVbus, ChrgVbus, DischrgVbus, DmPd, DpPd, IdPullup} are rewritten whenever the wanted value differs from the shadow; the shadows start at FFh so both are written after hard reset. RX CMD: w_rx_cmd = dir & dir_d & ~nxt (not in RRD2): LineState [1:0], VbusState [3:2], RxEvent [5:4] (01 active, 11 error, 10 HostDisconnect), ID = ~data[6]. The output enable is the registered ~dir, so the link stops driving at the end of the turnaround cycle. Defects: the RX CMD decode is not gated in low power, when dir is high and data carries the low-power signals (PB-D07); the ID bit is inverted (PB-D06); a stream whose first byte is FFh (Test_J) is sent with TX CMD 0x4F instead of NOPID 0x40 (PB-D09).",
+   "expected": "HDS REQ-IF-003, 6.3 ULPI rows, 10.1.7; ULPI 1.1 sections 3.8 (TX CMD 01b+PID, NOPID 40h; RX CMD byte Table 7; register read/write; abort by dir), 4.",
+   "result": "issue",
+   "related": [
+    "PB-D06",
+    "PB-D07",
+    "PB-D09",
+    "F-D06"
+   ]
+  },
+  {
+   "id": "RI-D12",
+   "title": "ULPI response time through the adapter",
+   "reqs": [
+    "REQ-IF-004"
+   ],
+   "rtl": [
+    "rtl/m_usb2_phyif_ulpi.sv:189-192",
+    "rtl/m_usb2_phyif_ulpi.sv:222-225",
+    "rtl/m_usb2_phyif_ulpi.sv:477-505"
+   ],
+   "behaviour": "Receive: data bytes are registered once (reg_rx_d/reg_rx_dv) and RxActive falls on the cycle after dir falls or on an RX CMD with RxActive 0, so the link sees the packet end 1-2 cycles after the PHY. Transmit: a stream request starts the TX CMD in the next cycle if the bus is free and no mode write is pending. A pending Function/OTG Control write or a user register operation that started before the request delays the TX CMD by up to the length of that operation (3-4 cycles for a write, up to RCMD + PARA_USB2_ULPI_RD_TMO + 2 cycles for a read that times out). User register operations are gated by i_link_idle at their start only. Whether the 192 bit-time HS limit holds with the PHY pipeline and a worst-case register read in front of a handshake is a timing measurement that cannot be decided from the code alone; TEST-004 claims it.",
+   "expected": "HDS REQ-IF-004, REQ-FUNC-006/014 (8-192 bit-time turnaround incl. PHY delay).",
+   "result": "not-assessable",
+   "related": []
+  },
+  {
+   "id": "RI-D13",
+   "title": "ULPI low power entry, wake detector and exit",
+   "reqs": [
+    "REQ-IF-011",
+    "REQ-RESET-002"
+   ],
+   "rtl": [
+    "rtl/m_usb2_phyif_ulpi.sv:188-198",
+    "rtl/m_usb2_phyif_ulpi.sv:460-474",
+    "rtl/m_usb2_phyif_ulpi.sv:496-503",
+    "rtl/m_usb2_phyif_ulpi.sv:509-512",
+    "rtl/m_usb2_ulpilp.sv:31-99",
+    "rtl/m_usb2_core.sv:951-963",
+    "rtl/m_usb2_core.sv:1741"
+   ],
+   "behaviour": "Entry: the speed engine drives SuspendM 0 in DV_SUSP/HP_SUSP after 8 quiet crossing cycles; the adapter writes Function Control with bit 6 = 0 and the shadow reg_fc_wr[6] becomes 0, so o_lp_active = 1 and w_lp_hold = 1 (no register operation starts). Exit: m_usb2_ulpilp (CLK-BUS) sets reg_stp when its synchronized lp flag is 1 and i_wake_req = (rmt_wake & rmt_wake_en & device) | (port_res & host) | soft_busy; o_ulpi_stp = reg_stp | (stp_lp & w_lp_hold) is therefore driven asynchronously; when dir falls (CLK-PHY running again) reg_lp_woke sets and the gate releases stp in the next cycle, and ulpilp clears its flop after seeing synchronized dir high then low. One wake per low power period. Gaps: ulpilp has only i_ulpi_dir as pin input (DEC-004); LineState on data[1:0] and the interrupt on data[3] are not watched, so a host resume K, a bus reset SE0, a device remote-wake K or a disconnect cannot wake a PHY that stopped its clock (PB-D08); a suspended ULPI device therefore cannot be reset from suspend (REQ-RESET-002) or resumed by the host. While dir is high in low power the RX CMD decoder keeps sampling data[7:0] as RX CMDs (PB-D07). For UTMI+ builds REQ-RESET-002 is met: DV_SUSP -> DV_RST on SE0 stable 3 us after J (reg_susp_j), with m_usb2_utmilp raising SuspendM on the SE0.",
+   "expected": "HDS REQ-IF-011, 6.3 'ULPI low power mode' row, 10.1.7 UL_LP/UL_WAKE, 14.5.5 (link reads LineState on DATA0/1 and int on DATA3 through ulpilp); ULPI 1.1 3.9; REQ-RESET-002 / USB 2.0 7.1.7.5 reset from suspend.",
+   "result": "issue",
+   "related": [
+    "PB-D08",
+    "PB-D07",
+    "F-D01",
+    "F-D02"
+   ]
+  },
+  {
+   "id": "RI-D14",
+   "title": "PHY mode rows (XcvrSelect, TermSelect, OpMode, pull-downs) and change on idle",
+   "reqs": [
+    "REQ-IF-012"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:808-914",
+    "rtl/m_usb2_spd.sv:917-950",
+    "rtl/m_usb2_spd.sv:1015-1020",
+    "rtl/m_usb2_phyif_ulpi.sv:176-192"
+   ],
+   "behaviour": "p_com_mode gives, per state: DV_OFF 01/0/01 pd 00; DV_FS/RST/FSCHK/RESM 01/1/00; DV_CHK/CHJ 00/1/10; DV_HS 00/0/00; DV_SUSP 01/1/00 SuspendM by reg_sq; DV_RWAKE 01/1/10; HP_OFF/DBNC/CONN 01/1/00 pd 11; HP_SE0/RSTW 00/0/00; HP_LISTK/CHIRP 00/0/10; HP_EN 00/0/00, 01/1/00 or 10/1/00 by speed; HP_SUSP 01/1/00 or 10/1/00; HP_RESM 01/1/10 or 10/1/10; test streams force OpMode 10; loopback 01/1/01. OpMode 11b and XcvrSelect 11b are never produced; the PIPE_MODE reset value is the non-driving row; every row matches the HDS 6.3 table (BUG-050/051 fixes complete). The chirp/resume/test streams start only one cycle after OpMode 10b is on the pins (reg_mode_rdy) and the ULPI transmit waits for the mode write (BUG-027). Not met: (a) HP_EN -> HP_SUSP / HP_SE0 follow the CSR edge in the same cycle, without checking that the link is idle, so a packet in flight sees XcvrSelect/TermSelect change (PB-D10); (b) at DV_RWAKE -> DV_RESM and HP_RESM -> HP_EN, TXValid falls and OpMode/XcvrSelect change in the same cycle (PIPE_MODE 0), while the HDS row says OpMode returns to 00b only after the TX end delay (PB-D11).",
+   "expected": "HDS REQ-IF-012, table of 6.3, DEC-048; UTMI 1.05 / ULPI 1.1 Table 40; UTMI+ rule: no OpMode/XcvrSelect change while transmitting (6.3 UTMI+ transmit row).",
+   "result": "issue",
+   "related": [
+    "PB-D10",
+    "PB-D11"
+   ]
+  },
+  {
+   "id": "RI-D15",
+   "title": "ULPI ID from RX CMD bit 6 and OTG Control initialization",
+   "reqs": [
+    "REQ-IF-013"
+   ],
+   "rtl": [
+    "rtl/m_usb2_phyif_ulpi.sv:180",
+    "rtl/m_usb2_phyif_ulpi.sv:486",
+    "rtl/m_usb2_phyif_ulpi.sv:496-503",
+    "rtl/m_usb2_phyif_ulpi.sv:521",
+    "rtl/m_usb2_spd.sv:263-265",
+    "rtl/m_usb2_spd.sv:813-815"
+   ],
+   "behaviour": "OTG Control is written automatically: IdPullup = 1 in dual-role builds (w_id_pullup), DpPulldown/DmPulldown = reg_role_host, DrvVbus as in RI-D10. reg_iddig resets to 1 (B-device) and is loaded on every RX CMD with ~i_ulpi_data[6]. The speed engine takes host role when iddig = 0. Thus an RX CMD with ID = 1 (ID pin floating, mini-B or no cable, which is what the ULPI ID bit reports, and also what the project's ULPI PHY BFM sends: rxcmd = {0, v_iddig, ...} with v_iddig = 1 for mini-B) makes reg_iddig = 0 and the core a host; a mini-A plug (ID = 0) makes it a device. There is no 50 ms qualification after IdPullup is written: the first RX CMD after reset is used at once (only the 'both FSMs OFF' rule limits the effect). ULPI builds in the regression are device-only or host-only, so the decode is never exercised (TEST-031 runs in host_ulpi_axim).",
+   "expected": "HDS REQ-IF-013; ULPI 1.1 Table 7 RX CMD bit 6 'ID: value of IdGnd (UTMI+ IdDig), valid 50 ms after IdPullup = 1'; HDS 4.x i_utmi_iddig: 0 = mini-A, 1 = mini-B.",
+   "result": "issue",
+   "related": [
+    "PB-D06",
+    "F-D03"
+   ]
+  },
+  {
+   "id": "RI-D16",
+   "title": "UTMI+ SuspendM wake without CLK-PHY (m_usb2_utmilp)",
+   "reqs": [
+    "REQ-IF-015"
+   ],
+   "rtl": [
+    "rtl/m_usb2_utmilp.sv:70-181",
+    "rtl/m_usb2_phyif_utmi.sv:156",
+    "rtl/m_usb2_spd.sv:955-969",
+    "rtl/m_usb2_core.sv:889-896",
+    "rtl/m_usb2_core.sv:1741"
+   ],
+   "behaviour": "LineState and the CLK-PHY flop reg_suspend_n cross by 2FF library synchronizers into CLK-BUS. While synchronized suspend_n = 1 all state clears. When it is 0, the settle step arms only after LineState has been stable and non-SE0 for 4 cycles, storing it as the idle value; armed, a line different from idle for 4 cycles sets o_wake (line wake); a line wake with the engine still suspended clears after 4 cycles back at idle; the software request (rmt_wake & rmt_wake_en for a device, port_res for a host) sets o_wake once per suspend period. o_utmi_suspend_n = engine flop OR o_wake, and o_wake clears only when the synchronized engine flop is 1, so the pin cannot glitch low at the hand-off. Delay ~7 CLK-BUS cycles. Gap: the settle step never arms while the line is SE0; in HP_SUSP of a high-speed port the line is SE0 until the device reverts (up to 3.125 ms). If the device is unplugged during that window the line stays SE0, the detector never arms and never wakes, SuspendM is already low (reg_sq expired) and a PHY that stops CLK-PHY leaves HP_SUSP (and its 'SE0 after 4 ms = disconnect' exit) frozen: the disconnect is not reported until software resumes the port (PB-D12).",
+   "expected": "HDS REQ-IF-015, 6.3 SuspendM table, CDC-008, SVA-017; UTMI 1.05 p.21/p.48; REQ-FUNC-016 'a suspended port shall report a disconnect after SE0 for 2.5 us'.",
+   "result": "issue",
+   "related": [
+    "PB-D12"
+   ]
+  },
+  {
+   "id": "RI-D17",
+   "title": "Timer constants at 60/30 MHz and with PARA_USB2_TSCALE",
+   "reqs": [
+    "REQ-FUNC-011",
+    "REQ-FUNC-013",
+    "REQ-FUNC-016",
+    "REQ-FUNC-018"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:53-81",
+    "rtl/m_usb2_core.sv:132",
+    "rtl/m_usb2_cfgchk.sv:105-106"
+   ],
+   "behaviour": "All times are (us x PARA_USB2_CLK_MHZ) >> $clog2(TSCALE); CLK_MHZ is 60 for 8-bit and 30 for 16-bit UTMI (core:132). At TSCALE 1 every constant matches its HDS value at both clocks (RSTDET/FILT 3 us = 180/90 cycles, CHIRPK 1.2 ms, CHWAIT 2.5 ms, IDLE 3 ms, REVERT 400 us, RWIDLE 1.8 ms, RWAKE 10 ms, HCHIRP 50 us, HRSE0 3 ms, HRST 50 ms, HRSM 20 ms, HSUSPW 4 ms, DBNC 100 ms = 6,000,000 cycles < 2^28). LPARA_T_L1 (5 us) is not scaled, by design. The microsecond filters are scaled too: at TSCALE 256 and 60 MHz LPARA_T_RSTDET = LPARA_T_FILT = 180 >> 8 = 0 (also at 4096, and at 30 MHz). With reg_dtmr reloaded to 0 in DV_FS, any SE0 cycle, including the 2-bit SE0 of every full-speed EOP, satisfies w_ls_se0 & w_se0_det and moves the device to DV_RST; every 3-us filter (K detect, disconnect, chirp K/J) becomes 0. m_usb2_cfgchk accepts 256 and 4096.",
+   "expected": "HDS section 8 PARA_USB2_TSCALE (1, 16, 256, 4096; divides the millisecond timers), REQ-VER-002 ('every millisecond-scale timer'), DEC-009.",
+   "result": "issue",
+   "related": [
+    "PB-D13"
+   ]
+  },
+  {
+   "id": "RI-D18",
+   "title": "Completeness of the BUG-050..053 and BUG-064 fixes",
+   "reqs": [
+    "REQ-IF-012",
+    "REQ-IF-015",
+    "REQ-IF-011"
+   ],
+   "rtl": [
+    "rtl/m_usb2_spd.sv:749-753",
+    "rtl/m_usb2_spd.sv:808-914",
+    "rtl/m_usb2_spd.sv:925-965",
+    "rtl/m_usb2_utmilp.sv:99-160",
+    "rtl/m_usb2_phyif_ulpi.sv:188-198",
+    "rtl/m_usb2_phyif_ulpi.sv:433-474",
+    "rtl/m_usb2_core.sv:904-954"
+   ],
+   "behaviour": "BUG-050: all five rows and the PIPE_MODE reset row are as in DEC-048 (checked state by state, RI-D14); OTG bit 6 = DrvVbus & ext_vbus. BUG-051: HP_RSTW -> HP_EN without a handshake keeps LS (reg_speed 2) else FS, no line sampling. BUG-052: m_usb2_utmilp present and wired (o_utmi_suspend_n = engine OR wake); G-1 HP_SUSP exits on K of the port speed and on SE0 after 4 ms; G-2 chirp 1.2 ms. Residual: the detector cannot arm on SE0 (PB-D12). BUG-053: reg_sq waits for 8 quiet crossing cycles only for the first fall in a suspend period. BUG-064: u_phyif is reset by w_rst_n_phy only; i_soft_phy sets reg_resync and the shadows are reset to FFh from an idle adapter with an awake PHY (reg_fc_wr[6] = 1); while SuspendM is 0 and dir has not fallen, w_lp_hold blocks w_op_start and passes the low-power stp; the soft reset joins the ulpilp wake request. After a soft reset of a sleeping PHY the engine wants SuspendM 1, the FC write happens after the wake (lp_woke), then the resync rewrites both registers; the sequence closes. The fixes are complete for what they target; they do not address the missing ULPI line wake (PB-D08).",
+   "expected": "verification/docs/bugs.md BUG-050..053, BUG-064; DEC-048, DEC-049, DEC-054.",
+   "result": "pass",
+   "related": []
+  }
+ ],
+ "pbs": [
+  {
+   "id": "PB-D01",
+   "title": "Host does not listen for the device chirp during the first 3 ms of port reset",
+   "location": "rtl/m_usb2_spd.sv:458-470",
+   "trigger": "Host role, HS-capable device attached at full speed (normal first enumeration). Software writes prst. At T0 the port enters HP_SE0; the device detects SE0 after 2.5 us and drives Chirp K for TUCH = 1.0 ms or more (this IP's own device: T0+3 us to T0+1.203 ms).",
+   "behaviour": "HP_SE0 waits for reg_htmr = LPARA_T_HRSE0 (3 ms) without looking at LineState; only HP_LISTK (3 ms to 5.5 ms after T0) tests w_ls_k. A device chirp that ended before 3 ms is never detected, HP_LISTK times out into HP_RSTW and the port is enabled at full speed. Two instances of this IP (host + device) never reach high speed. The verification device model starts its chirp at 3.3 ms (hostlib.py line 43), which hides the defect.",
+   "expected": "USB 2.0 7.1.7.5: the hub/host must detect a device Chirp K >= 2.5 us (TFILT) that starts any time after the device sees the reset and lasts 1.0 ms (TUCH) up to TUCHEND = 7.0 ms after T0; HDS REQ-FUNC-012 and 10.1.2 CHIRP_DET ('watches for the device Chirp K' from the start of the reset).",
+   "impact": "High-speed enumeration as a host fails with every device whose chirp ends before T0+3 ms (common case for a full-speed-idle device), the port runs at full speed only. Primary function broken.",
+   "severity": "Blocker",
+   "confidence": "FACT",
+   "confirm": "Directed test: host build, device model chirps K from T0+5 us for 1.1 ms, expect hsts.port_speed = 0; or a back-to-back simulation of the host build against the device build of this IP. SVA: (state==HP_SE0 && device K stable 2.5 us) |-> ##[1:6000] state==HP_CHIRP.",
+   "items": [
+    "RI-D02"
+   ],
+   "fix": "Listen from the start of the reset: let HP_SE0 go to HP_LISTK at once for a non-LS port (or test the K inside HP_SE0), and make the listen window cover TUCHEND (e.g. 7 ms + margin from T0, reg_atmr still counts the 50 ms). E.g. ENUM_ST_HP_SE0: if (i_hport[21] | (reg_speed==2'd2)) nxt = HP_RSTW; else nxt = HP_LISTK; with reg_htmr <= T_LISTW (7.2 ms) on entry of HP_LISTK."
+  },
+  {
+   "id": "PB-D02",
+   "title": "Host starts its K/J chirps while the device Chirp K is still on the bus",
+   "location": "rtl/m_usb2_spd.sv:463-474",
+   "trigger": "Host role, device Chirp K present when HP_LISTK starts (e.g. HS device reset from HS idle chirps at ~3.1-4 ms, or a device with a long chirp up to 7 ms).",
+   "behaviour": "HP_LISTK moves to HP_CHIRP in the cycle w_ls_k has been stable for 3 us, and HP_CHIRP immediately drives K then J every 50 us. There is no state that waits for the end of the device K. The host J chirps collide with the device K (both drive current), and the whole host sequence (~650 us) can be over before the device stops chirping and starts counting; the device then times out to full speed while the host counted 6 pairs and enables the port at HS (reg_speed 0).",
+   "expected": "USB 2.0 7.1.7.5: the hub begins the alternating sequence after the device chirp K ends, within 100 us of its end (TWTDCH); HDS REQ-FUNC-012 'within 100 us of the end of the device chirp'.",
+   "impact": "HS detection fails or ends with a speed mismatch (host HS, device FS) for devices whose chirp is still active when the host detects it.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed test: device model holds K for 2 ms from the start of HP_LISTK and only counts host chirps after its K ends; expect the host to start its first K within 100 us after the device K ends. SVA: (state==HP_CHIRP) |-> device_k_ended.",
+   "items": [
+    "RI-D02"
+   ],
+   "fix": "Add a state between LISTK and CHIRP (e.g. HP_KEND) entered on the filtered K, left when LineState is no longer K (SE0 for a few cycles), with a 100 us guard timer; drive the host chirp only from there. Keep a time-out to HP_RSTW if the K lasts beyond TUCHEND."
+  },
+  {
+   "id": "PB-D03",
+   "title": "Host chirp sequence ends ~45 ms before the end of the 50 ms reset",
+   "location": "rtl/m_usb2_spd.sv:471-478",
+   "trigger": "Host role, successful handshake: HP_CHIRP exits after 6 K-J pairs (~650 us) at about T0+3.7 ms, then HP_RSTW holds SE0 (00/0/00) until reg_atmr = 0 at T0+50 ms.",
+   "behaviour": "After K-J-K-J-K-J the device is in HS Default with HS terminations and sees ~46 ms of HS idle. A compliant device (and this IP's own DV_HS, lines 400-411) reverts to FS after 3.0 ms of idle, samples SE0 (host 45 ohm terminations still on) as a reset, chirps again and, receiving no host chirps (HP_RSTW ignores the line), falls back to FS. At T0+50 ms HP_RSTW -> HP_EN with reg_cnt_kj >= 6, so reg_speed stays 0 and the host enables the HS row while the device runs FS.",
+   "expected": "USB 2.0 7.1.7.5: the hub continues the alternating Chirp K/J sequence until 100-500 us (TDCHSE0) before the end of reset; HDS REQ-FUNC-012 and 10.1.2 CHIRP_TX 'ends 100 to 500 us before reset end'.",
+   "impact": "Every host HS enumeration ends in a speed mismatch (no communication) with devices that implement the 3 ms HS-idle reversion; HS host operation unusable.",
+   "severity": "Blocker",
+   "confidence": "FACT",
+   "confirm": "Back-to-back simulation host build vs device build of this IP at TSCALE 1 or 16; or extend the device model with the 3 ms HS idle reversion. SVA: (state==HP_RSTW && reg_cnt_kj>=6) |-> reg_atmr <= T_500us.",
+   "items": [
+    "RI-D02",
+    "RI-D01"
+   ],
+   "fix": "Keep HP_CHIRP running (K/J units of 50 us) until reg_atmr falls below LPARA_T_CHEND (e.g. 300 us x MHz) and the current unit is complete, then HP_RSTW for the rest: in HP_CHIRP 'if ((reg_cnt_kj >= 6) & reg_hchirp_j & (reg_atmr <= LPARA_T_CHEND)) nxt = HP_RSTW'; saturate reg_cnt_kj."
+  },
+  {
+   "id": "PB-D04",
+   "title": "No full-speed/low-speed disconnect detection in HP_EN",
+   "location": "rtl/m_usb2_spd.sv:479-486",
+   "trigger": "Host role, port enabled at FS or LS (reg_speed 1 or 2), device unplugged: LineState becomes SE0 under the host pull-downs and stays SE0.",
+   "behaviour": "HP_EN leaves only on i_hostdisc & (reg_speed == 0), port_susp or prst. With reg_speed != 0 the SE0 is ignored: no disconnect event, port_en stays 1, port_conn stays 1, the host engine keeps sending SOF/keep-alive and transactions that time out, and the dual-role switch stays blocked because HP_OFF is never reached.",
+   "expected": "HDS REQ-FUNC-016 and 10.1.2 (EN_FS/EN_LS -> NODEV on 'SE0 > 2.5 us'); USB 2.0 7.1.7.3 (TDDIS 2.0-2.5 us).",
+   "impact": "Unplug of an FS/LS device is not reported to software; reconnect needs a software port power cycle; dual-role switching hangs.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed test: FS and LS port enabled, drive SE0 for 3 us, expect irq_raw.disc and hsts.port_conn = 0 within 3 us; SVA: (state==HP_EN && speed!=0 && SE0 for 3 us) |=> state==HP_OFF.",
+   "items": [
+    "RI-D04",
+    "RI-D08"
+   ],
+   "fix": "Add the SE0 term: casez ({(i_hostdisc & (reg_speed==2'd0)) | ((reg_speed!=2'd0) & w_ls_se0 & (reg_flt=='0)), w_edge_psusp, w_edge_prst}). The 3 us filter rejects FS EOP (167 ns) and LS EOP/keep-alive (1.33 us)."
+  },
+  {
+   "id": "PB-D05",
+   "title": "Full-speed device can drive remote-wake K after 4.8 ms of idle",
+   "location": "rtl/m_usb2_spd.sv:68",
+   "trigger": "Device role at full speed, rmt_wake_en = 1, software writes rmt_wake before or right after suspend. The bus goes idle at t=0.",
+   "behaviour": "DV_FS -> DV_SUSP at 3.0 ms + 1 cycle (reg_atmr), reg_dtmr = LPARA_T_RWIDLE = 1.8 ms, DV_RWAKE when reg_dtmr = 0: K starts at 4.8 ms + 2 cycles (288,002 cycles at 60 MHz). The HS path adds the 400 us FSCHK and is compliant (5.2 ms).",
+   "expected": "USB 2.0 7.1.7.7 TWTRSM: the device must not send resume until the bus has been idle for 5 ms; HDS REQ-FUNC-019.",
+   "impact": "Compliance violation of the remote-wakeup timing for FS devices (the host may miss or reject the early wake; USB-IF test fails).",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Directed FS test: write rmt_wake before suspend, measure the time from the last bus activity to the first K, expect >= 5 ms (cg_wake.early_req at FS).",
+   "items": [
+    "RI-D06"
+   ],
+   "fix": "Use 2.0 ms + margin: LPARA_T_RWIDLE = (32'd2050 * CLK_MHZ) >> SH, or load reg_dtmr with T_RWIDLE + T_REVERT when entering DV_SUSP from DV_FS, so both paths give >= 5 ms."
+  },
+  {
+   "id": "PB-D06",
+   "title": "ULPI ID bit of the RX CMD is inverted",
+   "location": "rtl/m_usb2_phyif_ulpi.sv:499",
+   "trigger": "Dual-role ULPI build (m_usb2_top_ulpi_* default PARA_USB2_ROLE = 2), no role override, IdPullup set; PHY sends an RX CMD with bit 6 = 1 (ID floating: mini-B plug or no cable).",
+   "behaviour": "reg_iddig <= ~i_ulpi_data[6] = 0, w_role_host = ~i_iddig = 1: once both FSMs are OFF the core becomes host, enables pull-downs and drives DrvVbus when software powers the port; with a mini-A plug (bit 6 = 0) it becomes a device. The project's own ULPI PHY BFM builds the RX CMD as {0, v_iddig, ...} with v_iddig = 1 for mini-B (tb_usb2_ulpi_axim.sv:61, ulpi_phy_bfm.sv:40), so the RTL also disagrees with the testbench convention; no ULPI dual-role build is in the regression.",
+   "expected": "ULPI 1.1 Table 7: RX CMD bit 6 'ID' = IdGnd = UTMI+ IdDig (0 = A-device/mini-A, 1 = B-device), valid 50 ms after IdPullup; HDS REQ-IF-013, REQ-FUNC-023.",
+   "impact": "Dual-role ULPI products take the wrong role: VBUS driven towards a host (mini-B cable) or no host function with a mini-A cable.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Build dual_ulpi_axim, BFM sends RX CMD with ID = 1 then 0, read u2_sts.role / id_a_plug; expect device then host.",
+   "items": [
+    "RI-D15",
+    "RI-D11",
+    "RI-D08"
+   ],
+   "fix": "reg_iddig <= i_ulpi_data[6]; and qualify the ID with a 50 ms timer started when the OTG Control write with IdPullup = 1 completes (hold the reset value until then)."
+  },
+  {
+   "id": "PB-D07",
+   "title": "RX CMD decoder samples the low-power signals as RX CMD bytes",
+   "location": "rtl/m_usb2_phyif_ulpi.sv:223",
+   "trigger": "ULPI build enters low power: after the Function Control write with SuspendM = 0 the PHY holds dir high, nxt low and drives LineState on data[1:0], int on data[3], others reserved (ULPI 1.1 3.9; HDS 6.3 and 10.1.7 UL_LP). CLK-PHY runs for at least a few cycles after dir rises (and keeps running on PHYs that do not stop it).",
+   "behaviour": "w_rx_cmd = dir & dir_d & ~nxt & (state != RRD2) has no low-power gating, so every cycle with the clock running loads reg_vbus_state <= {int, reserved} (00 when no interrupt -> o_vbusvalid 0, o_sessend 1), reg_iddig <= ~data[6], reg_hostdisc <= (data[5:4] == 10), reg_rx_active <= data[4]. With vbusvalid 0 the device FSM goes to DV_OFF (disconnect event, pull-up row requested) and the host FSM to HP_OFF (disconnect event); in a dual-role build both FSMs are OFF and the role can flip from the garbage ID. The state is frozen in that condition when the clock stops and is wrong after the wake until the next real RX CMD.",
+   "expected": "HDS 10.1.7 UL_LP (data[3:0] carry the low power signals, no RX CMD); ULPI 1.1 3.9: in low power mode data is not an RX CMD; only LineState/int are meaningful.",
+   "impact": "Suspend in ULPI builds loses the connection state (device sees VBUS loss, host reports disconnect), breaking resume; spurious disconnect/role interrupts.",
+   "severity": "Major",
+   "confidence": "FACT",
+   "confirm": "Upgrade the ULPI PHY BFM to hold dir high with the Table-9 low-power mapping during low power; run gen_dev_suspend_lpm_reset:ulpi and the host suspend test; expect no disc event and no role event.",
+   "items": [
+    "RI-D11",
+    "RI-D13"
+   ],
+   "fix": "Gate the RX CMD decode with the low-power state: w_rx_cmd = ... & ~(~reg_fc_wr[6] & ~reg_lp_woke); in low power update only reg_linestate from data[1:0] (and optionally an int flag from data[3])."
+  },
+  {
+   "id": "PB-D08",
+   "title": "ULPI low power has no line wake (resume K, reset SE0, remote-wake K, disconnect)",
+   "location": "rtl/m_usb2_ulpilp.sv:31-99",
+   "trigger": "ULPI device or host port suspended; SuspendM = 0 written; the PHY stops CLK-PHY (allowed in ULPI low power, 8-bit mode). Then the host drives resume K (or a bus reset SE0), or, for a host port, the device signals remote wake or is unplugged.",
+   "behaviour": "m_usb2_ulpilp only synchronizes dir; its wake request is (rmt_wake & rmt_wake_en & device) | (port_res & host) | soft_busy (core:954, 1741). No line state on data[1:0] and no int on data[3] is watched, so nothing asserts stp; the PHY stays in low power, CLK-PHY stays stopped, the engine (CLK-PHY) never sees the K or SE0. The device does not resume and is not reset from suspend; the host does not answer the remote wake within 1 ms and does not report the disconnect. The ULPI BFM does not hold dir high in low power and keeps sending RX CMDs, so the regression cannot see it.",
+   "expected": "HDS REQ-IF-011 ('while the clock is stopped the wake detector of m_usb2_ulpilp in CLK-BUS shall watch LineState and the interrupt indication on data[3:0]'), 6.3 ULPI low power row, 10.1.7 UL_LP, 14.5.5; ULPI 1.1 3.9; REQ-RESET-002, REQ-FUNC-016/020. (DEC-004 says the opposite, see F-D01.)",
+   "impact": "Suspend/resume and reset-from-suspend do not work in ULPI builds with a PHY that stops its clock (TUSB1210 and most ULPI PHYs): a suspended device is lost until power cycle; primary function FEAT-012 broken for ULPI.",
+   "severity": "Blocker",
+   "confidence": "FACT",
+   "confirm": "BFM: on SuspendM = 0 hold dir high, stop the clock, drive LineState on data[1:0]; host model drives resume K for 20 ms; expect stp asserted, clock restarted, irq resume. Same with a reset SE0 (expect busrst).",
+   "items": [
+    "RI-D13"
+   ],
+   "fix": "Route i_ulpi_data[1:0] (and [3]) through 2FF synchronizers into m_usb2_ulpilp; on low-power entry store the idle LineState after a settle time (as m_usb2_utmilp does) and assert reg_stp when the line differs from idle for 4 CLK-BUS cycles or int = 1; keep the existing dir handshake to release stp. Revise DEC-004."
+  },
+  {
+   "id": "PB-D09",
+   "title": "Test_J stream is sent with TX CMD 4Fh instead of NOPID and loses its first byte",
+   "location": "rtl/m_usb2_phyif_ulpi.sv:300-302",
+   "trigger": "ULPI build, device or host Test_J (test mode 1): the stream is FFh bytes with OpMode 10b.",
+   "behaviour": "IDLE builds the TX CMD as 40h | i_tx_data[3:0] = 4Fh and consumes the first FFh byte as the PID. A PHY that honours the PID field transmits a PID byte {~F, F} = 0Fh before the J stream (4 J bits then 4 K bits in OpMode 10b) instead of a pure J. Chirp, resume and Test_K streams start with 00h and are correct (TX CMD 40h).",
+   "expected": "ULPI 1.1 3.8.2 / Table 8: chirp, resume and Test_J/Test_K use the NOPID TX CMD (40h) followed by the data bytes; USB 2.0 7.1.20 Test_J is a continuous J.",
+   "impact": "Short K glitch at the start of Test_J; PHY-dependent; compliance measurement of Test_J levels may be disturbed.",
+   "severity": "Minor",
+   "confidence": "INFERENCE",
+   "confirm": "ULPI build, set test mode 1, capture the TX CMD byte on the bus (expect 40h) and the first data byte (expect FFh).",
+   "items": [
+    "RI-D11"
+   ],
+   "fix": "Pass the speed-engine stream flag (w_ch_active) to the adapter and, when set, send 40h without consuming the first byte: w_data_nxt = i_ch ? 8'h40 : (8'h40 | i_tx_data[3:0]); w_tx_ready = ~i_ch."
+  },
+  {
+   "id": "PB-D10",
+   "title": "Port suspend/reset command changes the PHY row without waiting for the link to be idle",
+   "location": "rtl/m_usb2_spd.sv:479-486",
+   "trigger": "Host role, port enabled at HS, a bulk OUT packet is being transmitted (TXValid 1) when software writes port_susp (or prst).",
+   "behaviour": "w_edge_psusp / w_edge_prst move HP_EN to HP_SUSP / HP_SE0 in the next cycle regardless of i_link_idle or the host engine; p_com_mode changes XcvrSelect 00->01 and TermSelect 0->1 (or the reset row) while TXValid is high; o_host_quiet stops new packets but not the one in flight.",
+   "expected": "HDS REQ-IF-012 ('change them only while the bus is idle'), 6.3 UTMI+ transmit row ('never changes OpMode or XcvrSelect while transmitting'); USB 2.0 suspend should follow a completed transaction.",
+   "impact": "Truncated packet on the wire, PHY behaviour undefined for the mode change mid-transmit; HS device may see a corrupted packet before suspend.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "Directed: write port_susp while txvalid = 1; SVA: $changed(o_utmi_xcvrsel) |-> !o_utmi_txvalid && !i_utmi_rxactive.",
+   "items": [
+    "RI-D14"
+   ],
+   "fix": "Hold the command edge until the link is idle: use (w_edge_psusp & i_link_idle & ~i_bus_act) in HP_EN (the rwi bit stays set until taken, so nothing is lost); same for w_edge_prst."
+  },
+  {
+   "id": "PB-D11",
+   "title": "OpMode/XcvrSelect return to normal in the same cycle as TXValid falls after resume signaling",
+   "location": "rtl/m_usb2_spd.sv:422-429",
+   "trigger": "DV_RWAKE timer ends (DV_RWAKE -> DV_RESM) or HP_RESM ends (HP_RESM -> HP_EN), PARA_USB2_PIPE_MODE = 0.",
+   "behaviour": "o_ch_valid/o_ch_active are decoded from the current state, and so is the mode row: in the first cycle of the new state TXValid is 0 and OpMode is already 00b (and for an HS host port XcvrSelect 00, TermSelect 0). The PHY is still flushing its transmit pipeline in OpMode 10b; with OpMode 00b it may append an EOP or change termination while bits are on the wire. For the device this can put an SE0 on the bus while the host continues its resume K.",
+   "expected": "HDS 6.3 row DV_RWAKE: 'OpMode returns to 00b only after the TX end delay'; UTMI+ rule of 6.3: no OpMode/XcvrSelect change while transmitting.",
+   "impact": "PHY-dependent glitch at the end of resume signaling; possible false EOP/SE0 from the device during the host resume.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "SVA: $fell(o_utmi_txvalid) |-> o_utmi_opmode == 2'b10 for N cycles (N = PHY TX end delay); directed device remote-wake test with a PHY model that flushes its pipeline.",
+   "items": [
+    "RI-D14",
+    "RI-D07"
+   ],
+   "fix": "Add a short post-transmit hold (e.g. 8-16 CLK-PHY cycles counter started when o_ch_active falls) during which p_com_mode keeps the previous resume row; or wait for the PHY to report the end of transmit."
+  },
+  {
+   "id": "PB-D12",
+   "title": "UTMI+ wake detector never arms while the line is SE0 (disconnect during HS reversion window)",
+   "location": "rtl/m_usb2_utmilp.sv:115-126",
+   "trigger": "UTMI+ host build, HS port suspended (HP_SUSP, row 01/1/00, line SE0 until the device reverts within 3.125 ms); the device is unplugged before it reverts; the PHY stops CLK-PHY when SuspendM falls (reg_sq expires after 8 quiet cycles).",
+   "behaviour": "The settle step restarts its count whenever w_ls_sync == 00, so it never arms and never sets o_wake; the engine's 'SE0 after the 4 ms window' exit needs CLK-PHY, which is stopped. The disconnect is not reported and the port stays suspended until software writes port_res.",
+   "expected": "HDS REQ-FUNC-016 (a suspended port reports a disconnect after SE0 for 2.5 us), REQ-IF-015 (disconnect SE0 wakes the PHY).",
+   "impact": "Lost disconnect event in a corner case (detach within ~3 ms of suspend) with clock-stopping UTMI+ PHYs.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "t_dir_clkstop hostdisc variant: unplug 1 ms after port_susp of an HS port; expect irq disc within 4 ms + PHY clock start.",
+   "items": [
+    "RI-D16"
+   ],
+   "fix": "In m_usb2_spd keep SuspendM high in HP_SUSP while the line is SE0 (w_suspend_n = (reg_sq != 0) | w_ls_se0 for the host side), so SuspendM falls only after J is seen; the 4 ms window exit still reports the disconnect with the clock running."
+  },
+  {
+   "id": "PB-D13",
+   "title": "TSCALE 256 and 4096 reduce the microsecond filters to 0 cycles",
+   "location": "rtl/m_usb2_spd.sv:53-55",
+   "trigger": "Simulation build with PARA_USB2_TSCALE = 256 or 4096 (accepted by m_usb2_cfgchk), device role at full speed.",
+   "behaviour": "LPARA_T_RSTDET = LPARA_T_FILT = (3 x 60) >> 8 = 0. DV_FS reloads reg_dtmr with 0, so the 2-bit SE0 of the first full-speed EOP satisfies w_ls_se0 & w_se0_det and the device enters DV_RST; all 3 us line filters (K detect, disconnect, chirp K/J) also become one cycle.",
+   "expected": "HDS section 8 / REQ-VER-002: TSCALE divides the millisecond timers; the microsecond filters must keep their meaning.",
+   "impact": "Simulation-only (TSCALE must be 1 in a netlist): builds with 256/4096 behave wrongly and can give false passes/fails.",
+   "severity": "Minor",
+   "confidence": "FACT",
+   "confirm": "Elaborate a device build at TSCALE 256 and send one FS packet: busrst interrupt fires.",
+   "items": [
+    "RI-D17"
+   ],
+   "fix": "Do not scale the microsecond constants (T_RSTDET, T_FILT, T_HCHIRP, T_TPKT), or clamp the scaled value to the unscaled minimum; or restrict cfgchk to TSCALE 1 and 16."
+  }
+ ],
+ "findings": [
+  {
+   "id": "F-D01",
+   "area": "documentation",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "HDS section 3 line 241 (REQ-IF-011), 6.3 line 948, 10.1.7 UL_LP, 14.5.5 line 5489; HDS DEC-004 line 5834; rtl/m_usb2_ulpilp.sv:7-17,31",
+   "title": "HDS contradicts itself and the RTL on the ULPI low-power wake detector",
+   "detail": "REQ-IF-011, 10.1.7 and 14.5.5 say m_usb2_ulpilp watches LineState and the interrupt on data[3:0] through its synchronizers; DEC-004 says it watches dir only and the RTL implements DEC-004. 10.1.7 also lists states UL_RX, UL_LP, UL_WAKE and names reg_fsm_ulpi_if_current_state, none of which exist in RTL (RX and LP are handled outside the FSM).",
+   "owner": "specification",
+   "action": "Decide for REQ-IF-011 (needed for a correct product, see PB-D08), withdraw DEC-004, align 10.1.7 with the RTL states.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-D02",
+   "area": "verification_quality",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "verification/tests/usb20/hostlib.py:41-48; verification/env/tb/ulpi_phy_bfm.sv:40,90,95",
+   "title": "Host chirp and ULPI low-power tests are tailored to the RTL and miss real-device behaviour",
+   "detail": "The host bring-up drives the device chirp K at T0+3.3 ms for 1.6 ms (inside the RTL listen window), accepts host chirps while its own K is still forced, and does not model the device's 3 ms HS-idle reversion, so PB-D01..03 pass. There is no back-to-back host-vs-device run of this IP. The ULPI BFM keeps dir low in low power and still sends RX CMDs, unlike ULPI 1.1 3.9, so PB-D07/PB-D08 cannot be seen. TEST-006 claims FS disconnect coverage but HP_EN has no FS SE0 exit (PB-D04).",
+   "owner": "verification",
+   "action": "Add a spec-accurate device model (chirp from T0+2.5 us, 1.0-7 ms, 3 ms HS reversion), a host/device back-to-back test, an FS/LS unplug in HP_EN, and a ULPI BFM that holds dir high with the low-power data mapping and can stop its clock.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-D03",
+   "area": "verification_quality",
+   "severity": "Major",
+   "label": "FACT",
+   "locator": "HDS section 19 REQ-IF-013 row; verification/docs/plan_vplan.csv REQ-IF-013; verification/tests/usb20/testlist.csv:54-55",
+   "title": "REQ-IF-013 (ULPI ID) is mapped to a host-only ULPI build; no ULPI dual-role build is run",
+   "detail": "t_host_ulpi_ocp runs host_ulpi_axim (PARA_USB2_ROLE = 1), where the ID is ignored; the inverted decode (PB-D06) and the missing 50 ms validity of the ID are never exercised.",
+   "owner": "verification",
+   "action": "Add a dual_ulpi build and an ID test (A, B, change during session) with the 50 ms check.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-D04",
+   "area": "software_ease",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 11.2 S14 line 5232; HDS REQ-FUNC-011; rtl/m_usb2_spd.sv:736-741",
+   "title": "10 ms reset recovery is neither enforced by hardware nor stated in the software flow",
+   "detail": "HP_EN enables the port at once; the recovery time depends on software delaying sof_en/channels, but S14 only says 'wait for enum; sof_en = 1'. The test relies on the script waiting.",
+   "owner": "specification",
+   "action": "State in S14 that software waits 10 ms (TRSTRCY) after enum before the first request, or add a hardware hold of o_host_act.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-D05",
+   "area": "functions",
+   "severity": "Observation",
+   "label": "FACT",
+   "locator": "HDS REQ-FUNC-016; rtl/m_usb2_spd.sv:480",
+   "title": "HS HostDisconnect is taken as a level at any time, not at the SOF EOP",
+   "detail": "REQ-FUNC-016 says HostDisconnect is evaluated at each SOF; HP_EN uses i_hostdisc whenever it is 1. With PHYs that update it only at the SOF EOP this is equivalent; with a PHY that glitches it during other packets a false disconnect is possible.",
+   "owner": "specification",
+   "action": "Either align the requirement text with the RTL or qualify i_hostdisc with the host SOF EOP window.",
+   "verdict": "waive"
+  },
+  {
+   "id": "F-D06",
+   "area": "integration_effort",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 11.2 S05 line 5224 vs 14.5.3 item 4 line 5470; rtl/m_usb2_phyif_ulpi.sv:181-182,437-453",
+   "title": "Software flow S05 tells software to write Function Control and OTG Control, which the adapter owns",
+   "detail": "S05 lists Function Control and OTG Control among the registers software writes at start-up, while 14.5.3 says the IP writes them. A user write to 04h-06h or 0Ah-0Ch through u2_phy_acc does not update reg_fc_wr/reg_otg_wr, so the PHY row differs from the engine until the next mode change.",
+   "owner": "specification",
+   "action": "Remove FC/OTG from S05 and forbid user writes to 04h-06h and 0Ah-0Ch (or have the adapter invalidate its shadow when such an address is written).",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-D07",
+   "area": "security_ras",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 14.5.6 item 2 option B; rtl/m_usb2_core.sv:954; rtl/m_usb2_phyif_ulpi.sv:190-194",
+   "title": "Option B (CPEN): over-current in ULPI low power does not clear DrvVbus until a software wake",
+   "detail": "The OTG Control write is blocked while the PHY sleeps (w_lp_hold) and the over-current event is not a wake source, so with CPEN switching VBUS the power stays on during suspend; REQ-FUNC-041 only covers this case via o_vbus_pwr_en, which option B does not connect.",
+   "owner": "specification",
+   "action": "Add the OC event to the ulpilp wake request, or state that option B requires o_vbus_pwr_en to gate the switch as well.",
+   "verdict": "fix"
+  },
+  {
+   "id": "F-D08",
+   "area": "documentation",
+   "severity": "Minor",
+   "label": "FACT",
+   "locator": "HDS 10.1.1 lines 1141-1275, 10.1.2 lines 1276-1553; rtl/m_usb2_spd.sv:163-194",
+   "title": "HDS FSM state names and structure differ from the RTL",
+   "detail": "HDS uses ENUM_ST_DL_* (8 states) and ENUM_ST_HP_NODEV/RESET/CHIRP_DET/CHIRP_TX/EN_HS/EN_FS/EN_LS/OC with registers reg_fsm_dev_link_current_state / reg_fsm_host_port_current_state; RTL uses ENUM_ST_DV_* (10 states), ENUM_ST_HP_OFF/DBNC/CONN/SE0/LISTK/CHIRP/RSTW/EN/SUSP/RESM and reg_fsm_dv/hp_current_state; there is no OC state (HP_OFF via pwr_en). The 6.3 table uses the RTL names, so the two parts of the HDS disagree.",
+   "owner": "specification",
+   "action": "Regenerate 10.1.1/10.1.2 from the RTL state set.",
+   "verdict": "fix"
+  }
+ ],
+ "matrix": [
+  {
+   "requirement": "REQ-FUNC-011",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:458-478",
+   "test_or_property": "TEST-007;TEST-038",
+   "status": "match",
+   "comment": "50 ms continuous SE0; recovery left to software (F-D04)"
+  },
+  {
+   "requirement": "REQ-FUNC-012",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:458-478",
+   "test_or_property": "TEST-007",
+   "status": "mismatch",
+   "comment": "no listening in first 3 ms (PB-D01), chirp during device K (PB-D02), sequence ends 45 ms early (PB-D03)"
+  },
+  {
+   "requirement": "REQ-FUNC-013",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:382-397",
+   "test_or_property": "TEST-007;TEST-039",
+   "status": "match",
+   "comment": "chirp 1.2 ms, 2.5 ms wait, 6 alternations"
+  },
+  {
+   "requirement": "REQ-FUNC-016",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:479-497",
+   "test_or_property": "TEST-006;TEST-039",
+   "status": "mismatch",
+   "comment": "no FS/LS SE0 disconnect in HP_EN (PB-D04); HS level not SOF-gated (F-D05)"
+  },
+  {
+   "requirement": "REQ-FUNC-018",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:376-411",
+   "test_or_property": "TEST-009;TEST-038",
+   "status": "match",
+   "comment": "3 ms idle, revert at 3 ms, sample at 400 us, SuspendM after 8 quiet cycles"
+  },
+  {
+   "requirement": "REQ-FUNC-019",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:68",
+   "test_or_property": "TEST-009",
+   "status": "mismatch",
+   "comment": "FS path drives K after 4.8 ms idle (PB-D05)"
+  },
+  {
+   "requirement": "REQ-FUNC-020",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:490-501",
+   "test_or_property": "TEST-009;TEST-039",
+   "status": "match",
+   "comment": "20 ms K, K-detect 3 us; mode change at TXValid fall (PB-D11, minor)"
+  },
+  {
+   "requirement": "REQ-FUNC-023",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:262-265,689-695",
+   "test_or_property": "TEST-012",
+   "status": "match",
+   "comment": "UTMI+ ok; ULPI ID inverted (PB-D06); FS detach blocks switch (PB-D04)"
+  },
+  {
+   "requirement": "REQ-FUNC-024",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:697-721",
+   "test_or_property": "TEST-007",
+   "status": "match",
+   "comment": "speed set only on CHJ->HS or ->FS"
+  },
+  {
+   "requirement": "REQ-FUNC-034",
+   "rql_module": "m_usb2_ocp;m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_ocp.sv:66-111",
+   "test_or_property": "TEST-027;a_ocp_filter",
+   "status": "match",
+   "comment": "16-cycle filter, pwr_en low 1 cycle later, latch until ocur clear and vbus_drv rewrite"
+  },
+  {
+   "requirement": "REQ-FUNC-041",
+   "rql_module": "m_usb2_spd;m_usb2_phyif_ulpi",
+   "rtl_location": "rtl/m_usb2_spd.sv:977",
+   "test_or_property": "TEST-031",
+   "status": "match",
+   "comment": "UTMI 2 cycles; ULPI OTG write when awake; option B gap (F-D07)"
+  },
+  {
+   "requirement": "REQ-IF-003",
+   "rql_module": "m_usb2_phyif_ulpi",
+   "rtl_location": "rtl/m_usb2_phyif_ulpi.sv:237-380",
+   "test_or_property": "TEST-015;TEST-046;a_ulpi_bus",
+   "status": "mismatch",
+   "comment": "RX CMD decoded during low power (PB-D07); ID inverted (PB-D06); Test_J TX CMD (PB-D09)"
+  },
+  {
+   "requirement": "REQ-IF-004",
+   "rql_module": "m_usb2_phyif_ulpi",
+   "rtl_location": "rtl/m_usb2_phyif_ulpi.sv:189-192",
+   "test_or_property": "TEST-004",
+   "status": "not verified",
+   "comment": "timing budget not decidable from code; register op in front of a response adds cycles"
+  },
+  {
+   "requirement": "REQ-IF-011",
+   "rql_module": "m_usb2_phyif_ulpi;m_usb2_ulpilp",
+   "rtl_location": "rtl/m_usb2_ulpilp.sv:80-99",
+   "test_or_property": "TEST-031;TEST-046;SVA-014",
+   "status": "mismatch",
+   "comment": "no LineState/int wake (PB-D08), RX CMD decode in LP (PB-D07), HDS conflict (F-D01)"
+  },
+  {
+   "requirement": "REQ-IF-012",
+   "rql_module": "m_usb2_spd;m_usb2_phyif_utmi;m_usb2_phyif_ulpi",
+   "rtl_location": "rtl/m_usb2_spd.sv:808-914",
+   "test_or_property": "TEST-032;TEST-038;SVA-016",
+   "status": "mismatch",
+   "comment": "rows correct, never 11b; row change not gated by link idle (PB-D10), same-cycle OpMode change (PB-D11)"
+  },
+  {
+   "requirement": "REQ-IF-013",
+   "rql_module": "m_usb2_phyif_ulpi;m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_phyif_ulpi.sv:499",
+   "test_or_property": "TEST-031",
+   "status": "mismatch",
+   "comment": "ID bit inverted, no 50 ms qualification (PB-D06); untested (F-D03)"
+  },
+  {
+   "requirement": "REQ-IF-015",
+   "rql_module": "m_usb2_utmilp;m_usb2_phyif_utmi;m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_utmilp.sv:99-160",
+   "test_or_property": "TEST-039;SVA-017",
+   "status": "mismatch",
+   "comment": "works except arming on SE0 (disconnect in HS reversion window, PB-D12)"
+  },
+  {
+   "requirement": "REQ-RESET-002",
+   "rql_module": "m_usb2_spd",
+   "rtl_location": "rtl/m_usb2_spd.sv:414-421",
+   "test_or_property": "TEST-009",
+   "status": "mismatch",
+   "comment": "UTMI+ match; ULPI builds cannot wake on reset SE0 (PB-D08)"
+  }
+ ]
+}

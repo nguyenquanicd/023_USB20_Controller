@@ -15,6 +15,7 @@ Do not edit these files by hand (rule R-073). Change the workbook and run `vlsit
 | PARA_ASYNCHRONOUS default | 0 (register clock = i_clk_apb) |
 | Registers | 46 |
 | Generated | 2026-12-09 (u2_sts.rx_idle, tx_idle and irq causes 25, 26 added, DEC-052; tx_sel, region, dma_en, fl_tx texts) |
+| Text-only update | 2026-12-17: description cells G220 to G222, G268, G291 and G383 of sheet CSR (u2_dma_cfg burst_len, axi_cache, axi_prot; u2_dma_wlim; u2_epi_ctl and u2_hc_ctrl mps; DEC-056 to DEC-058) edited in place, the same text as gen_csr.py. Field descriptions are not part of the generated RTL, so the generated files were not regenerated and their SHA-256 below still hold. Workbook SHA-256 after the edit: 825fea632748e9a8f06ac605a92764b9e59e8a7f3653aed90f1f94522006ffe5 |
 | Ports | 550 (checked against the workbook) |
 
 | File | SHA-256 |
