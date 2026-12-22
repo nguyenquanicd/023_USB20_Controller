@@ -380,6 +380,8 @@ module m_usb2_dma #(
   logic                                       w_t_win_bad;
   logic                                       w_t_win_hit;
   logic                                       w_t_cfg_bad;
+  logic                                       w_r_algn_bad;
+  logic                                       w_t_algn_bad;
   logic [32:0]                                w_r_win_end;
   logic [32:0]                                w_d_win_end;
   logic [32:0]                                w_r_len_up;
@@ -530,11 +532,17 @@ module m_usb2_dma #(
   // with packets still queued, DEC-059) is dropped and reported like a window violation.
   assign w_r_tag_bad = i_role_host ? ({27'd0, w_r_tag_head} >= PARA_USB2_NHC) :
                                      ({27'd0, w_r_tag_head} >= PARA_USB2_NEP1);
-  // Packet dropped at the pick: outside the window or with a tag out of range.
-  assign w_r_bad     = w_r_win_bad | w_r_tag_bad;
+  // A buffer must start on a beat and a descriptor on 8 bytes (REQ-IF-006, section 9): a misaligned
+  // address is refused before any AXI access like a window violation, with or without win_en
+  // (BUG-070, DEC-061, ERR-020). Buffers advance by whole beats and descriptors by 8, so the start
+  // address is the only one to check.
+  assign w_r_algn_bad = w_sg ? (w_r_base64[2:0] != 3'd0) : ((w_r_base64[31:0] & w_row_msk[31:0]) != 32'd0);
+  // Packet dropped at the pick: outside the window, with a tag out of range or misaligned.
+  assign w_r_bad     = w_r_win_bad | w_r_tag_bad | w_r_algn_bad;
   // Window of a receive descriptor buffer and of the transmit fill (buffer or descriptor).
   assign w_d_win_end = {1'b0, w_d_w0} + w_d_len_up;
-  assign w_d_rx_bad  = w_d_ovf | (i_win_en & ((w_d_w0 < i_win_base) | (w_d_win_end > w_win_top)));
+  assign w_d_rx_bad  = w_d_ovf | (i_win_en & ((w_d_w0 < i_win_base) | (w_d_win_end > w_win_top))) |
+                       ((w_d_w0 & w_row_msk[31:0]) != 32'd0);
   assign w_t_win_start = (w_sg & ~reg_t_dv) ? reg_t_dp : reg_t_addr[31:0];
   assign w_t_win_end = {1'b0, w_t_win_start} + ((w_sg & ~reg_t_dv) ? 33'(LPARA_DESC_SZ) : w_t_len_up);
   assign w_t_win_bad = i_win_en & ((w_t_win_start < i_win_base) | (w_t_win_start > i_win_lim) |
@@ -542,8 +550,11 @@ module m_usb2_dma #(
   // A job whose maximum packet size is 0 has bytes left but packets of 0 bytes: it is a
   // configuration error, ended before any AXI access like a window violation (BUG-066, DEC-056).
   assign w_t_cfg_bad = (reg_t_mps == 11'd0);
+  // Misaligned descriptor pointer (8 bytes) or buffer (one beat) of the transmit fill (BUG-070).
+  assign w_t_algn_bad = (w_sg & ~reg_t_dv) ? (reg_t_dp[2:0] != 3'd0) :
+                                            ((reg_t_addr[31:0] & w_row_msk[31:0]) != 32'd0);
   assign w_t_win_hit = (reg_fsm_tx_current_state == ENUM_ST_T_CRED) & (reg_t_rem != 19'd0) &
-                       (w_t_win_bad | w_t_cfg_bad) & ~w_t_abort;
+                       (w_t_win_bad | w_t_cfg_bad | w_t_algn_bad) & ~w_t_abort;
   // Descriptor read address: the receive drain or the transmit fill, whichever is in its DAR state.
   assign w_dar       = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) | (reg_fsm_tx_current_state == ENUM_ST_T_DAR);
   assign w_dar_dp    = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) ? reg_r_dp : reg_t_dp;
