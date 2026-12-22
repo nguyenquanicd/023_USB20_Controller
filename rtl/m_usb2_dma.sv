@@ -362,6 +362,9 @@ module m_usb2_dma #(
   logic [15:0]                                reg_t_dorg;
   logic [15:0]                                w_wb_notx;
   logic                                       reg_d_beat;
+  logic                                       reg_d_rerr;
+  logic                                       w_d_rerr;
+  logic                                       reg_t_derr;
   logic                                       reg_r_ovf;
   logic                                       reg_t_dv;
   logic [10:0]                                reg_t_dlen;
@@ -514,6 +517,8 @@ module m_usb2_dma #(
   assign w_d_addr64  = {i_dma_hi, w_d_w0};
   assign w_desc_rd   = (w_rx_dph_rd | w_tx_dph_rd) & i_axim_rvalid;
   assign w_desc_last = w_desc_rd & i_axim_rlast;
+  // Error response on any beat of the descriptor read (valid with w_desc_last).
+  assign w_d_rerr    = (reg_d_beat & reg_d_rerr) | (i_axim_rresp != 2'b00);
   assign w_d_ovf     = (w_d_w1[15:0] < {4'd0, reg_r_len});
   // DMA address window (REQ-IF-014, BUG-008): a buffer or a descriptor must lie between i_win_base
   // and i_win_lim (low 32 bits; the high word of every address is u2_dma_hi). The end of the
@@ -553,8 +558,10 @@ module m_usb2_dma #(
   // Misaligned descriptor pointer (8 bytes) or buffer (one beat) of the transmit fill (BUG-070).
   assign w_t_algn_bad = (w_sg & ~reg_t_dv) ? (reg_t_dp[2:0] != 3'd0) :
                                             ((reg_t_addr[31:0] & w_row_msk[31:0]) != 32'd0);
+  // Error response on the descriptor read of the transmit fill: the job ends like a window
+  // violation of the descriptor pointer, before any buffer access and without a write-back (BUG-071).
   assign w_t_win_hit = (reg_fsm_tx_current_state == ENUM_ST_T_CRED) & (reg_t_rem != 19'd0) &
-                       (w_t_win_bad | w_t_cfg_bad | w_t_algn_bad) & ~w_t_abort;
+                       (w_t_win_bad | w_t_cfg_bad | w_t_algn_bad | reg_t_derr) & ~w_t_abort;
   // Descriptor read address: the receive drain or the transmit fill, whichever is in its DAR state.
   assign w_dar       = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) | (reg_fsm_tx_current_state == ENUM_ST_T_DAR);
   assign w_dar_dp    = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) ? reg_r_dp : reg_t_dp;
@@ -622,8 +629,9 @@ module m_usb2_dma #(
           w_fsm_rx_nxt_state = ENUM_ST_R_DRD;
       end
       ENUM_ST_R_DRD: begin
+        // A descriptor read with an error response is not used: the packet is dropped (BUG-071).
         if (w_desc_last)
-          w_fsm_rx_nxt_state = w_d_rx_bad ? ENUM_ST_R_WBA : ENUM_ST_R_AW;
+          w_fsm_rx_nxt_state = w_d_rerr ? ENUM_ST_R_POP : (w_d_rx_bad ? ENUM_ST_R_WBA : ENUM_ST_R_AW);
       end
       ENUM_ST_R_WBA: begin
         if (i_axim_awready)
@@ -717,14 +725,17 @@ module m_usb2_dma #(
     end
   end
 
-  // Descriptor beat capture: the first beat holds word 0 (the only beat on a 64-bit bus).
+  // Descriptor beat capture: the first beat holds word 0 (the only beat on a 64-bit bus). An error
+  // response on any beat makes the whole descriptor invalid (BUG-071, DEC-062, section 10.1.8).
   always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_desc
     if (!i_rst_n_bus) begin
       reg_d_w0   <= 32'd0;
       reg_d_beat <= 1'b0;
+      reg_d_rerr <= 1'b0;
     end else if (w_desc_rd) begin
       if (!reg_d_beat)
         reg_d_w0 <= i_axim_rdata[31:0];
+      reg_d_rerr <= w_d_rerr;
       reg_d_beat <= ~i_axim_rlast & ~reg_d_beat;
     end
   end
@@ -1165,10 +1176,12 @@ module m_usb2_dma #(
       reg_t_dctl <= 8'd0;
       reg_t_dorg <= 16'd0;
       reg_t_werr <= 1'b0;
+      reg_t_derr <= 1'b0;
     end else begin
       if (w_pick) begin
         reg_t_abort <= 1'b0;
         reg_t_werr <= 1'b0;
+        reg_t_derr <= 1'b0;
         reg_t_slot <= reg_cand;
         reg_t_host <= w_c_host;
         reg_t_idx  <= {1'b0, w_c_idx};
@@ -1196,7 +1209,9 @@ module m_usb2_dma #(
         if (!(w_sg & reg_t_dv))
           reg_t_rem <= 19'd0;
       end
-      if ((reg_fsm_tx_current_state == ENUM_ST_T_DRD) & w_desc_last) begin
+      if ((reg_fsm_tx_current_state == ENUM_ST_T_DRD) & w_desc_last & w_d_rerr)
+        reg_t_derr <= 1'b1;
+      if ((reg_fsm_tx_current_state == ENUM_ST_T_DRD) & w_desc_last & ~w_d_rerr) begin
         reg_t_addr <= w_d_addr64[PARA_USB2_AXI_ADDR_W-1:0];
         reg_t_dlen <= (w_d_w1[15:0] > {5'd0, reg_t_mps}) ? reg_t_mps : w_d_w1[10:0];
         reg_t_dctl <= w_d_w1[23:16];
