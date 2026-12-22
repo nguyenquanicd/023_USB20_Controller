@@ -1,0 +1,84 @@
+requirement,rql_module,rtl_location,test_or_property,status,comment
+REQ-FUNC-001,m_usb2_dev,rtl/m_usb2_dev.sv:256-272,TEST-001;COV-002,mismatch,"address match and missing-endpoint ignore OK; address not reset by HW, existing unarmed EP NAKs (DEC-042) - F-007; SETUP on non-control EP PB-18"
+REQ-FUNC-002,m_usb2_lnkrx;m_usb2_dev,rtl/m_usb2_lnkrx.sv:284-309,TEST-001;COV-001;t_fi_bus_errors,match,"complement check, all 16 PIDs classified, bad PID -> pid_err and ignored (RI-01)"
+REQ-FUNC-003,m_usb2_crc5;m_usb2_crc16;m_usb2_lnkrx;m_usb2_lnktx,rtl/m_usb2_crc5.sv:32-42,TEST-002;t_fml_crc,match,"poly, seed, residual 800DH, bit order correct (RI-02, RI-03)"
+REQ-FUNC-004,m_usb2_dev,"rtl/m_usb2_dev.sv:299-350,652-740",TEST-003,match,"SETUP toggle, duplicate OUT, IN retry correct; same-cycle command race PB-19 (Minor)"
+REQ-FUNC-005,m_usb2_dev,"rtl/m_usb2_dev.sv:339-343,532-538",TEST-003,match,"PING ACK/NAK/STALL and NYET present; NYET estimate one row optimistic, harmless"
+REQ-FUNC-006,m_usb2_lnk;m_usb2_dev,rtl/m_usb2_dev.sv:474-499,TEST-004;SVA-003,mismatch,16-bit IN data 9 CLK / handshake 5 CLK link time > HDS 4 CLK budget (PB-01); TB GAP check not scaled (F-003)
+REQ-FUNC-007,m_usb2_dev,rtl/m_usb2_dev.sv:757-758,TEST-001,mismatch,EP0 present by parameter; control-endpoint stall not cleared after SETUP PB-10
+REQ-FUNC-008,m_usb2_lnkrx;m_usb2_host;m_usb2_dev,rtl/m_usb2_lnkrx.sv:511-519,TEST-005,mismatch,1024 limit and babble ok; LS 8-byte limit not enforced (F-004); dat_ok with babble (PB-06)
+REQ-FUNC-009,m_usb2_dev,"rtl/m_usb2_dev.sv:283-293,477",TEST-005,mismatch,mult encoding vs CSR PB-09; FS iso toggles PB-15; HB OUT MDATA not handled F-009
+REQ-FUNC-010,m_usb2_host,rtl/m_usb2_host.sv:600-633,TEST-006;SVA-007,mismatch,Timer and frame number correct (F-024 off-by-one within tolerance); SOF delayed when a started transaction overruns the tick (PB-28).
+REQ-FUNC-011,m_usb2_spd,rtl/m_usb2_spd.sv:458-478,TEST-007;TEST-038,match,50 ms continuous SE0; recovery left to software (F-029)
+REQ-FUNC-012,m_usb2_spd,rtl/m_usb2_spd.sv:458-478,TEST-007,mismatch,"no listening in first 3 ms (PB-34), chirp during device K (PB-35), sequence ends 45 ms early (PB-36)"
+REQ-FUNC-013,m_usb2_spd,rtl/m_usb2_spd.sv:382-397,TEST-007;TEST-039,match,"chirp 1.2 ms, 2.5 ms wait, 6 alternations"
+REQ-FUNC-014,m_usb2_host;m_usb2_lnktx,rtl/m_usb2_host.sv:809-817,TEST-004;SVA-003,mismatch,HS b2b ok (DEC-047); 16-bit host ACK path over budget (PB-01); FS/LS 2-bit idle relies on PHY (F-006)
+REQ-FUNC-015,m_usb2_host,rtl/m_usb2_host.sv:344-419,TEST-006,mismatch,Periodic-first order OK; time check too optimistic (PB-28); 80/90 % limit and arm refusal not implemented (F-015); no rotation (F-016).
+REQ-FUNC-016,m_usb2_spd,rtl/m_usb2_spd.sv:479-497,TEST-006;TEST-039,mismatch,no FS/LS SE0 disconnect in HP_EN (PB-37); HS level not SOF-gated (F-030)
+REQ-FUNC-017,m_usb2_host;m_usb2_spd,"rtl/m_usb2_host.sv:699-708, 558-588",TEST-008,mismatch,SPLIT token OK; ERR handshake ignored (PB-26); PRE path missing (F-019); ACK after CS IN (PB-32).
+REQ-FUNC-018,m_usb2_spd,rtl/m_usb2_spd.sv:376-411,TEST-009;TEST-038,match,"3 ms idle, revert at 3 ms, sample at 400 us, SuspendM after 8 quiet cycles"
+REQ-FUNC-019,m_usb2_spd,rtl/m_usb2_spd.sv:68,TEST-009,mismatch,FS path drives K after 4.8 ms idle (PB-38)
+REQ-FUNC-020,m_usb2_spd,rtl/m_usb2_spd.sv:490-501,TEST-009;TEST-039,match,"20 ms K, K-detect 3 us; mode change at TXValid fall (PB-44, minor)"
+REQ-FUNC-021,m_usb2_dev;m_usb2_spd,rtl/m_usb2_dev.sv:266-272; rtl/m_usb2_spd.sv:375-381,TEST-010,mismatch,"decode and answers OK, HS L1 at 5 us OK; FS never enters L1 PB-11"
+REQ-FUNC-022,m_usb2_spd;m_usb2_dev,"rtl/m_usb2_spd.sv:267-274,981-985",TEST-011,mismatch,selectors and patterns OK; exit by CSR write and SE0_NAK iso/stall answers PB-16
+REQ-FUNC-023,m_usb2_spd,"rtl/m_usb2_spd.sv:262-265,689-695",TEST-012 (role change rule of DEC-059: formal target dma),match,UTMI+ ok; ULPI ID inverted (PB-39); FS detach blocks switch (PB-37) | 2026-12-22: DEC-059 tag range check added (RI-100).
+REQ-FUNC-024,m_usb2_spd,rtl/m_usb2_spd.sv:697-721,TEST-007,match,speed set only on CHJ->HS or ->FS
+REQ-FUNC-025,m_usb2_dev;m_usb2_host,rtl/m_usb2_host.sv:49,TEST-003;t_fi_bus_errors;t_fi_host_bus_errors,mismatch,FS device ACK time-out always fires (PB-02); host constant 160 CLK wrong for HS/FS/LS (PB-03); edges untested (F-003)
+REQ-FUNC-026,m_usb2_fifo;m_usb2_core,rtl/m_usb2_fifo.sv:231-239; rtl/m_usb2_core.sv:1356-1375,TEST-013,match,one RAM divided by the CSR region words
+REQ-FUNC-027,m_usb2_fifo;m_usb2_dev,rtl/m_usb2_fifo.sv:418-585,TEST-013;SVA-004;COV-004,mismatch,"normal full/empty/NAK OK; flush in flight PB-08, fl_rx PLQ PB-14, partial row overwrite PB-13"
+REQ-FUNC-028,m_usb2_core,rtl/m_usb2_core.sv:1147-1354,TEST-013,match,per-endpoint/channel generate; role-excluded CSR banks remain F-050
+REQ-FUNC-029,m_usb2_fifo;m_usb2_dev,"rtl/m_usb2_dev.sv:690,733,743-746",TEST-023;SVA-011,not implemented,"replaced by ring regions per DEC-040; dbuf unused, buf_cur toggles per packet; texts not revised F-010"
+REQ-FUNC-030,m_usb2_dev,rtl/m_usb2_dev.sv:611-615,TEST-024,match,ZLP after full last packet; pkt_cnt must count the ZLP F-011
+REQ-FUNC-031,m_usb2_dev,"rtl/m_usb2_dev.sv:312-315,729-737",TEST-024,match,"short_end ends transfer, residual left in xsize"
+REQ-FUNC-032,m_usb2_host,"rtl/m_usb2_host.sv:935-999, 1031-1047",TEST-025,mismatch,"No poll_rep re-arm, no pacing with poll_rep=0 (PB-27); poll_miss meaning differs (F-018); IN without room halts (PB-20)."
+REQ-FUNC-033,m_usb2_dev;m_usb2_core,rtl/m_usb2_dev.sv:579-588; rtl/m_usb2_core.sv:1760,TEST-026,mismatch,no-data IN and CRC error flagged; oversize iso OUT silent PB-17
+REQ-FUNC-034,m_usb2_ocp;m_usb2_spd,rtl/m_usb2_ocp.sv:66-111,TEST-027;a_ocp_filter,match,"16-cycle filter, pwr_en low 1 cycle later, latch until ocur clear and vbus_drv rewrite"
+REQ-FUNC-035,m_usb2_lnk;m_usb2_spd,rtl/m_usb2_lnk.sv:114-219,TEST-029;t_dir_loopback,match,"mux, idle pins and saturating counters ok; >1026-byte packet double counted (PB-06, minor)"
+REQ-FUNC-036,m_usb2_dma,"rtl/m_usb2_dma.sv:485-565,1022-1150 (HEAD 94dbf4b)",TEST-028 (t_dev_sg_dma); SVA-010,mismatch,"Engine as specified except PB-47 (credit leak), PB-48 (errored descriptor used), PB-52 (ZLP); SVA-010 wrong (F-036) | 2026-12-22: Zero-length transmit descriptor ends the transfer with no status (PB-59, T4)."
+REQ-FUNC-037,m_usb2_host;m_usb2_spd,rtl/m_usb2_host.sv:611-627; rtl/m_usb2_spd.sv:986-991,TEST-034,mismatch,"Phase kept only if sof_en stays 1 (CSR says clear it, F-017) and CLK-PHY keeps running in suspend (PB-30)."
+REQ-FUNC-038,m_usb2_host,"rtl/m_usb2_host.sv:521-583, 979-995",TEST-033,mismatch,"Periodic SS expects a handshake (PB-22, Blocker); CS repeat in same microframe, no Y6, MDATA (PB-23); CS for iso OUT (PB-24)."
+REQ-FUNC-039,m_usb2_host,"rtl/m_usb2_host.sv:794-799, 953-1007",TEST-033,mismatch,SS 3-strike OK; CS NAK loops and OUT data committed at SS (PB-25); ERR handshake not counted (PB-26); no CS priority (F-020).
+REQ-FUNC-040,m_usb2_fifo,"rtl/m_usb2_fifo.sv:380-390,672-692",TEST-035;SVA-015,mismatch,"flag only, no abort PB-12; OUT NAK infeasible F-012; test gap F-013"
+REQ-FUNC-041,m_usb2_spd;m_usb2_phyif_ulpi,rtl/m_usb2_spd.sv:977,TEST-031,match,UTMI 2 cycles; ULPI OTG write when awake; option B gap (F-032)
+REQ-FUNC-042,m_usb2_dma;m_usb2_fifo;m_usb2_axs,rtl/m_usb2_dma.sv:794-1005 (HEAD 94dbf4b); rtl/m_usb2_axs.sv:538-604,TEST-040 (t_dma_abort); TEST-044 (t_axs_coreoff),mismatch,DMA part matches (BUG-054/055/056/062 fixes complete); AXS core_en-fall gap PB-53; not in vplan (F-039)
+REQ-FUNC-043,m_usb2_dma,rtl/m_usb2_dma.sv:823-864 (HEAD 94dbf4b),TEST-040 (t_dma_abort),match,"Per-slot jobs, EP0 every second candidate, owner check; not mapped in vplan (F-039)"
+REQ-FUNC-044,m_usb2_dma;m_usb2_fifo;m_usb2_regs,rtl/m_usb2_dma.sv:1012-1038 (HEAD 94dbf4b),TEST-041 (t_dma_idle),match,Semantics hold; F-041 Observation; fl_rx can keep rx_idle 0 (PB-14); not in vplan (F-039)
+REQ-FUNC-045,m_usb2_host,rtl/m_usb2_host.sv:884-902,TEST-042,mismatch,"Correct in the normal case; one-cycle stale-pick race starts a transaction after ch_halt (PB-29, Minor)."
+REQ-FUNC-046,m_usb2_host;m_usb2_fifo;m_usb2_dma,"rtl/m_usb2_host.sv:384-398, 1063-1066",TEST-043,match,"Per-channel queue, owner check and head-of-line rule as DEC-051."
+REQ-IF-001,m_usb2_phyif_utmi;m_usb2_lnktx;m_usb2_lnkrx,rtl/m_usb2_core.sv:902,"TEST-014, TEST-047",mismatch,"no TXReady time-out/PHY error (PB-04, F-005); starvation drops TXValid mid-packet (PB-07) | 2026-12-22: BUG-065 fixed: bytes outside RXActive ignored and reported (RI-96)."
+REQ-IF-002,m_usb2_phyif_utmi;m_usb2_lnkrx;m_usb2_lnktx,rtl/m_usb2_phyif_utmi.sv:115-159,TEST-014;t_rand_dev16_traffic,match,"8/16-bit lanes, RXValidH/TXValidH, odd counts, LineState pass-through ok (RI-10, RI-11)"
+REQ-IF-003,m_usb2_phyif_ulpi,rtl/m_usb2_phyif_ulpi.sv:237-380,TEST-015;TEST-046;a_ulpi_bus,mismatch,RX CMD decoded during low power (PB-40); ID inverted (PB-39); Test_J TX CMD (PB-42)
+REQ-IF-004,m_usb2_phyif_ulpi,rtl/m_usb2_phyif_ulpi.sv:189-192,TEST-004,not verified,timing budget not decidable from code; register op in front of a response adds cycles
+REQ-IF-005,m_vlsit_csr_usb2,rtl/csr/m_vlsit_csr_usb2.sv:1471-1520,TEST-016;SVA-008,match,"1 wait state, PSLVERR/PSTRB/PPROT per 11.4; PPROT bypass with slverr_en=0 F-048; doc F-055"
+REQ-IF-006,m_usb2_dma,"rtl/m_usb2_dma.sv:421-466,513-527,993-1011 (HEAD 94dbf4b)","TEST-017, TEST-048, TEST-049",mismatch,"Handshakes, <=16 beats, 4 KB, WLAST correct for aligned addresses; PB-51, PB-48; formal items 2-4 known; errors global only (F-040) | 2026-12-22: BUG-066/067 fixed (RI-97, RI-98); unaligned addresses still issued (PB-51, T2)."
+REQ-IF-007,m_usb2_axs,rtl/m_usb2_axs.sv:262-512,"TEST-018 (t_dev_axis_win, t_fi_axis_err)",mismatch,"SLVERR outside windows OK; multi-burst read PB-49, over-length read hang PB-50, profile not enforced F-038"
+REQ-IF-008,m_usb2_irq,rtl/m_usb2_irq.sv:40-60,TEST-016,match,registered level; cause/flag ordering hazard PB-54
+REQ-IF-009,m_usb2_axs,rtl/m_usb2_axs.sv:658-698,"TEST-018 (t_dev_axis_win, a_dmareq)",mismatch,"RTL follows DEC-036 (request low during the burst), not the REQ text; ack-without-request error count missing (F-037)"
+REQ-IF-010,m_usb2_ocp,rtl/m_usb2_ocp.sv:53-112,TEST-027,match,"2FF + 16-cycle filter, registered o_vbus_pwr_en"
+REQ-IF-011,m_usb2_phyif_ulpi;m_usb2_ulpilp,rtl/m_usb2_ulpilp.sv:80-99,TEST-031;TEST-046;SVA-014,mismatch,"no LineState/int wake (PB-41), RX CMD decode in LP (PB-40), HDS conflict (F-026)"
+REQ-IF-012,m_usb2_spd;m_usb2_phyif_utmi;m_usb2_phyif_ulpi,rtl/m_usb2_spd.sv:808-914,TEST-032;TEST-038;SVA-016,mismatch,"rows correct, never 11b; row change not gated by link idle (PB-43), same-cycle OpMode change (PB-44)"
+REQ-IF-013,m_usb2_phyif_ulpi;m_usb2_spd,rtl/m_usb2_phyif_ulpi.sv:499,TEST-031,mismatch,"ID bit inverted, no 50 ms qualification (PB-39); untested (F-028)"
+REQ-IF-014,m_usb2_dma,"rtl/m_usb2_dma.sv:515-548,548-555,1029-1045 (HEAD 94dbf4b)","TEST-035, TEST-048, TEST-050",match,"Checked before any AXI access for buffers and descriptors; byte-vs-row is formal item 4; side effect PB-47 | 2026-12-22: BUG-068 fixed (RI-99, T2); SG window violation leaks credit (PB-47, confirmed by T3c)."
+REQ-IF-015,m_usb2_utmilp;m_usb2_phyif_utmi;m_usb2_spd,rtl/m_usb2_utmilp.sv:99-160,TEST-039;SVA-017,mismatch,"works except arming on SE0 (disconnect in HS reversion window, PB-45)"
+REQ-IF-016,m_usb2_axs;m_usb2_fifo,"rtl/m_usb2_axs.sv:325,538-640,658-678",TEST-043 (t_host_chq axis); TEST-040,match,Request follows credit; flush keeps a high request; write held with WREADY low and stored after FLUSHED; not in vplan (F-039)
+REQ-CLK-001,m_usb2_top_*,rtl/m_usb2_core.sv:132,TEST-019,match,all crossings ratio-independent
+REQ-CLK-002,m_usb2_xreg;m_usb2_cdc_fifo;m_usb2_rst;m_usb2_core,rtl/m_usb2_core.sv:654-685,TEST-019,mismatch,"RTL structures safe but differ from the 7.2 list (no m_usb2_cdc_pulse, 3 unlisted syncs) F-045; no CDC tool run F-052"
+REQ-CLK-003,m_usb2_xreg;m_usb2_regs,rtl/m_usb2_xreg.sv:150-321,TEST-030;SVA-012,match,whole 32-bit words through Gray FIFOs; event ordering PB-54
+REQ-RESET-001,m_usb2_rst;m_usb2_cdc_fifo,rtl/m_usb2_rst.sv:76-175,TEST-019;TEST-045;TEST-046,match,async assert/sync release; BUG-063 fix covers both sides of the 3 bus-port FIFOs; xreg FIFOs not discarded F-045; phy_rst reset value F-049
+REQ-RESET-002,m_usb2_spd,rtl/m_usb2_spd.sv:414-421,TEST-009,mismatch,UTMI+ match; ULPI builds cannot wake on reset SE0 (PB-41)
+REQ-PARAM-001,m_usb2_cfgchk,rtl/m_usb2_cfgchk.sv:84-120,TEST-020,mismatch,most range checks missing PB-56; 2 HDS configs illegal F-042; tests F-051
+REQ-PARAM-002,m_usb2_core;m_usb2_regs,rtl/m_usb2_regs.sv:1188,TEST-013,mismatch,role gating ok; LPM and split logic kept and enabled by CSR PB-57; role-excluded CSR banks F-050
+REQ-PARAM-003,m_usb2_core;m_usb2_regs,rtl/m_usb2_regs.sv:2336-2354,TEST-036,match,"derived from NUM_EP+1, NUM_HC, NUM_DMA_CH (in core/regs, not cfgchk)"
+REQ-PARAM-004,m_usb2_cfgchk,rtl/m_usb2_cfgchk.sv:102-104,TEST-036,match,"power of two, 256..32768"
+REQ-PARAM-005,m_usb2_cfgchk;m_usb2_core,rtl/m_usb2_cfgchk.sv:84-92,TEST-043,match,"<16, odd with UTMI16, NUM_HC*W > depth, NUM_EP+NUM_HC > 30 all checked"
+REQ-REG-001,m_vlsit_csr_usb2,rtl/csr/m_vlsit_csr_usb2.sv:100,TEST-016,match,"generated CSR, u2_version at 0x0 = 1.0"
+REQ-REG-002,m_usb2_xreg;m_usb2_regs,rtl/m_usb2_xreg.sv:262-286,TEST-030;SVA-012,match,"drop exactly when xq_free=0, xq_ovf set; CSR/shadow divergence doc F-054"
+REQ-REG-003,m_usb2_xreg;m_usb2_regs,rtl/m_usb2_regs.sv:2019-2026,TEST-030;SVA-013,not implemented,"no per-register tag (DEC-002); stale xsize can block DMA arm PB-55; F-043, F-044"
+REQ-ERR-001,m_usb2_lnkrx;m_usb2_core;m_usb2_irq,rtl/m_usb2_core.sv:1767-1770,TEST-021;t_fi_bus_errors,mismatch,pid/crc/stuff/babble/timeout reach irq_raw; stuff error before PID lost (PB-05); host underflow not reported (PB-07)
+REQ-ERR-002,m_usb2_host;m_usb2_lnkrx,"rtl/m_usb2_host.sv:458, 596, 864-869",TEST-021,mismatch,"No ACK, halt and flag OK; the babble packet is still committed to the receive FIFO (PB-21)."
+REQ-PERF-001,m_usb2_dma,rtl/m_usb2_dma.sv:1046-1136 (HEAD 94dbf4b),TEST-017 (t_perf_iso_in r0873),not verified,Analysis ~170 MB/s at 100 MHz with 20-cycle latency; last pass r0873 not confirmed on final RTL (F-039)
+REQ-RTL-001,all modules,rtl/filelist.f:1-51,TEST-022,not verified,rule-check report stale and excludes rtl/csr F-052
+REQ-VER-001,verification environment,verification/env/tb/tb_usb2_utmi_axim.sv:1 (no RTL; verification environment),TEST-022,not verified,only 'implemented' by review F-057
+REQ-VER-002,m_usb2_spd;m_usb2_host;m_usb2_top_*,rtl/m_usb2_spd.sv:53,TEST-036,match,TSCALE default 1 in all tops; not enforced in synthesis F-053
+REQ-VER-003,verification environment,verification/env/tb/tb_usb2_utmi_axim.sv:1 (no RTL; verification environment),TEST-037,not verified,no FPGA interoperability evidence F-057
+REQ-DFT-001,m_usb2_rst;m_usb2_fifo,rtl/m_usb2_rst.sv:116-175,TEST-022,mismatch,override only in m_usb2_rst ok; internal rst flops uncontrolled PB-58; no RAM bypass F-047; no clock gates (scan_en unused)

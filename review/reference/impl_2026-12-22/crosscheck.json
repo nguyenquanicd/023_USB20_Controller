@@ -1,0 +1,6313 @@
+{
+  "spec": "spec/VLSIT_USB20_CONTROLLER_HDS.md",
+  "rtl": "review/reference/impl_2026-12-22/rtl_inventory.json",
+  "spec_ports": 0,
+  "rtl_ports": 511,
+  "spec_parameters": 19,
+  "rtl_parameters": 20,
+  "mismatches": [
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_apb_paddr",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "LPARA_ADDR_W-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 197,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_apb_penable",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 195,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_apb_pprot",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "3",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 200,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_apb_psel",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 194,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_apb_pstrb",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "LPARA_STRB_W-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 199,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_apb_pwdata",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "LPARA_DATA_W-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 198,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_apb_pwrite",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 196,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_clk_apb",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 186,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_clk_reg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 190,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_ctrl_swrst",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 227,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_dctrl_rmt_wake",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 434,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_ctl_clr_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 572,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_ctl_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 563,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_ctl_ep_en",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 560,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_ctl_set_d0",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 569,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_ctl_set_d1",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 566,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_ctl_set_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 575,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_done",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 630,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 627,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 603,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 621,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 618,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 612,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_setup",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 606,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 615,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 624,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epi_int_unf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 609,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_ctl_clr_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 663,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_ctl_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 654,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_ctl_ep_en",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 651,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_ctl_set_d0",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 660,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_ctl_set_d1",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 657,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_ctl_set_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 666,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_done",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 717,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 714,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 690,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 708,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 705,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 699,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_setup",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 693,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 702,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 711,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_epo_int_unf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 696,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_fifo_ctl_fl_rx",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 520,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_fifo_ctl_fl_tx",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 517,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_ctrl_ch_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_CTRL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 737,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_ctrl_ch_en",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_CTRL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 734,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_ack",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 792,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 786,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_ch_halt",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 807,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_done",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 810,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_frm_ovr",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 780,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 774,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 801,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 798,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_poll_miss",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 777,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 795,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 804,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_tog_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 783,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hc_int_xact_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 789,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hport_lpm_req",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 455,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hport_port_res",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 461,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hport_port_susp",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 464,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_hport_prst",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 467,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_axi_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 294,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 303,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_busrst",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 336,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_conn",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 327,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_crc_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 312,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_disc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 324,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_dma_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 291,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_enum",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 318,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_ep_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 285,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_fifo_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 300,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_fifo_udf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 297,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_hc_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 282,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 276,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_lpm_evt",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 288,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_ocur",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 273,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_phy_done",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 279,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_pid_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 315,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_ram_par",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 270,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_resume",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 330,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_role_chg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 321,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_rx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 264,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_sof",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 339,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_stuf_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 309,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_suspend",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 333,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 306,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_tx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 261,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_irq_raw_xq_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 267,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_lpbk_sts_clr",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 538,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_wdata_u2_phy_acc_start",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 495,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_ctrl_swrst",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 228,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_dctrl_rmt_wake",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 435,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_ctl_clr_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 573,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_ctl_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 564,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_ctl_ep_en",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 561,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_ctl_set_d0",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 570,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_ctl_set_d1",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 567,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_ctl_set_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 576,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_dma_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_DMA_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 595,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_done",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 631,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 628,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 604,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 622,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 619,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 613,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_setup",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 607,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 616,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 625,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_int_unf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 610,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_xfr_pkt_cnt",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_XFR_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 587,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epi_xfr_xsize",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_XFR_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 590,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_ctl_clr_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 664,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_ctl_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 655,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_ctl_ep_en",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 652,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_ctl_set_d0",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 661,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_ctl_set_d1",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 658,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_ctl_set_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 667,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_dma_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_DMA_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 686,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_done",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 718,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 715,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 691,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 709,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 706,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 700,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_setup",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 694,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 703,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 712,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_int_unf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 697,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_xfr_pkt_cnt",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_XFR_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 678,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_epo_xfr_xsize",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_XFR_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 681,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_fifo_ctl_fl_rx",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 521,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_fifo_ctl_fl_tx",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 518,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_ctrl_ch_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_CTRL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 738,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_ctrl_ch_en",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_CTRL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 735,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_dma_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_DMA_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 770,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_ack",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 793,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 787,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_ch_halt",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 808,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_done",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 811,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_frm_ovr",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 781,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 775,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 802,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 799,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_poll_miss",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 778,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 796,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 805,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_tog_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 784,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_int_xact_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 790,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_xfer_pid",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_XFER_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 759,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_xfer_pkt_cnt",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_XFER_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 762,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hc_xfer_xsize",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_XFER_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 765,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hport_lpm_req",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 456,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hport_port_res",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 462,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hport_port_susp",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 465,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_hport_prst",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 468,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_axi_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 295,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 304,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_busrst",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 337,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_conn",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 328,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_crc_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 313,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_disc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 325,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_dma_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 292,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_enum",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 319,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_ep_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 286,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_fifo_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 301,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_fifo_udf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 298,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_hc_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 283,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 277,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_lpm_evt",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 289,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_ocur",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 274,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_phy_done",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 280,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_pid_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 316,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_ram_par",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 271,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_resume",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 331,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_role_chg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 322,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_rx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 265,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_sof",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 340,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_stuf_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 310,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_suspend",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 334,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 307,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_tx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 262,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_irq_raw_xq_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 268,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_lpbk_sts_clr",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 539,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_hw_we_u2_phy_acc_start",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 496,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_protect_en",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 206,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_rst_n_apb",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 187,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_rst_n_reg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 191,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_slverr_en",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 207,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_axi_slave",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 254,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_dbuf_cfg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 247,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_fifo_log2",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "4",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 249,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_lpm_cfg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 253,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_num_ep",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "5",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 251,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_num_hc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "5",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 250,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_par_cfg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 246,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_phy_ulpi",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 256,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_role_cfg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "2",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 257,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_sg_cfg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 248,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_split_cfg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 252,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_build_utmi_16",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 255,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_dsts_frame_num",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "11",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 445,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_dsts_l1_state",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 442,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_dsts_lpm_hird",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "4",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 441,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_dsts_lpm_rwake",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 440,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_dsts_susp_det",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 443,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_dsts_uframe",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "3",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 444,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_ep_sum_i_flags",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 524,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_ep_sum_o_flags",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 527,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_epi_ctl_active",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 579,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_epi_ctl_buf_cur",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 555,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_epi_ctl_dpid",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 577,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_epi_ctl_nak_sts",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 578,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_epo_ctl_active",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 670,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_epo_ctl_buf_cur",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 646,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_epo_ctl_dpid",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 668,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_epo_ctl_nak_sts",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 669,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_hc_cfg_buf_cur",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "PARA_U2_HC_CFG_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 829,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_hc_sum_flags",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 530,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_hsts_frame_num",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "14",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 474,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_hsts_oc_act",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 473,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_hsts_port_conn",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 478,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_hsts_port_en",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 477,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_hsts_port_speed",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "2",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 476,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_hsts_port_susp_sts",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 475,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_axi_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 412,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 415,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_busrst",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 426,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_conn",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 423,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_crc_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 418,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_disc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 422,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_dma_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 411,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_enum",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 420,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_ep_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 409,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_fifo_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 414,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_fifo_udf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 413,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_hc_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 408,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 406,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_lpm_evt",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 410,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_ocur",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 405,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_phy_done",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 407,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_pid_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 419,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_ram_par",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 404,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_resume",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 424,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_role_chg",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 421,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_rx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 402,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_sof",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 427,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_stuf_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 417,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_suspend",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 425,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 416,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_tx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 401,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_irq_sts_xq_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 403,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_lpbk_sts_pkt_err",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "12",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 540,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_lpbk_sts_pkt_ok",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "12",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 541,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_phy_acc_busy",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 493,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_phy_acc_rdata",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "8",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 498,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_attached",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 241,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_id_a_plug",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 237,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_linestate",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "2",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 239,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_phyclk_ok",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 235,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_role",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 243,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_rstbusy",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 236,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_rx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 233,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_speed",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "2",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 242,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_suspended",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 240,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_tx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 232,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_vbus_valid",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 238,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_sts_xq_free",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "6",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 234,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_version_major",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 216,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "i_u2_version_minor",
+      "spec": null,
+      "rtl": {
+        "direction": "input",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 217,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_apb_prdata",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "LPARA_DATA_W-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 203,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_apb_pready",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 201,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_apb_pslverr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 202,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_reg_rd_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "LPARA_ADDR_W-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 211,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_reg_rd_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 210,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_reg_wr_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "LPARA_ADDR_W-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 213,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_reg_wr_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 212,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_ctrl_ahb_err_stop",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 221,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_ctrl_core_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 229,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_ctrl_dma_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 222,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_ctrl_lpbk",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 220,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_ctrl_phy_rst",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 225,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_ctrl_role_ovr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 223,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_ctrl_role_ovr_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 224,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_ctrl_swrst",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 226,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dctrl_dev_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "7",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 437,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dctrl_dev_hs_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 430,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dctrl_rmt_wake",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 433,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dctrl_rmt_wake_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 432,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dctrl_soft_conn",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 436,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dctrl_test_mode",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "3",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 431,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dma_cfg_axi_cache",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "4",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 486,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dma_cfg_axi_prot",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "3",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 485,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dma_cfg_burst_len",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "5",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 487,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dma_cfg_req_thr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "8",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 484,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dma_hi_addr_hi",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "32",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 490,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dma_map_ch_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_DMA_MAP_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 550,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dma_map_dir_in",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_DMA_MAP_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 551,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dma_wbase_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "32",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 544,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_dma_wlim_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "32",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 547,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ctl_clr_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 571,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ctl_dbuf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 557,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ctl_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 562,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ctl_ep_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 559,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ctl_set_d0",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 568,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ctl_set_d1",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 565,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ctl_set_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 574,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ctl_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 580,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ctl_zlp_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 556,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_done",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 643,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 642,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 634,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 640,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 639,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 637,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_setup",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 635,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 638,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 641,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_ien_unf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 636,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_done",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 629,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 626,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 602,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 620,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 617,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 611,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_setup",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 605,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 614,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 623,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epi_int_unf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPI_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 608,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ctl_clr_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 662,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ctl_dbuf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 648,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ctl_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 653,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ctl_ep_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 650,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ctl_set_d0",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 659,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ctl_set_d1",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 656,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ctl_set_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 665,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ctl_short_end",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 647,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ctl_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_CTL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 671,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_done",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 730,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 729,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 721,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 727,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 726,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 724,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_setup",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 722,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 725,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 728,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_ien_unf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 723,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_done",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 716,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_ep_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 713,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 689,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 707,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 704,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 698,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_setup",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 692,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 701,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 710,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_epo_int_unf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_EPO_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 695,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_fifo_ctl_fl_rx",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 519,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_fifo_ctl_fl_tx",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 516,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_fifo_ctl_tx_sel",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "5",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 515,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_fifo_hnp_size",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 507,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_fifo_hnp_start",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 508,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_fifo_hpt_size",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 511,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_fifo_hpt_start",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 512,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_fifo_rx_size",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 503,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_fifo_rx_start",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 504,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_cfg_dbuf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_CFG_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 835,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_cfg_poll_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_CFG_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 832,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_cfg_poll_rep",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_CFG_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 831,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_cfg_short_end",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_CFG_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 833,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_cfg_zlp_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_CFG_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 834,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ctrl_ch_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_CTRL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 736,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ctrl_ch_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_CTRL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 733,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ctrl_ep_dir",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_CTRL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 744,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ctrl_odd_frm",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_CTRL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 739,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_ack",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 820,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 818,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_ch_halt",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 825,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_done",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 826,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_frm_ovr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 816,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 814,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 823,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 822,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_poll_miss",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 815,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 821,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 824,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_tog_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 817,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_ien_xact_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_IEN_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 819,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_ack",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 791,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 785,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_ch_halt",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 806,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_done",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 809,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_frm_ovr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 779,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 773,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_nak",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 800,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_nyet",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 797,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_poll_miss",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 776,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_stall",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 794,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 803,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_tog_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 782,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_int_xact_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_INT_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 788,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_spl_comp_split",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_SPL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 750,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_spl_split_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_SPL_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 749,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hc_xfer_setup",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "PARA_U2_HC_XFER_COUNT-1 - 0 + 1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 756,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_ext_vbus",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 448,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_hs_dis",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 450,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_lpm_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "7",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 451,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_lpm_hird",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "4",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 453,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_lpm_req",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 454,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_lpm_rwake",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 452,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_oc_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 449,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_port_res",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 460,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_port_susp",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 463,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_prst",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 466,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_sof_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 458,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_test_mode",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "3",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 457,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hport_vbus_drv",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 459,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hsts_sg_mode",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 472,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_hsts_win_en",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 471,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_axi_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 354,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 357,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_busrst",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 368,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_conn",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 365,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_crc_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 360,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_disc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 364,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_dma_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 353,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_enum",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 362,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_ep_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 351,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_fifo_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 356,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_fifo_udf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 355,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_hc_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 350,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 348,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_lpm_evt",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 352,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_ocur",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 347,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_phy_done",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 349,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_pid_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 361,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_ram_par",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 346,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_resume",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 366,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_role_chg",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 363,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_rx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 344,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_sof",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 369,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_stuf_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 359,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_suspend",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 367,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 358,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_tx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 343,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_en_xq_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 345,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_axi_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 383,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 386,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_busrst",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 397,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_conn",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 394,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_crc_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 389,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_disc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 393,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_dma_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 382,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_enum",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 391,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_ep_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 380,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_fifo_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 385,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_fifo_udf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 384,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_hc_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 379,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 377,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_lpm_evt",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 381,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_ocur",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 376,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_phy_done",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 378,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_pid_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 390,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_ram_par",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 375,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_resume",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 395,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_role_chg",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 392,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_rx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 373,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_sof",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 398,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_stuf_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 388,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_suspend",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 396,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 387,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_tx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 372,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_inj_xq_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 374,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_axi_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 293,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_babble",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 302,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_busrst",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 335,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_conn",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 326,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_crc_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 311,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_disc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 323,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_dma_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 290,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_enum",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 317,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_ep_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 284,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_fifo_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 299,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_fifo_udf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 296,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_hc_xfer",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 281,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_iso_inc",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 275,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_lpm_evt",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 287,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_ocur",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 272,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_phy_done",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 278,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_pid_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 314,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_ram_par",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 269,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_resume",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 329,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_role_chg",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 320,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_rx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 263,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_sof",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 338,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_stuf_err",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 308,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_suspend",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 332,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_timeout",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 305,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_tx_idle",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 260,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_irq_raw_xq_ovf",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 266,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_lpbk_sts_clr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 537,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_lpm_cfg_lpm_en_rt",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 533,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_lpm_cfg_resp",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "2",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 534,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_phy_acc_rd_wr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 497,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_phy_acc_reg_addr",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "8",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 500,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_phy_acc_start",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "1",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 494,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_phy_acc_wdata",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "8",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 499,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "extra_in_rtl",
+      "object": "o_u2_sof_cfg_uf_len",
+      "spec": null,
+      "rtl": {
+        "direction": "output",
+        "width": "16",
+        "file": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+        "line": 481,
+        "module": "m_vlsit_csr_usb2"
+      }
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_AXI_ADDR_W",
+      "spec": {
+        "default": "32",
+        "range": "32, 40, 64"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_AXI_DATA_W",
+      "spec": {
+        "default": "32",
+        "range": "32, 64"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_AXI_ID_W",
+      "spec": {
+        "default": "4",
+        "range": "1 to 8"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_DATA_IF",
+      "spec": {
+        "default": "0",
+        "range": "0, 1"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_DBUF_EN",
+      "spec": {
+        "default": "1",
+        "range": "0, 1"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_FIFO_DEPTH",
+      "spec": {
+        "default": "1024",
+        "range": "256 to 32768, power of two"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_HOST_CHQ_EN",
+      "spec": {
+        "default": "0",
+        "range": "0, 1"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_HOST_CHQ_WORDS",
+      "spec": {
+        "default": "128",
+        "range": "16 or more; even with UTMI_W = 16; NUM_HC times the value not above FIFO_DEPTH"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_LPM_EN",
+      "spec": {
+        "default": "0",
+        "range": "0, 1"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_NUM_DMA_CH",
+      "spec": {
+        "default": "4",
+        "range": "1 to 16"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_NUM_EP",
+      "spec": {
+        "default": "8",
+        "range": "1 to 15"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_NUM_HC",
+      "spec": {
+        "default": "8",
+        "range": "1 to 16"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_PHY_IF",
+      "spec": {
+        "default": "0",
+        "range": "0, 1"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_RAM_PAR_EN",
+      "spec": {
+        "default": "1",
+        "range": "0, 1"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_ROLE",
+      "spec": {
+        "default": "Since DEC-048 every PHY row of the IP is a defined row of ULPI 1.1 Table 40, which TUSB1210 supports; the host port reset no longer uses OpMode 11b (TBD-017 closed)",
+        "range": "#### 14.5.2 Pin connection"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_SG_EN",
+      "spec": {
+        "default": "0",
+        "range": "0, 1"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_SPLIT_EN",
+      "spec": {
+        "default": "0",
+        "range": "0, 1"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_TSCALE",
+      "spec": {
+        "default": "1",
+        "range": "1, 16, 256, 4096"
+      },
+      "rtl": null
+    },
+    {
+      "kind": "parameter_missing_in_rtl",
+      "object": "PARA_USB2_UTMI_W",
+      "spec": {
+        "default": "8",
+        "range": "8, 16"
+      },
+      "rtl": null
+    }
+  ]
+}

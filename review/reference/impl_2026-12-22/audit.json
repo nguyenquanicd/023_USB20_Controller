@@ -1,0 +1,97 @@
+{
+  "schema": "vlsit-gate-audit/1",
+  "ratio": 0.1,
+  "sample": [
+    {
+      "id": "PB-49",
+      "severity": "High",
+      "root_cause": "DMA, AXI slave and CDC FIFOs rtl/m_usb2_axs.sv",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "F-050",
+      "severity": "Medium",
+      "root_cause": "area_power RTL",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "F-009",
+      "severity": "Medium",
+      "root_cause": "features specification",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "F-003",
+      "severity": "High",
+      "root_cause": "verification_quality verification",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "F-049",
+      "severity": "Medium",
+      "root_cause": "interfaces specification",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "PB-13",
+      "severity": "High",
+      "root_cause": "device engine and FIFO manager rtl/m_usb2_fifo.sv",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "PB-11",
+      "severity": "High",
+      "root_cause": "device engine and FIFO manager rtl/m_usb2_spd.sv",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "F-010",
+      "severity": "Medium",
+      "root_cause": "documentation specification",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "PB-44",
+      "severity": "Medium",
+      "root_cause": "speed, power, ULPI and over-current rtl/m_usb2_spd.sv",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "PB-53",
+      "severity": "Medium",
+      "root_cause": "DMA, AXI slave and CDC FIFOs rtl/m_usb2_axs.sv",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "F-019",
+      "severity": "High",
+      "root_cause": "features RTL",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "PB-07",
+      "severity": "Medium",
+      "root_cause": "link layer and UTMI+ interface rtl/m_usb2_lnktx.sv",
+      "verdict": "",
+      "result": ""
+    },
+    {
+      "id": "PB-18",
+      "severity": "Medium",
+      "root_cause": "device engine and FIFO manager rtl/m_usb2_dev.sv",
+      "verdict": "",
+      "result": ""
+    }
+  ]
+}

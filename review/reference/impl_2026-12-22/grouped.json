@@ -1,0 +1,625 @@
+{
+  "schema": "vlsit-gate-groups/1",
+  "groups": [
+    {
+      "id": "G-01",
+      "root_cause": "CSR, crossing, reset, parameters, tops rtl/m_usb2_cfgchk.sv",
+      "members": [
+        "PB-56"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-02",
+      "root_cause": "CSR, crossing, reset, parameters, tops rtl/m_usb2_regs.sv",
+      "members": [
+        "PB-55",
+        "PB-57"
+      ],
+      "severities": [
+        "High"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-03",
+      "root_cause": "CSR, crossing, reset, parameters, tops rtl/m_usb2_rst.sv",
+      "members": [
+        "PB-58"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-04",
+      "root_cause": "CSR, crossing, reset, parameters, tops rtl/m_usb2_xreg.sv",
+      "members": [
+        "PB-54"
+      ],
+      "severities": [
+        "High"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-05",
+      "root_cause": "DMA, AXI slave and CDC FIFOs rtl/m_usb2_axs.sv",
+      "members": [
+        "PB-49",
+        "PB-50",
+        "PB-53"
+      ],
+      "severities": [
+        "High",
+        "Medium"
+      ],
+      "count": 3,
+      "merged": true
+    },
+    {
+      "id": "G-06",
+      "root_cause": "DMA, AXI slave and CDC FIFOs rtl/m_usb2_dma.sv",
+      "members": [
+        "PB-47",
+        "PB-48",
+        "PB-51",
+        "PB-52",
+        "PB-59"
+      ],
+      "severities": [
+        "High",
+        "Medium"
+      ],
+      "count": 5,
+      "merged": true
+    },
+    {
+      "id": "G-07",
+      "root_cause": "application_fit specification",
+      "members": [
+        "F-025"
+      ],
+      "severities": [
+        "High"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-08",
+      "root_cause": "area_power RTL",
+      "members": [
+        "F-050"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-09",
+      "root_cause": "asic_feasibility synthesis environment",
+      "members": [
+        "F-060"
+      ],
+      "severities": [
+        "High"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-10",
+      "root_cause": "clock_reset_cdc specification",
+      "members": [
+        "F-045"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-11",
+      "root_cause": "clock_reset_cdc verification",
+      "members": [
+        "F-061"
+      ],
+      "severities": [
+        "High"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-12",
+      "root_cause": "data_representation RTL",
+      "members": [
+        "F-024"
+      ],
+      "severities": [
+        "Low"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-13",
+      "root_cause": "device engine and FIFO manager rtl/m_usb2_dev.sv",
+      "members": [
+        "PB-09",
+        "PB-10",
+        "PB-15",
+        "PB-17",
+        "PB-18",
+        "PB-19"
+      ],
+      "severities": [
+        "High",
+        "Medium"
+      ],
+      "count": 6,
+      "merged": true
+    },
+    {
+      "id": "G-14",
+      "root_cause": "device engine and FIFO manager rtl/m_usb2_fifo.sv",
+      "members": [
+        "PB-08",
+        "PB-12",
+        "PB-13",
+        "PB-14"
+      ],
+      "severities": [
+        "High"
+      ],
+      "count": 4,
+      "merged": true
+    },
+    {
+      "id": "G-15",
+      "root_cause": "device engine and FIFO manager rtl/m_usb2_spd.sv",
+      "members": [
+        "PB-11",
+        "PB-16"
+      ],
+      "severities": [
+        "High",
+        "Medium"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-16",
+      "root_cause": "dft RTL",
+      "members": [
+        "F-047"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-17",
+      "root_cause": "documentation RTL",
+      "members": [
+        "F-008",
+        "F-014"
+      ],
+      "severities": [
+        "Low",
+        "Medium"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-18",
+      "root_cause": "documentation specification",
+      "members": [
+        "F-001",
+        "F-005",
+        "F-010",
+        "F-022",
+        "F-026",
+        "F-033",
+        "F-034",
+        "F-035",
+        "F-036",
+        "F-043",
+        "F-046",
+        "F-054",
+        "F-055"
+      ],
+      "severities": [
+        "High",
+        "Low",
+        "Medium"
+      ],
+      "count": 13,
+      "merged": true
+    },
+    {
+      "id": "G-19",
+      "root_cause": "documentation verification",
+      "members": [
+        "F-056"
+      ],
+      "severities": [
+        "Low"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-20",
+      "root_cause": "features RTL",
+      "members": [
+        "F-019"
+      ],
+      "severities": [
+        "High"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-21",
+      "root_cause": "features specification",
+      "members": [
+        "F-009"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-22",
+      "root_cause": "functions RTL",
+      "members": [
+        "F-020",
+        "F-063"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-23",
+      "root_cause": "functions specification",
+      "members": [
+        "F-004",
+        "F-007",
+        "F-015",
+        "F-018",
+        "F-030",
+        "F-041"
+      ],
+      "severities": [
+        "High",
+        "Low",
+        "Medium"
+      ],
+      "count": 6,
+      "merged": true
+    },
+    {
+      "id": "G-24",
+      "root_cause": "host engine and scheduler rtl/m_usb2_host.sv",
+      "members": [
+        "PB-20",
+        "PB-21",
+        "PB-22",
+        "PB-23",
+        "PB-24",
+        "PB-25",
+        "PB-26",
+        "PB-27",
+        "PB-28",
+        "PB-29",
+        "PB-30",
+        "PB-31",
+        "PB-32",
+        "PB-33"
+      ],
+      "severities": [
+        "Critical",
+        "High",
+        "Low",
+        "Medium"
+      ],
+      "count": 14,
+      "merged": true
+    },
+    {
+      "id": "G-25",
+      "root_cause": "integration_effort specification",
+      "members": [
+        "F-031"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-26",
+      "root_cause": "interfaces RTL",
+      "members": [
+        "F-038"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-27",
+      "root_cause": "interfaces specification",
+      "members": [
+        "F-006",
+        "F-037",
+        "F-049"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 3,
+      "merged": true
+    },
+    {
+      "id": "G-28",
+      "root_cause": "link layer and UTMI+ interface rtl/m_usb2_core.sv",
+      "members": [
+        "PB-04"
+      ],
+      "severities": [
+        "High"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-29",
+      "root_cause": "link layer and UTMI+ interface rtl/m_usb2_dev.sv",
+      "members": [
+        "PB-01",
+        "PB-02"
+      ],
+      "severities": [
+        "Critical",
+        "High"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-30",
+      "root_cause": "link layer and UTMI+ interface rtl/m_usb2_host.sv",
+      "members": [
+        "PB-03"
+      ],
+      "severities": [
+        "Critical"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-31",
+      "root_cause": "link layer and UTMI+ interface rtl/m_usb2_lnkrx.sv",
+      "members": [
+        "PB-05",
+        "PB-06"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-32",
+      "root_cause": "link layer and UTMI+ interface rtl/m_usb2_lnktx.sv",
+      "members": [
+        "PB-07"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-33",
+      "root_cause": "parameters RTL",
+      "members": [
+        "F-053"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-34",
+      "root_cause": "parameters specification",
+      "members": [
+        "F-002",
+        "F-042"
+      ],
+      "severities": [
+        "High",
+        "Medium"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-35",
+      "root_cause": "performance specification",
+      "members": [
+        "F-016"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-36",
+      "root_cause": "sdc_timing SDC/timing",
+      "members": [
+        "F-058",
+        "F-059"
+      ],
+      "severities": [
+        "High",
+        "Medium"
+      ],
+      "count": 2,
+      "merged": true
+    },
+    {
+      "id": "G-37",
+      "root_cause": "security_ras specification",
+      "members": [
+        "F-012",
+        "F-032",
+        "F-040",
+        "F-048"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 4,
+      "merged": true
+    },
+    {
+      "id": "G-38",
+      "root_cause": "software_ease specification",
+      "members": [
+        "F-011",
+        "F-017",
+        "F-023",
+        "F-029",
+        "F-064"
+      ],
+      "severities": [
+        "High",
+        "Low",
+        "Medium"
+      ],
+      "count": 5,
+      "merged": true
+    },
+    {
+      "id": "G-39",
+      "root_cause": "speed, power, ULPI and over-current rtl/m_usb2_phyif_ulpi.sv",
+      "members": [
+        "PB-39",
+        "PB-40",
+        "PB-42"
+      ],
+      "severities": [
+        "High",
+        "Medium"
+      ],
+      "count": 3,
+      "merged": true
+    },
+    {
+      "id": "G-40",
+      "root_cause": "speed, power, ULPI and over-current rtl/m_usb2_spd.sv",
+      "members": [
+        "PB-34",
+        "PB-35",
+        "PB-36",
+        "PB-37",
+        "PB-38",
+        "PB-43",
+        "PB-44",
+        "PB-46"
+      ],
+      "severities": [
+        "Critical",
+        "High",
+        "Medium"
+      ],
+      "count": 8,
+      "merged": true
+    },
+    {
+      "id": "G-41",
+      "root_cause": "speed, power, ULPI and over-current rtl/m_usb2_ulpilp.sv",
+      "members": [
+        "PB-41"
+      ],
+      "severities": [
+        "Critical"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-42",
+      "root_cause": "speed, power, ULPI and over-current rtl/m_usb2_utmilp.sv",
+      "members": [
+        "PB-45"
+      ],
+      "severities": [
+        "Medium"
+      ],
+      "count": 1,
+      "merged": false
+    },
+    {
+      "id": "G-43",
+      "root_cause": "verification_quality verification",
+      "members": [
+        "F-003",
+        "F-013",
+        "F-021",
+        "F-027",
+        "F-028",
+        "F-039",
+        "F-044",
+        "F-051",
+        "F-052",
+        "F-057",
+        "F-062",
+        "F-065"
+      ],
+      "severities": [
+        "High",
+        "Low",
+        "Medium"
+      ],
+      "count": 12,
+      "merged": true
+    }
+  ],
+  "count": 43
+}
