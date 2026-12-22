@@ -1179,6 +1179,8 @@ module m_usb2_dma #(
       // length (nothing transferred) and is written back with err, then the job ends.
       if (w_t_win_hit) begin
         reg_t_len  <= 12'd0;
+        // No row is written, so T_UPD after the err write-back charges no credit (BUG-069, DEC-060).
+        reg_t_rows <= 17'd0;
         reg_t_werr <= 1'b1;
         if (!(w_sg & reg_t_dv))
           reg_t_rem <= 19'd0;
