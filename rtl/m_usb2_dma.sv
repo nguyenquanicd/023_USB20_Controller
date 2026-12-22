@@ -363,6 +363,7 @@ module m_usb2_dma #(
   logic [15:0]                                w_wb_notx;
   logic                                       reg_d_beat;
   logic                                       reg_d_rerr;
+  logic                                       w_r_skip;
   logic                                       w_d_rerr;
   logic                                       reg_t_derr;
   logic                                       reg_r_ovf;
@@ -544,10 +545,15 @@ module m_usb2_dma #(
   assign w_r_algn_bad = w_sg ? (w_r_base64[2:0] != 3'd0) : ((w_r_base64[31:0] & w_row_msk[31:0]) != 32'd0);
   // Packet dropped at the pick: outside the window, with a tag out of range or misaligned.
   assign w_r_bad     = w_r_win_bad | w_r_tag_bad | w_r_algn_bad;
+  // Released at the pick without AXI access: a bad packet, or a zero-length packet in buffer mode.
+  // In scatter-gather mode a zero-length packet consumes its descriptor (BUG-072, DEC-063).
+  assign w_r_skip    = w_r_bad | ((w_r_rows_head == 17'd0) & ~w_sg);
   // Window of a receive descriptor buffer and of the transmit fill (buffer or descriptor).
   assign w_d_win_end = {1'b0, w_d_w0} + w_d_len_up;
-  assign w_d_rx_bad  = w_d_ovf | (i_win_en & ((w_d_w0 < i_win_base) | (w_d_win_end > w_win_top))) |
-                       ((w_d_w0 & w_row_msk[31:0]) != 32'd0);
+  // The buffer of a zero-length packet is never accessed, so it is not checked (BUG-072).
+  assign w_d_rx_bad  = (reg_r_len != 12'd0) &
+                       (w_d_ovf | (i_win_en & ((w_d_w0 < i_win_base) | (w_d_win_end > w_win_top))) |
+                        ((w_d_w0 & w_row_msk[31:0]) != 32'd0));
   assign w_t_win_start = (w_sg & ~reg_t_dv) ? reg_t_dp : reg_t_addr[31:0];
   assign w_t_win_end = {1'b0, w_t_win_start} + ((w_sg & ~reg_t_dv) ? 33'(LPARA_DESC_SZ) : w_t_len_up);
   assign w_t_win_bad = i_win_en & ((w_t_win_start < i_win_base) | (w_t_win_start > i_win_lim) |
@@ -617,7 +623,7 @@ module m_usb2_dma #(
     case (reg_fsm_rx_current_state)
       ENUM_ST_R_IDLE: begin
         casez ({w_rx_go,
-                ((w_r_rows_head == 17'd0) | w_r_bad), w_sg, w_rx_gate})
+                w_r_skip, w_sg, w_rx_gate})
           4'b11??: w_fsm_rx_nxt_state = ENUM_ST_R_POP;
           4'b1011: w_fsm_rx_nxt_state = ENUM_ST_R_DAR;
           4'b100?: w_fsm_rx_nxt_state = ENUM_ST_R_AW;
@@ -631,7 +637,9 @@ module m_usb2_dma #(
       ENUM_ST_R_DRD: begin
         // A descriptor read with an error response is not used: the packet is dropped (BUG-071).
         if (w_desc_last)
-          w_fsm_rx_nxt_state = w_d_rerr ? ENUM_ST_R_POP : (w_d_rx_bad ? ENUM_ST_R_WBA : ENUM_ST_R_AW);
+          // A zero-length packet has no data burst: write-back only (BUG-072).
+          w_fsm_rx_nxt_state = w_d_rerr ? ENUM_ST_R_POP :
+                               ((w_d_rx_bad | (reg_r_len == 12'd0)) ? ENUM_ST_R_WBA : ENUM_ST_R_AW);
       end
       ENUM_ST_R_WBA: begin
         if (i_axim_awready)
@@ -1324,9 +1332,10 @@ module m_usb2_dma #(
     end else begin
       reg_axi_err <= (i_axim_bvalid & o_axim_bready & (i_axim_bresp != 2'b00)) |
                      (i_axim_rvalid & o_axim_rready & (i_axim_rresp != 2'b00));
-      // Window violation or tag out of range of the receive drain (packet dropped at the pick), or
+      // Window violation, misalignment or tag out of range of the receive drain (packet dropped at the
+      // pick; in scatter-gather mode also a zero-length packet, BUG-072), or
       // window violation or maximum packet size 0 of the transmit fill (w_t_win_hit, BUG-066).
-      reg_win_err <= ((reg_fsm_rx_current_state == ENUM_ST_R_IDLE) & w_rx_go & (w_r_rows_head != 17'd0) &
+      reg_win_err <= ((reg_fsm_rx_current_state == ENUM_ST_R_IDLE) & w_rx_go & ((w_r_rows_head != 17'd0) | w_sg) &
                       w_r_bad) | w_t_win_hit;
       reg_dma_err <= reg_axi_err | reg_win_err |
                      ((reg_fsm_rx_current_state == ENUM_ST_R_DRD) & w_desc_last & w_d_rx_bad);
