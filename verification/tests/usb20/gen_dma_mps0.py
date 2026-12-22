@@ -15,13 +15,14 @@ Software flow:
      specified and is not checked here).
   4. Arm IN endpoint 2 with mps = 64 and a buffer at 0x4000; the partner reads the packet.
   5. sg_mode = 1; descriptor list at 0x6000 whose first descriptor has len = 0 and a buffer at 0x20000; arm IN endpoint 3.
-  6. No dma_err; tx_idle = 1; epi_dma of endpoint 3 unchanged; an IN token is answered NAK.
+  6. The len 0 descriptor is a descriptor error (BUG-073, DEC-064): dma_err; tx_idle = 1; the descriptor is written back with
+     done + err and epi_dma of endpoint 3 moves by 8; an IN token is answered NAK.
 Stimulus: register writes, IN tokens of the partner; random payloads.
 Functional checkpoints and assertions (R-286; ID | requirement | trigger | expected | checker | deadline | fails when):
   DMZ-MPS0 | REQ-IF-006, REQ-IF-014, DEC-056 | IN endpoint 1 armed with mps = 0 and xsize = 64 | irq_raw.dma_err = 1; no AXI burst (window monitor, AXI checker); tx_idle = 1 | TB P, a_axim, a_axim_win | 400 polls | ARLEN above 15, a read at 0x10000, no dma_err or data sent
   DMZ-NEXT | REQ-IF-006 | IN endpoint 2 armed with mps = 64 after the error | the packet carries the buffer data; done | TB XD, P | 400 polls | the DMA is stuck or the data are wrong
-  DMZ-SGZERO | REQ-FUNC-036, section 9 | IN endpoint 3 with a first descriptor of len = 0 | no read of the buffer; no dma_err; tx_idle = 1; epi_dma unchanged; IN answered NAK | TB P, R, XH, a_axim, a_axim_win | 400 polls | a buffer read, ARLEN above 15 or dma_err
-Expected outcome: no AXI burst outside the window and no protocol error; the error is reported only for mps = 0.
+  DMZ-SGZERO | REQ-FUNC-036, section 9, ERR-012, DEC-064 | IN endpoint 3 with a first descriptor of len = 0 | no read of the buffer; dma_err; tx_idle = 1; descriptor written back done + err; epi_dma + 8; IN answered NAK | TB P, R, MC, XH, a_axim, a_axim_win | 400 polls | a buffer read, ARLEN above 15, no dma_err or no write-back
+Expected outcome: no AXI burst outside the window and no protocol error; mps = 0 and the len 0 descriptor are reported with dma_err.
 Defect/fault targeted: BUG-066 (m_usb2_dma computed ARLEN = 0 - 1 for a packet of 0 rows).
 Checker/oracle: the AXI checker and the window monitor of the harness, the register reads of this script.
 Reproducibility: python env/scripts/regress.py full t_dma_mps0 (seed 1 of testlist.csv).
@@ -79,9 +80,10 @@ s.mw(0x6000, le32(0x20000) + le32(0))
 s.w('epi_dma', 3, addr=0x6000)
 s.w('epi_xfr', 3, xsize=MPS, pkt_cnt=1)
 s.w('epi_ctl', 3, mps=MPS, type=BULK, ep_en=1, set_d0=1)
-s.idle_bus(3000)
+s.poll('irq_raw', tries=400, dma_err=1)
+s.idle_bus(600)
 s.poll('sts', tries=400, tx_idle=1)
-s.r('irq_raw', dma_err=0)
-s.r('epi_dma', 3, addr=0x6000)
+s.mc(0x6000, le32(0x20000) + le32((1 << 24) | (1 << 25)))     # written back done + err, 0 bytes (BUG-073)
+s.r('epi_dma', 3, addr=0x6008)
 d.in_(3, expect=NAK)
 print(s.save('ops/dma_mps0_s%d.ops' % seed))
