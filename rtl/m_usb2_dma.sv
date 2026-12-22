@@ -366,6 +366,7 @@ module m_usb2_dma #(
   logic                                       w_r_skip;
   logic                                       w_d_rerr;
   logic                                       reg_t_derr;
+  logic                                       reg_t_zlen;
   logic                                       reg_r_ovf;
   logic                                       reg_t_dv;
   logic [10:0]                                reg_t_dlen;
@@ -567,7 +568,7 @@ module m_usb2_dma #(
   // Error response on the descriptor read of the transmit fill: the job ends like a window
   // violation of the descriptor pointer, before any buffer access and without a write-back (BUG-071).
   assign w_t_win_hit = (reg_fsm_tx_current_state == ENUM_ST_T_CRED) & (reg_t_rem != 19'd0) &
-                       (w_t_win_bad | w_t_cfg_bad | w_t_algn_bad | reg_t_derr) & ~w_t_abort;
+                       (w_t_win_bad | w_t_cfg_bad | w_t_algn_bad | reg_t_derr | reg_t_zlen) & ~w_t_abort;
   // Descriptor read address: the receive drain or the transmit fill, whichever is in its DAR state.
   assign w_dar       = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) | (reg_fsm_tx_current_state == ENUM_ST_T_DAR);
   assign w_dar_dp    = (reg_fsm_rx_current_state == ENUM_ST_R_DAR) ? reg_r_dp : reg_t_dp;
@@ -1185,11 +1186,13 @@ module m_usb2_dma #(
       reg_t_dorg <= 16'd0;
       reg_t_werr <= 1'b0;
       reg_t_derr <= 1'b0;
+      reg_t_zlen <= 1'b0;
     end else begin
       if (w_pick) begin
         reg_t_abort <= 1'b0;
         reg_t_werr <= 1'b0;
         reg_t_derr <= 1'b0;
+        reg_t_zlen <= 1'b0;
         reg_t_slot <= reg_cand;
         reg_t_host <= w_c_host;
         reg_t_idx  <= {1'b0, w_c_idx};
@@ -1225,8 +1228,10 @@ module m_usb2_dma #(
         reg_t_dctl <= w_d_w1[23:16];
         reg_t_dorg <= w_d_w1[15:0];
         reg_t_dv   <= 1'b1;
+        // A descriptor of len 0 with bytes left is a descriptor error: the job ends through
+        // w_t_win_hit in the next T_CRED, with an err write-back and dma_err (BUG-073, DEC-064).
         if (w_d_w1[15:0] == 16'd0)
-          reg_t_rem <= 19'd0;
+          reg_t_zlen <= 1'b1;
       end
       if ((reg_fsm_tx_current_state == ENUM_ST_T_WBB) & i_axim_bvalid)
         reg_t_dp <= reg_t_dp + 32'd8;
