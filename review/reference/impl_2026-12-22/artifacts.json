@@ -1,0 +1,2034 @@
+{
+  "folder": "C:\\HQuan\\012_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller",
+  "newest_code": "2026-12-21T07:03:29",
+  "artefacts": [
+    {
+      "path": "archive\\rtl_backups\\csr_debug.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "archive\\rtl_backups\\before_utmi_wake\\usb2_clocks.sdc",
+      "kind": "cdc",
+      "tool": "primetime",
+      "version": "unknown",
+      "date": "2026-11-22",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "archive\\rtl_backups\\before_utmi_wake\\usb2_fsm_host_port.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "archive\\rtl_backups\\before_utmi_wake\\usb2_io.sdc",
+      "kind": "sdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\2026-12-09_dma_repro\\results.txt",
+      "kind": "lint",
+      "tool": "verilator",
+      "version": "unknown",
+      "date": "2026-12-09",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\audit.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\findings.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\gate.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\gate_findings.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\grouped.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\inventory.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\scorecard.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-20",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\2026-11-22\\audit.json",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\2026-11-22\\findings.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-22",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\2026-11-22\\gate.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\2026-11-22\\gate_findings.json",
+      "kind": "sdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\2026-11-22\\grouped.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\2026-11-22\\inventory.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\2026-11-22\\scorecard.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-22",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\agent_A.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\agent_B.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\agent_C.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\agent_D.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\agent_E.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 14
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\agent_F.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\audit.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\audit_judged.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\crosscheck.json",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-17",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\findings.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\gate.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\gate_findings.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\grouped.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\hashes_before.txt",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\inventory.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\items_pbs.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 18
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\matrix.csv",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\own_findings.json",
+      "kind": "cdc",
+      "tool": "verilator",
+      "version": "unknown",
+      "date": "2026-12-09",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\rtl_inventory.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\scorecard.json",
+      "kind": "cdc",
+      "tool": "yosys",
+      "version": "unknown",
+      "date": "2026-12-17",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\vi_titles.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\tests\\t1\\version.txt",
+      "kind": "lint",
+      "tool": "verilator",
+      "version": "5.053",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\tests\\t1\\syn\\DUAL-OPT0_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\tests\\t1\\syn\\DUAL-PIPE_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\tests\\t1\\syn\\HOST-OPT0_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\tests\\t1\\syn\\MIN-OPT0_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\tests\\t1\\syn\\MIN-PIPE_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\tests\\t1\\syn\\summary.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-17\\tests\\t1\\syn\\yosys_version.txt",
+      "kind": "synthesis",
+      "tool": "yosys",
+      "version": "0.69",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-22\\baseline.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-22",
+      "mtime": "2026-12-22T07:45:16",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-22\\crosscheck.json",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-22",
+      "mtime": "2026-12-22T07:45:17",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-22\\hashes_before.txt",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-22",
+      "mtime": "2026-12-22T07:45:15",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-22\\inventory.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-22",
+      "mtime": "2026-12-22T07:45:16",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "review\\reference\\impl_2026-12-22\\rtl_inventory.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-22",
+      "mtime": "2026-12-22T07:45:17",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "sdc\\usb2_clocks.sdc",
+      "kind": "cdc",
+      "tool": "primetime",
+      "version": "unknown",
+      "date": "2026-11-22",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "sdc\\usb2_io.sdc",
+      "kind": "sdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": true,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "spec\\csr\\regs_usb2.json",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\area_configs.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\area_configs_prev.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\area_configs_r3.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\area_configs_r4.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\area_configs_r5.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\area_modules.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_MOD-axs_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_MOD-csr_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_MOD-dev_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_MOD-dma_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_MOD-fifo_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_MOD-host_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_MOD-lnk_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_MOD-spd_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_TOP-DUAL-OPT0_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_TOP-DUAL-PIPE_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_TOP-HOST-OPT0_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_TOP-MIN-OPT0_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_TOP-MIN-PIPE_stat.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_sta_results.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\asic_sta_run1.txt",
+      "kind": "synthesis",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\cfg_run5.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\cfg_run6.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_results.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_run1.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_run2.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_run3.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_target_results.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_target_results_r1.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_target_run.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_target_run2.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_target_run3.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_target_run4.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\fpga_target_run5.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:29",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltp.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltp_CFG-CAM-HOST-SG.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltp_CFG-CAM-HOST.txt",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltp_CFG-DUAL-FULL.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltp_CFG-FC-DEV.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltp_CFG-MIN.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_axs.txt",
+      "kind": "synthesis",
+      "tool": "yosys",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_cdc_fifo.txt",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_dev.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_dma.txt",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_fifo.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_host.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_lnk.txt",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_phyif_ulpi.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_phyif_utmi.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_regs.txt",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_spd.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_m_usb2_xreg.txt",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\ltpm_new.txt",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_CFG-CAM-HOST-SG.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_CFG-CAM-HOST.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_CFG-DUAL-FULL.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_CFG-FC-DEV.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_CFG-MIN.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_axs.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_cdc_fifo.txt",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_dev.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_dma.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_fifo.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_host.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_lnk.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_phyif_ulpi.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_regs.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_spd.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_usb2_xreg.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\st_m_vlsit_csr_usb2.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\stat_core_nosram.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "syn\\stat_hier.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\docs\\coverage_exclusion_approval.json",
+      "kind": "lint",
+      "tool": "slang",
+      "version": "unknown",
+      "date": "2026-12-09",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\docs\\plan_requirements.txt",
+      "kind": "other",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\docs\\plan_vplan.csv",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\docs\\source_origin.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\docs\\testcase_review.csv",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\env\\env\\build_inputs.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\env\\env\\builds.json",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\env\\env\\replay_manifest.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\env\\env\\resource_budget.json",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\tests\\usb20\\tc_t_dev_pipe_equiv.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-25",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\tests\\usb20\\tc_t_dev_ulpi_traffic.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-25",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 2
+      }
+    },
+    {
+      "path": "verification\\tests\\usb20\\tc_t_dir_timing_ts1.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-25",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\tests\\usb20\\tc_t_fml_cdc_xreg.txt",
+      "kind": "cdc",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-25",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\tests\\usb20\\tc_t_host_ulpi_ocp.txt",
+      "kind": "timing",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-25",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 1
+      }
+    },
+    {
+      "path": "verification\\tests\\usb20\\tc_t_ulpi_axis.txt",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-11-25",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    },
+    {
+      "path": "verification\\tests\\usb20\\testlist.csv",
+      "kind": "verification",
+      "tool": "unknown",
+      "version": "unknown",
+      "date": "2026-12-21",
+      "mtime": "2026-12-21T07:03:30",
+      "stale": false,
+      "counts": {
+        "errors": 0,
+        "warnings": 0,
+        "violations": 0
+      }
+    }
+  ],
+  "kinds": {
+    "timing": 56,
+    "cdc": 20,
+    "sdc": 3,
+    "lint": 3,
+    "verification": 11,
+    "other": 23,
+    "synthesis": 28
+  },
+  "missing": [
+    "rdc"
+  ]
+}
