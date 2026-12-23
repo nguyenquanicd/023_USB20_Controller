@@ -52,9 +52,14 @@ module m_usb2_dev #(
   localparam logic [31:0] LPARA_TMO_W     = 10,
   // Wait for the host ACK after a data packet in CLK-PHY cycles (REQ-FUNC-025, BUG-006):
   // high-speed 736 to 816 bit times (92 to 102 cycles at 60 MHz, 46 to 51 at 30 MHz);
-  // full-speed 16 to 18 bit times (80 to 90 cycles at 60 MHz, 40 to 45 at 30 MHz).
+  // full-speed 16 to 18 bit times (80 to 90 cycles at 60 MHz, 40 to 45 at 30 MHz), counted on the
+  // line state from the EOP of the device to the start of the response (BUG-074, DEC-065). The guard
+  // of 40 bit times covers the bytes and the EOP that the PHY still sends after the last TXReady.
   localparam logic [31:0] LPARA_TMO_HS    = (PARA_USB2_UTMI_W == 32'd16) ? 32'd48 : 32'd97,
   localparam logic [31:0] LPARA_TMO_FS    = (PARA_USB2_UTMI_W == 32'd16) ? 32'd42 : 32'd85,
+  localparam logic [31:0] LPARA_TMO_FSG   = (PARA_USB2_UTMI_W == 32'd16) ? 32'd100 : 32'd200,
+  localparam logic [31:0] LPARA_LS_SE0    = 0,
+  localparam logic [31:0] LPARA_LS_J      = 1,
   localparam logic [31:0] LPARA_ONE       = 1
 ) (
   // Clock and reset
@@ -65,6 +70,10 @@ module m_usb2_dev #(
   input  wire                             i_dev_act,
   input  wire                             i_speed_hs,
   input  wire                             i_test_nak,
+
+  // Line state and reception in progress, for the full-speed response time-out
+  input  wire  [1:0]                      i_linestate,
+  input  wire                             i_rx_busy,
 
   // Receive events of the link
   input  wire                             i_tok_vld,
@@ -183,6 +192,7 @@ module m_usb2_dev #(
   logic [3:0]                               reg_in_pid;
   logic                                     reg_in_iso;
   logic [LPARA_TMO_W-1:0]                   reg_tmo;
+  logic                                     reg_eop_seen;
   logic [3:0]                               reg_prep;
   logic [10:0]                              reg_frame;
   logic [2:0]                               reg_uframe;
@@ -233,6 +243,7 @@ module m_usb2_dev #(
   logic                                     w_wait_end;
   logic [2:0]                               w_bpr_sh;
   logic [LPARA_TMO_W-1:0]                   w_ack_tmo;
+  logic                                     w_tmo_rld;
   logic [PARA_USB2_NEP1-1:0]                w_hit_o_commit;
   logic [PARA_USB2_NEP1-1:0]                w_hit_i_commit;
   logic [PARA_USB2_NEP1-1:0]                w_hit_o_nak;
@@ -251,7 +262,11 @@ module m_usb2_dev #(
 
   // Bytes per RAM row (shift of 2 for 32-bit rows, 3 for 64-bit rows).
   assign w_bpr_sh = (PARA_USB2_UTMI_W == LPARA_W16) ? LPARA_BPR_SH_16[2:0] : LPARA_BPR_SH_8[2:0];
-  assign w_ack_tmo = i_speed_hs ? LPARA_TMO_HS[LPARA_TMO_W-1:0] : LPARA_TMO_FS[LPARA_TMO_W-1:0];
+  assign w_ack_tmo = i_speed_hs ? LPARA_TMO_HS[LPARA_TMO_W-1:0] : LPARA_TMO_FSG[LPARA_TMO_W-1:0];
+  // Full speed: the 17 bit times restart during the EOP of the device, while the line is not J after
+  // it (SYNC of the response) and while a packet is received, so a started response is never cut.
+  assign w_tmo_rld = ~i_speed_hs & ((i_linestate == LPARA_LS_SE0[1:0]) | i_rx_busy |
+                                    (reg_eop_seen & (i_linestate != LPARA_LS_J[1:0])));
 
   // Token decode: address match, endpoint and kind of the token. A token for an endpoint number
   // that this build does not have is ignored (REQ-FUNC-001, BUG-005).
@@ -426,6 +441,7 @@ module m_usb2_dev #(
       reg_in_pid      <= 4'h0;
       reg_in_iso      <= 1'b0;
       reg_tmo         <= '0;
+      reg_eop_seen    <= 1'b0;
       reg_prep        <= 4'd0;
       reg_frame       <= 11'd0;
       reg_uframe      <= 3'd0;
@@ -498,14 +514,19 @@ module m_usb2_dev #(
           reg_tmo <= w_ack_tmo;
         end
         ENUM_ST_IN_TX: begin
-          reg_tmo <= w_ack_tmo;
+          reg_tmo      <= w_ack_tmo;
+          reg_eop_seen <= 1'b0;
           if (i_tx_done & reg_in_iso)
             reg_txr_commit <= 1'b1;
           else if (i_tx_fail)
             reg_txr_cancel <= 1'b1;
         end
         ENUM_ST_IN_ACK: begin
-          if (reg_tmo != '0)
+          if (i_linestate == LPARA_LS_SE0[1:0])
+            reg_eop_seen <= 1'b1;
+          if (w_tmo_rld)
+            reg_tmo <= LPARA_TMO_FS[LPARA_TMO_W-1:0];
+          else if (reg_tmo != '0)
             reg_tmo <= reg_tmo - LPARA_ONE[LPARA_TMO_W-1:0];
           if (w_ack_rx)
             reg_txr_commit <= 1'b1;
