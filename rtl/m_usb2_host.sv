@@ -43,10 +43,6 @@ module m_usb2_host #(
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_USB2_HQ_OWN_EN = 1,
-  // Parameter Description: wait for the answer of the device, in CLK-PHY cycles.
-  // Parameter values: 32 to 1023; default is 160.
-  // Parameter unit: cycle
-  parameter logic [31:0] PARA_USB2_RSP_TMO = 160,
   // Parameter Description: cycles between the start of the payload read and the data request.
   // Parameter values: 3 to 15; default is 4.
   // Parameter unit: cycle
@@ -81,7 +77,18 @@ module m_usb2_host #(
   localparam logic [31:0] LPARA_TYPE_ISO  = 1,
   localparam logic [31:0] LPARA_TYPE_INT  = 3,
   localparam logic [31:0] LPARA_W16       = 16,
-  localparam logic [31:0] LPARA_TMO_W     = 10,
+  localparam logic [31:0] LPARA_TMO_W     = 11,
+  // Response time-out in CLK-PHY cycles (REQ-FUNC-025, BUG-075): high speed 736 to 816 bit times from
+  // the last TXReady; full and low speed 19 bit times of idle line, and a guard of 40 bit times from
+  // the last TXReady for the bytes and the EOP that the PHY still sends.
+  localparam logic [31:0] LPARA_TMO_HS    = (PARA_USB2_UTMI_W == 32'd16) ? 32'd48 : 32'd97,
+  localparam logic [31:0] LPARA_TMO_FS    = (PARA_USB2_UTMI_W == 32'd16) ? 32'd48 : 32'd95,
+  localparam logic [31:0] LPARA_TMO_LS    = (PARA_USB2_UTMI_W == 32'd16) ? 32'd380 : 32'd760,
+  localparam logic [31:0] LPARA_TMO_FSG   = (PARA_USB2_UTMI_W == 32'd16) ? 32'd100 : 32'd200,
+  localparam logic [31:0] LPARA_TMO_LSG   = (PARA_USB2_UTMI_W == 32'd16) ? 32'd800 : 32'd1600,
+  localparam logic [31:0] LPARA_LS_SE0    = 0,
+  localparam logic [31:0] LPARA_LS_J_FS   = 1,
+  localparam logic [31:0] LPARA_LS_J_LS   = 2,
   localparam logic [31:0] LPARA_UF_W      = 20,
   localparam logic [31:0] LPARA_ONE       = 1,
   // Extra delay (CLK-PHY cycles) before a packet that follows an own packet in high-speed, so
@@ -107,6 +114,8 @@ module m_usb2_host #(
   input  wire                            i_host_act,
   input  wire                            i_host_quiet,
   input  wire  [1:0]                     i_port_speed,
+  input  wire  [1:0]                     i_linestate,
+  input  wire                            i_rx_busy,
 
   // Receive events of the link
   input  wire                            i_hs_vld,
@@ -223,6 +232,7 @@ module m_usb2_host #(
   logic                                     reg_to;
   logic                                     reg_bab;
   logic                                     reg_rx_go;
+  logic                                     reg_eop_seen;
   logic                                     reg_lpm_seen;
   logic                                     reg_lpm_pend;
   logic                                     w_lpm_start;
@@ -271,6 +281,12 @@ module m_usb2_host #(
   logic [PARA_USB2_NHC-1:0][16:0]           w_rows_c;
   logic [PARA_USB2_NHC-1:0][LPARA_UF_W-1:0] w_est;
   logic                                     w_hs_mode;
+  logic                                     w_ls_mode;
+  logic                                     w_line_j;
+  logic                                     w_tmo_rld;
+  logic                                     w_tmo_wait;
+  logic [LPARA_TMO_W-1:0]                   w_tmo_first;
+  logic [LPARA_TMO_W-1:0]                   w_tmo_idle;
   logic [3:0]                               w_b2b_cyc;
   logic [3:0]                               reg_b2b;
   logic                                     reg_tx_pnd;
@@ -305,6 +321,18 @@ module m_usb2_host #(
   // Bytes per RAM row (shift of 2 for 32-bit rows, 3 for 64-bit rows) and the port speed.
   assign w_bpr_sh = (PARA_USB2_UTMI_W == LPARA_W16) ? 3'd3 : 3'd2;
   assign w_hs_mode = (i_port_speed == 2'd0);
+  assign w_ls_mode = (i_port_speed == 2'd2);
+  // Response time-out: the first value covers the tail of the own packet; in full and low speed the idle
+  // value is loaded again during the EOP, while the line is not J after it (SYNC of the answer) and while a
+  // packet is received, so an answer that has started is never cut (BUG-075).
+  assign w_tmo_first = w_hs_mode ? LPARA_TMO_HS[LPARA_TMO_W-1:0] :
+                       (w_ls_mode ? LPARA_TMO_LSG[LPARA_TMO_W-1:0] : LPARA_TMO_FSG[LPARA_TMO_W-1:0]);
+  assign w_tmo_idle  = w_ls_mode ? LPARA_TMO_LS[LPARA_TMO_W-1:0] : LPARA_TMO_FS[LPARA_TMO_W-1:0];
+  assign w_line_j    = (i_linestate == (w_ls_mode ? LPARA_LS_J_LS[1:0] : LPARA_LS_J_FS[1:0]));
+  assign w_tmo_rld   = ~w_hs_mode & ((i_linestate == LPARA_LS_SE0[1:0]) | i_rx_busy |
+                                     (reg_eop_seen & ~w_line_j));
+  assign w_tmo_wait  = (reg_fsm_host_current_state == ENUM_ST_LPM_WT) | (reg_fsm_host_current_state == ENUM_ST_WAIT_HS) |
+                       (reg_fsm_host_current_state == ENUM_ST_WAIT_IN);
   assign w_b2b_cyc = (PARA_USB2_UTMI_W == LPARA_W16) ? LPARA_B2B_W16[3:0] : LPARA_B2B_W8[3:0];
   assign w_sof_en  = i_host_act & i_hport[4];
 
@@ -450,7 +478,7 @@ module m_usb2_host #(
   assign w_nyet_hs  = i_hs_vld & (i_hs_pid == LPARA_PID_NYET[3:0]);
   assign w_stall_hs = i_hs_vld & (i_hs_pid == LPARA_PID_STALL[3:0]);
   // The response time-out ends when the device starts its packet (BUG-039).
-  assign w_wait_end = (reg_tmo == '0) & ~reg_rx_go & ~i_dat_sop;
+  assign w_wait_end = (reg_tmo == '0) & ~i_rx_busy & ~reg_rx_go & ~i_dat_sop;
   assign w_exp_pid  = reg_dat_pid;
   assign w_pid_ok   = reg_iso ? 1'b1 : (i_dat_pid == w_exp_pid);
   assign w_data_ok  = i_dat_end & i_dat_ok & reg_rx_acc;
@@ -465,6 +493,16 @@ module m_usb2_host #(
       reg_rx_go <= 1'b0;
     else if (i_dat_sop)
       reg_rx_go <= 1'b1;
+  end
+
+  // The EOP of the own packet has been seen on the line (full and low speed).
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_eop_seen
+    if (!i_rst_n_core)
+      reg_eop_seen <= 1'b0;
+    else if (!w_tmo_wait)
+      reg_eop_seen <= 1'b0;
+    else if (i_linestate == LPARA_LS_SE0[1:0])
+      reg_eop_seen <= 1'b1;
   end
 
   // Part 1, sequential: the current state of the host handler.
@@ -681,7 +719,7 @@ module m_usb2_host #(
             reg_tx_pid  <= 4'h0;
             reg_tx_fld  <= {12'd0, i_hport[20:14]};
             reg_tx_len  <= 12'd0;
-            reg_tmo     <= PARA_USB2_RSP_TMO[LPARA_TMO_W-1:0];
+            reg_tmo     <= w_tmo_first;
             end
             3'b01?: begin
             reg_tx_req  <= 1'b1;
@@ -729,10 +767,12 @@ module m_usb2_host #(
           end
         end
         ENUM_ST_LPM_TOK: begin
-          reg_tmo <= PARA_USB2_RSP_TMO[LPARA_TMO_W-1:0];
+          reg_tmo <= w_tmo_first;
         end
         ENUM_ST_LPM_WT: begin
-          if (reg_tmo != '0)
+          if (w_tmo_rld)
+            reg_tmo <= w_tmo_idle;
+          else if ((reg_tmo != '0) & ~i_rx_busy)
             reg_tmo <= reg_tmo - LPARA_ONE[LPARA_TMO_W-1:0];
         end
         ENUM_ST_PREP: begin
@@ -757,7 +797,7 @@ module m_usb2_host #(
           end
         end
         ENUM_ST_TOKEN: begin
-          reg_tmo <= PARA_USB2_RSP_TMO[LPARA_TMO_W-1:0];
+          reg_tmo <= w_tmo_first;
           if (i_tx_done & ~reg_dir_in & ~reg_ping_tok & ~reg_is_cs) begin
             reg_tx_pnd  <= 1'b1;
             reg_b2b     <= w_hs_mode ? w_b2b_cyc : 4'd0;
@@ -767,10 +807,12 @@ module m_usb2_host #(
           end
         end
         ENUM_ST_DATA: begin
-          reg_tmo <= PARA_USB2_RSP_TMO[LPARA_TMO_W-1:0];
+          reg_tmo <= w_tmo_first;
         end
         ENUM_ST_WAIT_HS, ENUM_ST_WAIT_IN: begin
-          if ((reg_tmo != '0) & ~reg_rx_go & ~i_dat_sop)
+          if (w_tmo_rld)
+            reg_tmo <= w_tmo_idle;
+          else if ((reg_tmo != '0) & ~i_rx_busy & ~reg_rx_go & ~i_dat_sop)
             reg_tmo <= reg_tmo - LPARA_ONE[LPARA_TMO_W-1:0];
           if (reg_fsm_host_current_state == ENUM_ST_WAIT_IN) begin
             // Good data is acknowledged also when its data PID is not the expected one: the data is

@@ -49,7 +49,7 @@ def host_bringup(s, hs=True, rx_size=0x100, hnp=(0x100, 0x100), hpt=(0x200, 0x10
         # end of the reset of a high-speed port: the high-speed idle row is the SE0 of the reset too, so the end is the port
         # enable (enum); REQ-FUNC-011: the reset lasted at least 50 ms (2026-11-24 oracle audit, BUG-047)
         s.chk('HBU-RST50')
-        s.poll('irq_raw', enum=1, tries=max(4000, us(60000) // 10))   # one poll is about 14 CLK-PHY cycles
+        s.poll('irq_raw', enum=1, tries=max(4000, us(60000) // (5 if W == 16 else 10)))   # one poll is about 14 CLK-PHY cycles (8 at 30 MHz)
         s.emit('TC', us(50000) - 2, us(52000))
         s.r('hsts', port_en=1, port_speed=0)
         speed = 'hs'

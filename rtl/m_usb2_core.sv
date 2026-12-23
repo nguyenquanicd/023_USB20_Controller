@@ -1272,6 +1272,8 @@ module m_usb2_core #(
         .i_host_act      (w_host_act),
         .i_host_quiet    (w_host_quiet),
         .i_port_speed    (w_speed),
+        .i_linestate     (w_linestate),
+        .i_rx_busy       (w_rx_busy),
         .i_hs_vld (w_hs_vld),
         .i_hs_pid (w_hs_pid),
         .i_dat_sop (w_dat_sop),
