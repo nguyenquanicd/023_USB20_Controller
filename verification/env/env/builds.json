@@ -81,6 +81,22 @@
    "-GTSCALE=256"
   ],
   "coverage": false
+ }, {
+  "name": "dev_utmi16_axim_ts1",
+  "top": "tb_usb2_utmi_axim",
+  "filelist": "rtl/filelist.f",
+  "extra": [],
+  "parameters": [
+   "-GROLE=0",
+   "-GNUM_EP=4",
+   "-GUTMI_W=16",
+   "-GAXI_DATA_W=64",
+   "-GFIFO_DEPTH=1024",
+   "-GSG_EN=1",
+   "-GLPM_EN=1",
+   "-GTSCALE=1"
+  ],
+  "coverage": false
  },
  {
   "name": "dev_utmi8_axim",

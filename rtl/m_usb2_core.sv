@@ -1155,6 +1155,8 @@ module m_usb2_core #(
         .i_dev_act       (w_dev_act),
         .i_speed_hs      (w_speed == 2'd0),
         .i_test_nak      (w_test_nak),
+        .i_linestate     (w_linestate),
+        .i_rx_busy       (w_rx_busy),
         .i_tok_vld (w_tok_vld),
         .i_tok_ext (w_tok_ext),
         .i_tok_efld (w_tok_efld),
