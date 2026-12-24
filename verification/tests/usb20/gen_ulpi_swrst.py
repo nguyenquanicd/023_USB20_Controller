@@ -64,7 +64,9 @@ for gap in GAPS:
         arm_in(s, 1, s.rnd(MPS), MPS, addr, wait=900, set_d0=1)
         addr += 0x400
     s.emit('SG', 0, 0)
-    if CASE == 'lp':                  # idle with J: the device suspends and the link puts the PHY into low power
+    if CASE == 'lp':                  # the device suspends and the link puts the PHY into low power
+        s.linestate(0)                                         # high-speed idle is SE0 (BUG-077)
+        s.wp(0, mode(1, 1, 0), MODE_MASK, us(3125) + 400)      # reversion to full speed after 3 ms, then the pull-up gives J
         s.linestate(1)
         s.poll('irq_raw', tries=4000, suspend=1)
         s.idle_bus(1500)

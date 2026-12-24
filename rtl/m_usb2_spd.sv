@@ -569,7 +569,10 @@ module m_usb2_spd #(
       // in every other state so that it is full when the device becomes active again (BUG-013).
       // The host uses the same timer in its reset states, so this rule is for the device role only
       // (BUG-023: the first form of the BUG-013 fix reloaded the timer in host role as well).
+      // High-speed idle is SE0: any other line state is activity, also without a packet, such as the
+      // chirps that the host sends until the end of a reset of up to 50 ms (BUG-077).
       if (~reg_role_host & (i_bus_act | (!w_ls_j & (reg_fsm_dv_current_state == ENUM_ST_DV_FS)) |
+          (!w_ls_se0 & (reg_fsm_dv_current_state == ENUM_ST_DV_HS)) |
           ((reg_fsm_dv_current_state != ENUM_ST_DV_FS) & (reg_fsm_dv_current_state != ENUM_ST_DV_HS))))
         reg_atmr <= LPARA_T_IDLE[LPARA_TMR_W-1:0];
       // L1 entry request of a device: set by the accepted LPM token, timed with the host timer
