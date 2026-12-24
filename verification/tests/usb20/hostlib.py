@@ -45,7 +45,8 @@ def host_bringup(s, hs=True, rx_size=0x100, hnp=(0x100, 0x100), hpt=(0x200, 0x10
         s.wait(us(1600))
         s.emit('LSR', 0, 1)                              # end of the device chirp: SE0 under the host terminations
         s.chk('HBU-CHIRP')
-        s.xk(us(100), us(30000), 4, us(15000))           # host chirps: alternating K and J
+        # host chirps: alternating K and J until 100 to 500 us before the end of the 50 ms (REQ-FUNC-012, BUG-076)
+        s.xk(us(40000) * W // 8, us(46000) * W // 8, 700, us(60000))
         # end of the reset of a high-speed port: the high-speed idle row is the SE0 of the reset too, so the end is the port
         # enable (enum); REQ-FUNC-011: the reset lasted at least 50 ms (2026-11-24 oracle audit, BUG-047)
         s.chk('HBU-RST50')

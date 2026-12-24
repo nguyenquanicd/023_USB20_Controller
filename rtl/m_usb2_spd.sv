@@ -67,7 +67,11 @@ module m_usb2_spd #(
   localparam logic [31:0] LPARA_T_L1      = 32'd5 * PARA_USB2_CLK_MHZ,
   localparam logic [31:0] LPARA_T_RWIDLE  = (32'd1800 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
   localparam logic [31:0] LPARA_T_HCHIRP  = (32'd50 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
-  localparam logic [31:0] LPARA_T_HRSE0   = (32'd3000 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
+  // Host reset handshake (REQ-FUNC-012, BUG-076): the port listens for the device chirp K from the
+  // start of the reset until after TUCHEND (7.0 ms), waits at most the same time for its end, and
+  // sends K and J until 250 to 350 us before the end of the reset (TDCHSE0 is 100 to 500 us).
+  localparam logic [31:0] LPARA_T_HLIST   = (32'd7500 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
+  localparam logic [31:0] LPARA_T_HCHEND  = (32'd350 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
   localparam logic [31:0] LPARA_T_HRST    = (32'd50000 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
   localparam logic [31:0] LPARA_T_HRSM    = (32'd20000 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
   // Suspended host port: an SE0 is a disconnect only after the time that a high-speed device has
@@ -184,7 +188,8 @@ module m_usb2_spd #(
     ENUM_ST_HP_RSTW  = 4'd6,
     ENUM_ST_HP_EN    = 4'd7,
     ENUM_ST_HP_SUSP  = 4'd8,
-    ENUM_ST_HP_RESM  = 4'd9
+    ENUM_ST_HP_RESM  = 4'd9,
+    ENUM_ST_HP_KEND  = 4'd10
   } host_state_type_def;
 
   // Internal signal declarations
@@ -464,12 +469,22 @@ module m_usb2_spd #(
           // The listen window has its own timer (reg_htmr); reg_atmr keeps counting the 50 ms of
           // the whole reset (REQ-FUNC-011, BUG-047: the window reloaded reg_atmr, reset ~5 ms).
           if (w_ls_k & (reg_flt == '0))
+            w_fsm_hp_nxt_state = ENUM_ST_HP_KEND;
+          else if (reg_htmr == '0)
+            w_fsm_hp_nxt_state = ENUM_ST_HP_RSTW;
+        end
+        // The host drives nothing until the device chirp K has left the bus (TWTDCH, BUG-076).
+        ENUM_ST_HP_KEND: begin
+          if (w_ls_se0 & (reg_flt == '0))
             w_fsm_hp_nxt_state = ENUM_ST_HP_CHIRP;
           else if (reg_htmr == '0)
             w_fsm_hp_nxt_state = ENUM_ST_HP_RSTW;
         end
+        // The sequence goes on until just before the end of the reset, so that the device never sees
+        // 3 ms of idle in between (BUG-076); it ends after a complete chirp J.
         ENUM_ST_HP_CHIRP: begin
-          if ((reg_cnt_kj >= LPARA_PAIRS[3:0]) & reg_hchirp_j)
+          if ((reg_cnt_kj == LPARA_PAIRS[3:0]) & reg_hchirp_j & (reg_htmr == '0) &
+              (reg_atmr <= LPARA_T_HCHEND[LPARA_TMR_W-1:0]))
             w_fsm_hp_nxt_state = ENUM_ST_HP_RSTW;
         end
         ENUM_ST_HP_RSTW: begin
@@ -554,7 +569,10 @@ module m_usb2_spd #(
       // in every other state so that it is full when the device becomes active again (BUG-013).
       // The host uses the same timer in its reset states, so this rule is for the device role only
       // (BUG-023: the first form of the BUG-013 fix reloaded the timer in host role as well).
+      // High-speed idle is SE0: any other line state is activity, also without a packet, such as the
+      // chirps that the host sends until the end of a reset of up to 50 ms (BUG-077).
       if (~reg_role_host & (i_bus_act | (!w_ls_j & (reg_fsm_dv_current_state == ENUM_ST_DV_FS)) |
+          (!w_ls_se0 & (reg_fsm_dv_current_state == ENUM_ST_DV_HS)) |
           ((reg_fsm_dv_current_state != ENUM_ST_DV_FS) & (reg_fsm_dv_current_state != ENUM_ST_DV_HS))))
         reg_atmr <= LPARA_T_IDLE[LPARA_TMR_W-1:0];
       // L1 entry request of a device: set by the accepted LPM token, timed with the host timer
@@ -597,10 +615,11 @@ module m_usb2_spd #(
         case (w_fsm_hp_nxt_state)
           ENUM_ST_HP_DBNC:  reg_htmr <= LPARA_T_DBNC[LPARA_TMR_W-1:0];
           ENUM_ST_HP_SE0:   begin
-            reg_htmr <= LPARA_T_HRSE0[LPARA_TMR_W-1:0];
-            reg_atmr <= LPARA_T_HRST[LPARA_TMR_W-1:0];
+            reg_htmr   <= LPARA_T_FILT[LPARA_TMR_W-1:0];
+            reg_atmr   <= LPARA_T_HRST[LPARA_TMR_W-1:0];
+            reg_cnt_kj <= 4'd0;
           end
-          ENUM_ST_HP_LISTK: reg_htmr <= LPARA_T_CHWAIT[LPARA_TMR_W-1:0];
+          ENUM_ST_HP_LISTK, ENUM_ST_HP_KEND: reg_htmr <= LPARA_T_HLIST[LPARA_TMR_W-1:0];
           ENUM_ST_HP_CHIRP: begin
             reg_htmr     <= LPARA_T_HCHIRP[LPARA_TMR_W-1:0];
             reg_cnt_kj   <= 4'd0;
@@ -614,7 +633,7 @@ module m_usb2_spd #(
       if ((reg_fsm_hp_current_state == ENUM_ST_HP_CHIRP) & (reg_htmr == '0)) begin
         reg_htmr     <= LPARA_T_HCHIRP[LPARA_TMR_W-1:0];
         reg_hchirp_j <= ~reg_hchirp_j;
-        if (reg_hchirp_j)
+        if (reg_hchirp_j & (reg_cnt_kj != LPARA_PAIRS[3:0]))
           reg_cnt_kj <= reg_cnt_kj + 4'd1;
       end
     end
@@ -868,7 +887,7 @@ module m_usb2_spd #(
           w_xcvr_sel = 2'b00;
           w_term_sel = 1'b0;
         end
-        ENUM_ST_HP_LISTK, ENUM_ST_HP_CHIRP: begin
+        ENUM_ST_HP_LISTK, ENUM_ST_HP_KEND, ENUM_ST_HP_CHIRP: begin
           w_xcvr_sel = 2'b00;
           w_term_sel = 1'b0;
           w_op_mode  = 2'b10;

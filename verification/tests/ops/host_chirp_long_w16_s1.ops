@@ -1,0 +1,48 @@
+# scenario host_chirp_long seed 1
+WD dbba0
+W 14 1ffffff
+W 4 1
+W 28 400008
+LS 1
+ID 3010b0
+P 2c 1 1 7d0
+W 10 10
+W 28 400009
+WP 0 c0 dc fa0
+LS 0
+ID 96
+LS 2
+CHK HCH-QUIET
+ID 50dc
+XP 3 0 1
+ID 50dc
+XP 3 0 1
+ID 50dc
+XP 3 0 1
+ID 50dc
+XP 3 0 1
+ID 50dc
+XP 3 0 1
+ID 50dc
+XP 3 0 1
+ID 50dc
+XP 3 0 1
+ID 50dc
+XP 3 0 1
+ID 50dc
+XP 3 0 1
+ID 50dc
+XP 3 0 1
+XN 1
+LS 0
+CHK HCH-START
+WP 3 1 1 bb8
+CHK HCH-SEQ
+XK 26d054 277464 2c2 1b7740
+TM
+CHK HCH-END
+P 10 80 80 57e40
+TC bb8 3a98
+R 2c 2 e
+W 10 82
+END

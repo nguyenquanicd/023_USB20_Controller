@@ -63,6 +63,8 @@ P 304 1 1 190
 W 304 1
 IB c8
 SG 0 0
+LS 0
+WP 0 14 df 46c
 LS 1
 P 10 4 4 fa0
 IB 5dc
@@ -125,6 +127,8 @@ P 304 1 1 190
 W 304 1
 IB c8
 SG 0 0
+LS 0
+WP 0 14 df 46c
 LS 1
 P 10 4 4 fa0
 IB 5dc
@@ -188,6 +192,8 @@ P 304 1 1 190
 W 304 1
 IB c8
 SG 0 0
+LS 0
+WP 0 14 df 46c
 LS 1
 P 10 4 4 fa0
 IB 5dc
