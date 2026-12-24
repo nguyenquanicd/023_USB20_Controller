@@ -310,7 +310,7 @@ module tb_usb2_axis;
   // UTMILP-END
 
   // ------------------------------------------------------------------ mon_usb: packets from the DUT (transmit path of the link)
-  byte unsigned cap [0:65535]; int cap_n = 0;
+  byte unsigned cap [0:4194303]; int cap_n = 0;
   byte unsigned q_pkt [$][]; realtime q_t0 [$]; int q_gap [$];
   int sof_cnt = 0; realtime sof_t_last = 0; real sof_min = 1e12, sof_max = 0; int sof_fn = -1, sof_seq_err = 0, sof_wrap = 0, sof_mark = 0, sof_mk2 = 0, sof_base = 0; bit keep_sof = 0; realtime sof_tref = 0, sof_tfirst = 0, t_mark = 0; bit sof_want = 0;
   logic txv_d = 0; realtime t_tx_start, t_tx_end = 0; int gap_cyc; int txready_low = 0;
