@@ -139,9 +139,7 @@ if 'psplit' in SEC:
     hc_program(s, 3, FSDEV, 2, 1, INTR, 8, 8, 1, 0x1B00, pid=0, speed=1, poll_en=1, poll_rep=0, interval=1)
     s.chk('HED-PSPLIT')
     s.xs(HUB, 0, PORT, 0, 0, 3, TMO)                         # start-split of the interrupt IN transaction
-    s.xt(IN, FSDEV, 2, 3000)
-    s.wait(8)
-    s.hs(ACK)
+    s.xt(IN, FSDEV, 2, 3000)                                 # the hub gives no answer to a periodic start-split (BUG-078)
     for k in range(3):                                       # three complete-splits, each in its own microframe, answered NYET
         s.xs(HUB, 1, PORT, 0, 0, 3, TMO)
         s.xt(IN, FSDEV, 2, 3000)

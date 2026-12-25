@@ -70,6 +70,7 @@ module m_usb2_host #(
   localparam logic [31:0] LPARA_PID_NAK   = 32'hA,
   localparam logic [31:0] LPARA_PID_STALL = 32'hE,
   localparam logic [31:0] LPARA_PID_NYET  = 32'h6,
+  localparam logic [31:0] LPARA_PID_ERR   = 32'hC,
   localparam logic [31:0] LPARA_KIND_HS    = 0,
   localparam logic [31:0] LPARA_KIND_TOK   = 1,
   localparam logic [31:0] LPARA_KIND_SPLIT = 2,
@@ -315,6 +316,9 @@ module m_usb2_host #(
   logic                                     w_nak_hs;
   logic                                     w_nyet_hs;
   logic                                     w_stall_hs;
+  logic                                     w_per_ss;
+  logic                                     w_err_hs;
+  logic                                     reg_err_hs;
   logic                                     w_wait_end;
   logic [PARA_USB2_NHC-1:0]                 w_start_ok;
 
@@ -477,6 +481,11 @@ module m_usb2_host #(
   assign w_nak_hs   = i_hs_vld & (i_hs_pid == LPARA_PID_NAK[3:0]);
   assign w_nyet_hs  = i_hs_vld & (i_hs_pid == LPARA_PID_NYET[3:0]);
   assign w_stall_hs = i_hs_vld & (i_hs_pid == LPARA_PID_STALL[3:0]);
+  // A hub reports a failed transaction on its downstream port with the ERR handshake.
+  assign w_err_hs   = i_hs_vld & (i_hs_pid == LPARA_PID_ERR[3:0]) & reg_use_split;
+  // Start-split of an interrupt or isochronous transaction: the hub sends no answer (USB 2.0
+  // sections 11.20 and 11.21, BUG-078), the transaction ends with the token or the data packet.
+  assign w_per_ss   = reg_use_split & ~reg_is_cs & reg_periodic;
   // The response time-out ends when the device starts its packet (BUG-039).
   assign w_wait_end = (reg_tmo == '0) & ~i_rx_busy & ~reg_rx_go & ~i_dat_sop;
   assign w_exp_pid  = reg_dat_pid;
@@ -558,14 +567,14 @@ module m_usb2_host #(
       end
       ENUM_ST_TOKEN: begin
         if (i_tx_done)
-          w_fsm_host_nxt_state = reg_dir_in ? ENUM_ST_WAIT_IN :
+          w_fsm_host_nxt_state = reg_dir_in ? (w_per_ss ? ENUM_ST_DONE : ENUM_ST_WAIT_IN) :
                                  ((reg_ping_tok | reg_is_cs) ? ENUM_ST_WAIT_HS : ENUM_ST_DATA);
         else if (i_tx_fail)
           w_fsm_host_nxt_state = ENUM_ST_DONE;
       end
       ENUM_ST_DATA: begin
         if (i_tx_done)
-          w_fsm_host_nxt_state = reg_iso ? ENUM_ST_DONE : ENUM_ST_WAIT_HS;
+          w_fsm_host_nxt_state = (reg_iso | w_per_ss) ? ENUM_ST_DONE : ENUM_ST_WAIT_HS;
         else if (i_tx_fail)
           w_fsm_host_nxt_state = ENUM_ST_DONE;
       end
@@ -592,12 +601,20 @@ module m_usb2_host #(
     endcase
   end
 
+  // ERR handshake of the hub in the last wait state.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_err_hs
+    if (!i_rst_n_core)
+      reg_err_hs <= 1'b0;
+    else if ((reg_fsm_host_current_state == ENUM_ST_WAIT_HS) | (reg_fsm_host_current_state == ENUM_ST_WAIT_IN))
+      reg_err_hs <= w_err_hs;
+  end
+
   // Result of the transaction, taken when the state machine leaves the wait states.
   always_comb begin : p_com_res
     w_res_nxt = LPARA_RES_NONE[2:0];
     case (reg_fsm_host_current_state)
       ENUM_ST_WAIT_HS: begin
-        casez ({w_ack_hs, w_nak_hs, w_nyet_hs, w_stall_hs, w_wait_end})
+        casez ({w_ack_hs, w_nak_hs, w_nyet_hs, w_stall_hs, w_wait_end | w_err_hs})
           5'b1????: w_res_nxt = LPARA_RES_ACK[2:0];
           5'b01???: w_res_nxt = LPARA_RES_NAK[2:0];
           5'b001??: w_res_nxt = LPARA_RES_NYET[2:0];
@@ -607,7 +624,7 @@ module m_usb2_host #(
         endcase
       end
       ENUM_ST_WAIT_IN: begin
-        casez ({i_dat_end, w_nak_hs, w_stall_hs, w_ack_hs | w_nyet_hs, w_wait_end})
+        casez ({i_dat_end, w_nak_hs, w_stall_hs, w_ack_hs | w_nyet_hs, w_wait_end | w_err_hs})
           5'b1????: w_res_nxt = (~i_dat_ok | ~reg_rx_acc | w_bab) ? LPARA_RES_ERR[2:0] :
                                 (w_pid_ok ? LPARA_RES_ACK[2:0] : LPARA_RES_TOG[2:0]);
           5'b01???: w_res_nxt = LPARA_RES_NAK[2:0];
@@ -845,7 +862,11 @@ module m_usb2_host #(
         end
       endcase
       if (reg_fsm_host_current_state == ENUM_ST_DATA) begin
-        if (i_tx_done & reg_iso)
+        if (i_tx_done & (reg_iso | w_per_ss))
+          reg_res <= LPARA_RES_ACK[2:0];
+      end
+      if (reg_fsm_host_current_state == ENUM_ST_TOKEN) begin
+        if (i_tx_done & reg_dir_in & w_per_ss)
           reg_res <= LPARA_RES_ACK[2:0];
       end
       // The request that follows an own packet is issued after the gap counter ran out.
@@ -899,7 +920,7 @@ module m_usb2_host #(
     w_iso_err  = '0;
     for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
       w_start_ok[idx] = reg_done_p & (reg_ch == idx[3:0]) & reg_use_split & ~reg_is_cs &
-                        (reg_res == LPARA_RES_ACK[2:0]);
+                        (reg_res == LPARA_RES_ACK[2:0]) & ~(reg_iso & ~reg_dir_in);
       // An isochronous transaction with an error is not repeated (USB 2.0 section 5.6,
       // REQ-FUNC-033): the packet slot is used up, the transfer goes on with the next slot and
       // iso_inc reports the loss (BUG-041).
@@ -996,7 +1017,6 @@ module m_usb2_host #(
             reg_cscnt[gen_ch]  <= 2'd0;
             reg_csplit[gen_ch] <= 1'b1;
             reg_wait[gen_ch]   <= 1'b1;
-            reg_err[gen_ch]    <= 2'd0;
           end
           if (w_upd_hit[gen_ch]) begin
             reg_csplit[gen_ch] <= 1'b0;
@@ -1027,13 +1047,27 @@ module m_usb2_host #(
             // USB 2.0 section 11.18.4, BUG-042).
             if (reg_use_split & reg_is_cs & w_is_p[gen_ch] &
                 ((reg_res == LPARA_RES_NYET[2:0]) | (reg_res == LPARA_RES_ERR[2:0]))) begin
+              reg_wait[gen_ch] <= 1'b1;
               if (reg_cscnt[gen_ch] == 2'd2) begin
                 reg_cscnt[gen_ch]  <= 2'd0;
                 reg_csplit[gen_ch] <= 1'b0;
-                reg_wait[gen_ch]   <= 1'b1;
               end else begin
                 reg_cscnt[gen_ch]  <= reg_cscnt[gen_ch] + 2'd1;
               end
+            end
+            // A NAK or a repeated data packet ends a periodic IN split: the next one starts again with
+            // a start-split.
+            if (reg_use_split & reg_is_cs & w_is_p[gen_ch] & reg_dir_in &
+                ((reg_res == LPARA_RES_NAK[2:0]) | (reg_res == LPARA_RES_TOG[2:0]))) begin
+              reg_csplit[gen_ch] <= 1'b0;
+              reg_wait[gen_ch]   <= 1'b1;
+            end
+            // The hub reports an error of the full-speed or low-speed transaction: an IN transfer is
+            // tried again from the start-split.
+            if (reg_is_cs & reg_dir_in & reg_err_hs) begin
+              reg_csplit[gen_ch] <= 1'b0;
+              if (w_is_p[gen_ch])
+                reg_wait[gen_ch] <= 1'b1;
             end
             if (reg_res == LPARA_RES_NAK[2:0]) begin
               reg_wait[gen_ch] <= 1'b1;
