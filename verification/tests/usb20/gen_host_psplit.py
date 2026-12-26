@@ -16,7 +16,7 @@ Stimulus: int: interrupt OUT, then interrupt IN, complete-splits answered NYET, 
   without an answer. err: interrupt IN, then bulk IN, each complete-split answered ERR.
 Functional checkpoints and assertions (R-286; ID | requirement | trigger | expected | checker | deadline | fails when):
   HPS-SS | REQ-FUNC-038 | periodic channel enabled | SPLIT with SC 0, token, data for OUT | TB XS, XT, XD | 30000 CLK-PHY | wrong fields or data
-  HPS-CS | REQ-FUNC-038 | hub silent, then NYET | SPLIT with SC 1, one or two SOF after the start-split, one SOF after a complete-split | TB XS, XT, SOFD | 30000 CLK-PHY | start-split repeated or two splits in one microframe
+  HPS-CS | REQ-FUNC-038 | hub silent, then NYET | SPLIT with SC 1, two SOF after the start-split (one for bulk), one SOF after a complete-split | TB XS, XT, SOFD | 30000 CLK-PHY | start-split repeated or two splits in one microframe
   HPS-NOCS | REQ-FUNC-038 | isochronous OUT start-split sent | nothing for four microframes, done | TB XN, P, R | 4 microframes | a complete-split is sent
   HPS-NAK | REQ-FUNC-038 | complete-split answered NAK | the next poll begins with a start-split | TB XS, XT | 30000 CLK-PHY | a complete-split without a start-split
   HPS-NONE | REQ-FUNC-038, 039 | no answer to the complete-split | three complete-splits, one per microframe, then ch_halt and timeout | TB XS, SOFD, P, R, XN | 900 polls | unlimited retry or two in one microframe
@@ -25,8 +25,7 @@ Functional checkpoints and assertions (R-286; ID | requirement | trigger | expec
 Expected outcome: every transfer ends as its last hub answer demands.
 Defect/fault targeted: BUG-078.
 Checker/oracle: token layout of USB 2.0 8.4.2.2 and the split rules of DEC-069 in this script; harness XS/XT/XD/SOFD/XN/P/R/MC.
-Not checked: start and end bits of isochronous OUT (review PB-24), the host ACK after complete-split IN data (dropped by FLUSH, PB-32), an OUT
-  complete-split answered NAK or ERR (PB-25), microframe Y6 (PB-23).
+Not checked: see t_host_split2 for OUT answered NAK or ERR, start and end bits and microframe rules (BUG-079).
 Reproducibility: python env/scripts/regress.py full t_host_psplit (seed 1 of testlist.csv).
 Waveform: N/A: outside the ten priority tests of R-283.
 Evidence: runs of t_host_psplit in sim/index.csv; BUG-078 of docs/bugs.md.
@@ -48,20 +47,20 @@ class Split:
     """One split channel seen from the hub."""
     def __init__(x, ch, typ, dirin, n, pos=0):
         x.ch, x.dirin, x.n, x.et = ch, dirin, n, {ISO: 1, BULK: 2, INTR: 3}[typ]
-        x.a = 0x1000 + 0x100 * ch; x.d = s.rnd(n); x.ep = ch
+        x.a = 0x1000 + 0x100 * ch; x.d = s.rnd(n); x.ep = ch; x.pos = pos
         s.mw(x.a, [0] * n if dirin else x.d)
         s.w('hc_spl', ch, hub_addr=HUB, port_addr=PORT, xact_pos=pos, comp_split=0, split_en=1)
         per = {} if typ == BULK else dict(poll_en=1, poll_rep=0, interval=1)
         hc_program(s, ch, DEV, x.ep, dirin, typ, n, n, 1, x.a, pid=0, speed=1, **per)
     def tok(x, sc):
-        s.xs(HUB, sc, PORT, 0, 0, x.et, TMO); s.xt(IN if x.dirin else OUT, DEV, x.ep, 3000)
+        s.xs(HUB, sc, PORT, *((x.pos >> 1, x.pos & 1) if x.et == 1 and not x.dirin else (0, 0)), x.et, TMO); s.xt(IN if x.dirin else OUT, DEV, x.ep, 3000)
     def ss(x):
         x.tok(0)
         if not x.dirin: s.xd(DATA0, x.d, tmo=3000)
         if x.et == 2: s.wait(8); s.hs(ACK)
         s.emit('SOFM')
     def cs(x, first=False):
-        x.tok(1); s.emit('SOFD', 1, 2 if first else 1); s.emit('SOFM'); s.wait(8)
+        x.tok(1); s.emit('SOFD', *((2, 2) if first and x.et != 2 else (1, 1))); s.emit('SOFM'); s.wait(8)
     def good(x):
         if x.dirin: s.data(DATA0, x.d)
         elif x.et != 1: s.hs(ACK)
@@ -69,7 +68,6 @@ class Split:
         s.poll('hc_int', x.ch, tries=900, done=1)
         s.r('hc_int', x.ch, done=1, ch_halt=0, timeout=0, xact_err=0, iso_inc=0)
         if x.dirin: s.idle_bus(600); s.mc(x.a, x.d)
-        if x.dirin and x.et != 1: s.emit('FLUSH')     # drops the ACK that the host still sends after the data (open, review PB-32)
         s.w1c('hc_int', x.ch, **ALL)
     def halt(x, to):
         s.poll('hc_int', x.ch, tries=900, ch_halt=1)
@@ -90,6 +88,7 @@ elif CASE == 'nak':
     x = Split(3, INTR, 1, 8); s.chk('HPS-SS'); x.ss(); x.cs(True); s.hs(NAK)
     s.chk('HPS-NAK'); x.ss(); x.cs(True); x.good()
 elif CASE == 'none':
+    s.emit('P', addr('hsts'), 1 << 16, 7 << 16, 900)          # not microframe 5, which has two complete-splits (DEC-070)
     x = Split(3, INTR, 1, 8); s.chk('HPS-SS'); x.ss(); s.chk('HPS-NONE')
     for k in range(3): x.cs(k == 0)
     x.halt(1)

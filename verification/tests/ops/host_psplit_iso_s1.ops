@@ -50,7 +50,7 @@ SOFM
 CHK HPS-CS
 XS 2 1 3 0 0 1 7530
 XT 9 5 3 bb8
-SOFD 1 2
+SOFD 2 2
 SOFM
 ID 8
 HS 6
@@ -73,7 +73,7 @@ W 690 80040
 W 790 28
 W 610 80552040
 CHK HPS-SS
-XS 2 0 3 0 0 1 7530
+XS 2 0 3 1 1 1 7530
 XT 1 5 4 bb8
 XD 3 bb8 40 fa f f0 16 9d c9 57 56 74 6 66 76 cf b0 b4 eb 89 2 c4 42 69 da 1c f6 ba 66 d3 f8 b6 d4 b1 0 a9 ea e 75 5a 5c 2e 82 10 24 2a 8 e7 7 8f 7f 89 38 5e b0 94 23 55 51 82 56 8b 96 e8 a4 fe f2
 SOFM

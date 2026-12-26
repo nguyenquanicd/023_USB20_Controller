@@ -49,7 +49,7 @@ XT 9 5 3 bb8
 SOFM
 XS 2 1 3 0 0 3 7530
 XT 9 5 3 bb8
-SOFD 1 2
+SOFD 2 2
 SOFM
 ID 8
 HS a
@@ -59,7 +59,7 @@ XT 9 5 3 bb8
 SOFM
 XS 2 1 3 0 0 3 7530
 XT 9 5 3 bb8
-SOFD 1 2
+SOFD 2 2
 SOFM
 ID 8
 DT 3 0 8 44 20 82 3c fd e6 f1 c2
@@ -68,6 +68,5 @@ P 70c 1 1 384
 R 70c 1 1087
 IB 258
 MC 1300 8 44 20 82 3c fd e6 f1 c2
-FLUSH
 W 70c 1fff
 END
