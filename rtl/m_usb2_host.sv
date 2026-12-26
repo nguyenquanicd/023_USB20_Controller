@@ -70,6 +70,7 @@ module m_usb2_host #(
   localparam logic [31:0] LPARA_PID_NAK   = 32'hA,
   localparam logic [31:0] LPARA_PID_STALL = 32'hE,
   localparam logic [31:0] LPARA_PID_NYET  = 32'h6,
+  localparam logic [31:0] LPARA_PID_ERR   = 32'hC,
   localparam logic [31:0] LPARA_KIND_HS    = 0,
   localparam logic [31:0] LPARA_KIND_TOK   = 1,
   localparam logic [31:0] LPARA_KIND_SPLIT = 2,
@@ -298,6 +299,7 @@ module m_usb2_host #(
   logic [31:0]                              w_c_ctrl;
   logic [31:0]                              w_c_split;
   logic [10:0]                              w_c_mps;
+  logic [1:0]                               w_c_se;
   logic [18:0]                              w_c_xs;
   logic [11:0]                              w_c_len;
   logic [3:0]                               w_c_dpid;
@@ -315,6 +317,13 @@ module m_usb2_host #(
   logic                                     w_nak_hs;
   logic                                     w_nyet_hs;
   logic                                     w_stall_hs;
+  logic                                     w_per_ss;
+  logic                                     w_err_hs;
+  logic                                     w_txr_ok;
+  logic                                     w_iso_end;
+  logic                                     reg_err_hs;
+  logic [PARA_USB2_NHC-1:0]                 reg_wait2;
+  logic [PARA_USB2_NHC-1:0]                 w_spl_hold;
   logic                                     w_wait_end;
   logic [PARA_USB2_NHC-1:0]                 w_start_ok;
 
@@ -345,6 +354,10 @@ module m_usb2_host #(
   // Channel view of the transaction in preparation.
   assign w_c_ctrl  = i_hc_ctrl[w_pick_ch];
   assign w_c_split = i_hc_split[w_pick_ch];
+  // Bits E and S of the SPLIT token: isochronous OUT, the position of the data (xact_pos 0 middle,
+  // 1 end, 2 begin, 3 all); else S is the low-speed flag.
+  assign w_c_se    = ((w_c_type == LPARA_TYPE_ISO[1:0]) & ~w_c_ctrl[15]) ? {w_c_split[14], w_c_split[15]} :
+                     {1'b0, (w_c_ctrl[19:18] == 2'd2)};
   assign w_c_mps   = w_c_ctrl[10:0];
   assign w_c_type  = w_c_ctrl[17:16];
   assign w_c_xs    = reg_xs[w_pick_ch];
@@ -407,6 +420,10 @@ module m_usb2_host #(
       if (!w_hs_mode)
         w_est[idx] = (w_est[idx] << 5) + (w_est[idx] << 3);
       w_est[idx]  = w_est[idx] >> $clog2(PARA_USB2_TSCALE);
+      // A periodic start-split is not sent in microframes 6 and 7: the full-speed or low-speed
+      // transaction would have to end in the next frame.
+      w_spl_hold[idx] = i_hc_split[idx][17] & w_is_p[idx] & (reg_csplit[idx] | (reg_uf_idx >= 3'd6));
+      w_elig[idx]     = w_elig[idx] & (reg_csplit[idx] | ~w_spl_hold[idx]);
       w_blk[idx]  = w_elig[idx] & w_is_p[idx] & ~(reg_uf_cnt > w_est[idx]);
       w_elig[idx] = w_elig[idx] & (reg_uf_cnt > w_est[idx]);
       // Data of an OUT channel. One queue per channel: its own rows. Shared class queues with an
@@ -477,6 +494,18 @@ module m_usb2_host #(
   assign w_nak_hs   = i_hs_vld & (i_hs_pid == LPARA_PID_NAK[3:0]);
   assign w_nyet_hs  = i_hs_vld & (i_hs_pid == LPARA_PID_NYET[3:0]);
   assign w_stall_hs = i_hs_vld & (i_hs_pid == LPARA_PID_STALL[3:0]);
+  // A hub reports a failed transaction on its downstream port with the ERR handshake.
+  assign w_err_hs   = i_hs_vld & (i_hs_pid == LPARA_PID_ERR[3:0]) & reg_use_split;
+  // Third NYET of an isochronous IN: the data is lost and the packet slot is used up.
+  assign w_iso_end  = reg_iso & (reg_cscnt[reg_ch] == 2'd2);
+  // The rows of an OUT packet leave the queue when the packet is accepted. Split transaction: at the
+  // ACK of the complete-split, so that the data can be sent again after NAK or ERR; isochronous:
+  // at the start-split, there is no other phase.
+  assign w_txr_ok   = (reg_res == LPARA_RES_ACK[2:0]) ? (~reg_use_split | reg_is_cs | reg_iso) :
+                      ((reg_res == LPARA_RES_NYET[2:0]) & ~reg_use_split);
+  // Start-split of an interrupt or isochronous transaction: the hub sends no answer (USB 2.0
+  // sections 11.20 and 11.21, BUG-078), the transaction ends with the token or the data packet.
+  assign w_per_ss   = reg_use_split & ~reg_is_cs & reg_periodic;
   // The response time-out ends when the device starts its packet (BUG-039).
   assign w_wait_end = (reg_tmo == '0) & ~i_rx_busy & ~reg_rx_go & ~i_dat_sop;
   assign w_exp_pid  = reg_dat_pid;
@@ -558,14 +587,14 @@ module m_usb2_host #(
       end
       ENUM_ST_TOKEN: begin
         if (i_tx_done)
-          w_fsm_host_nxt_state = reg_dir_in ? ENUM_ST_WAIT_IN :
+          w_fsm_host_nxt_state = reg_dir_in ? (w_per_ss ? ENUM_ST_DONE : ENUM_ST_WAIT_IN) :
                                  ((reg_ping_tok | reg_is_cs) ? ENUM_ST_WAIT_HS : ENUM_ST_DATA);
         else if (i_tx_fail)
           w_fsm_host_nxt_state = ENUM_ST_DONE;
       end
       ENUM_ST_DATA: begin
         if (i_tx_done)
-          w_fsm_host_nxt_state = reg_iso ? ENUM_ST_DONE : ENUM_ST_WAIT_HS;
+          w_fsm_host_nxt_state = (reg_iso | w_per_ss) ? ENUM_ST_DONE : ENUM_ST_WAIT_HS;
         else if (i_tx_fail)
           w_fsm_host_nxt_state = ENUM_ST_DONE;
       end
@@ -575,7 +604,7 @@ module m_usb2_host #(
       end
       ENUM_ST_WAIT_IN: begin
         casez ({i_dat_end, i_hs_vld, w_wait_end})
-          3'b1??:  w_fsm_host_nxt_state = (w_data_ok & w_pid_ok & ~reg_iso & ~w_bab) ? ENUM_ST_RSP : ENUM_ST_DONE;
+          3'b1??:  w_fsm_host_nxt_state = (w_data_ok & w_pid_ok & ~reg_iso & ~reg_use_split & ~w_bab) ? ENUM_ST_RSP : ENUM_ST_DONE;
           3'b01?:  w_fsm_host_nxt_state = ENUM_ST_DONE;
           3'b001:  w_fsm_host_nxt_state = ENUM_ST_DONE;
           default: w_fsm_host_nxt_state = ENUM_ST_WAIT_IN;
@@ -592,12 +621,20 @@ module m_usb2_host #(
     endcase
   end
 
+  // ERR handshake of the hub in the last wait state.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_err_hs
+    if (!i_rst_n_core)
+      reg_err_hs <= 1'b0;
+    else if ((reg_fsm_host_current_state == ENUM_ST_WAIT_HS) | (reg_fsm_host_current_state == ENUM_ST_WAIT_IN))
+      reg_err_hs <= w_err_hs;
+  end
+
   // Result of the transaction, taken when the state machine leaves the wait states.
   always_comb begin : p_com_res
     w_res_nxt = LPARA_RES_NONE[2:0];
     case (reg_fsm_host_current_state)
       ENUM_ST_WAIT_HS: begin
-        casez ({w_ack_hs, w_nak_hs, w_nyet_hs, w_stall_hs, w_wait_end})
+        casez ({w_ack_hs, w_nak_hs, w_nyet_hs, w_stall_hs, w_wait_end | w_err_hs})
           5'b1????: w_res_nxt = LPARA_RES_ACK[2:0];
           5'b01???: w_res_nxt = LPARA_RES_NAK[2:0];
           5'b001??: w_res_nxt = LPARA_RES_NYET[2:0];
@@ -607,12 +644,12 @@ module m_usb2_host #(
         endcase
       end
       ENUM_ST_WAIT_IN: begin
-        casez ({i_dat_end, w_nak_hs, w_stall_hs, w_ack_hs | w_nyet_hs, w_wait_end})
+        casez ({i_dat_end, w_nak_hs, w_stall_hs, w_ack_hs | w_nyet_hs, w_wait_end | w_err_hs})
           5'b1????: w_res_nxt = (~i_dat_ok | ~reg_rx_acc | w_bab) ? LPARA_RES_ERR[2:0] :
                                 (w_pid_ok ? LPARA_RES_ACK[2:0] : LPARA_RES_TOG[2:0]);
           5'b01???: w_res_nxt = LPARA_RES_NAK[2:0];
           5'b001??: w_res_nxt = LPARA_RES_STALL[2:0];
-          5'b0001?: w_res_nxt = reg_use_split ? (w_nyet_hs ? LPARA_RES_NYET[2:0] :
+          5'b0001?: w_res_nxt = reg_use_split ? ((w_nyet_hs & ~w_iso_end) ? LPARA_RES_NYET[2:0] :
                                                  (reg_is_cs ? LPARA_RES_ERR[2:0] : LPARA_RES_ACK[2:0])) :
                                 LPARA_RES_ERR[2:0];
           5'b00001: w_res_nxt = LPARA_RES_ERR[2:0];
@@ -741,7 +778,7 @@ module m_usb2_host #(
                              (reg_ping[w_pick_ch] ? LPARA_PID_PING[3:0] :
                               (i_hc_xfer[w_pick_ch][31] ? LPARA_PID_SETUP[3:0] : LPARA_PID_OUT[3:0]));
             reg_tok_fld   <= {w_c_ctrl[14:11], w_c_ctrl[26:20]};
-            reg_spl_fld   <= {w_c_type, 1'b0, (w_c_ctrl[19:18] == 2'd2), w_c_split[13:7],
+            reg_spl_fld   <= {w_c_type, w_c_se, w_c_split[13:7],
                               reg_csplit[w_pick_ch], w_c_split[6:0]};
             reg_is_cs     <= reg_csplit[w_pick_ch];
             reg_to        <= 1'b0;
@@ -749,7 +786,7 @@ module m_usb2_host #(
             reg_bab       <= 1'b0;
             reg_prep      <= PARA_USB2_PREP_CYC[3:0];
             reg_rx_acc    <= w_c_ctrl[15] & (i_rx_free >= w_c_rows) & i_plq_free;
-            reg_txr_start <= ~w_c_ctrl[15] & ~reg_ping[w_pick_ch] & ~reg_csplit[w_pick_ch];
+            reg_txr_start <= ~w_c_ctrl[15] & ~reg_ping[w_pick_ch];
             end
             default: begin
               reg_tmo <= reg_tmo;
@@ -818,7 +855,8 @@ module m_usb2_host #(
             // Good data is acknowledged also when its data PID is not the expected one: the data is
             // discarded and the device stops repeating it (USB 2.0 section 8.5, BUG-026).
             // A packet longer than the channel maximum (babble) is not acknowledged (BUG-038).
-            if (w_data_ok & ~reg_iso & ~w_bab) begin
+            // The hub has acknowledged the data of a split transaction itself.
+            if (w_data_ok & ~reg_iso & ~reg_use_split & ~w_bab) begin
               reg_tx_req  <= 1'b1;
               reg_tx_kind <= LPARA_KIND_HS[2:0];
               reg_tx_pid  <= LPARA_PID_ACK[3:0];
@@ -835,9 +873,9 @@ module m_usb2_host #(
         end
         ENUM_ST_DONE: begin
           reg_done_p <= 1'b1;
-          if (~reg_dir_in & ~reg_ping_tok & ~reg_is_cs) begin
-            reg_txr_commit <= (reg_res == LPARA_RES_ACK[2:0]) | (reg_res == LPARA_RES_NYET[2:0]);
-            reg_txr_cancel <= (reg_res != LPARA_RES_ACK[2:0]) & (reg_res != LPARA_RES_NYET[2:0]);
+          if (~reg_dir_in & ~reg_ping_tok) begin
+            reg_txr_commit <= w_txr_ok;
+            reg_txr_cancel <= ~w_txr_ok;
           end
         end
         default: begin
@@ -845,7 +883,11 @@ module m_usb2_host #(
         end
       endcase
       if (reg_fsm_host_current_state == ENUM_ST_DATA) begin
-        if (i_tx_done & reg_iso)
+        if (i_tx_done & (reg_iso | w_per_ss))
+          reg_res <= LPARA_RES_ACK[2:0];
+      end
+      if (reg_fsm_host_current_state == ENUM_ST_TOKEN) begin
+        if (i_tx_done & reg_dir_in & w_per_ss)
           reg_res <= LPARA_RES_ACK[2:0];
       end
       // The request that follows an own packet is issued after the gap counter ran out.
@@ -899,7 +941,7 @@ module m_usb2_host #(
     w_iso_err  = '0;
     for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
       w_start_ok[idx] = reg_done_p & (reg_ch == idx[3:0]) & reg_use_split & ~reg_is_cs &
-                        (reg_res == LPARA_RES_ACK[2:0]);
+                        (reg_res == LPARA_RES_ACK[2:0]) & ~(reg_iso & ~reg_dir_in);
       // An isochronous transaction with an error is not repeated (USB 2.0 section 5.6,
       // REQ-FUNC-033): the packet slot is used up, the transfer goes on with the next slot and
       // iso_inc reports the loss (BUG-041).
@@ -969,13 +1011,15 @@ module m_usb2_host #(
           reg_ping[gen_ch]   <= 1'b0;
           reg_err[gen_ch]    <= 2'd0;
           reg_wait[gen_ch]   <= 1'b0;
+          reg_wait2[gen_ch]  <= 1'b0;
           reg_pcnt[gen_ch]   <= 16'd0;
           reg_csplit[gen_ch] <= 1'b0;
           reg_cscnt[gen_ch]  <= 2'd0;
           reg_buf[gen_ch]    <= 1'b0;
         end else begin
           if (reg_tick) begin
-            reg_wait[gen_ch] <= 1'b0;
+            reg_wait[gen_ch]  <= reg_wait2[gen_ch];
+            reg_wait2[gen_ch] <= 1'b0;
             if (reg_pcnt[gen_ch] != 16'd0)
               reg_pcnt[gen_ch] <= reg_pcnt[gen_ch] - 16'd1;
           end
@@ -989,14 +1033,18 @@ module m_usb2_host #(
             reg_ping[gen_ch] <= 1'b0;
             reg_err[gen_ch]  <= 2'd0;
             reg_wait[gen_ch] <= 1'b0;
+            reg_wait2[gen_ch] <= 1'b0;
             reg_pcnt[gen_ch] <= 16'd0;
             reg_csplit[gen_ch] <= 1'b0;
           end
           if (w_start_ok[gen_ch]) begin
-            reg_cscnt[gen_ch]  <= 2'd0;
+            // A transaction that runs in microframe 6 has two complete-splits, else three.
+            reg_cscnt[gen_ch]  <= {1'b0, reg_periodic & (reg_uf_idx == 3'd5)};
             reg_csplit[gen_ch] <= 1'b1;
             reg_wait[gen_ch]   <= 1'b1;
-            reg_err[gen_ch]    <= 2'd0;
+            // The hub runs a periodic transaction in the microframe after the start-split: the first
+            // complete-split goes into the one after that.
+            reg_wait2[gen_ch]  <= reg_periodic;
           end
           if (w_upd_hit[gen_ch]) begin
             reg_csplit[gen_ch] <= 1'b0;
@@ -1027,13 +1075,21 @@ module m_usb2_host #(
             // USB 2.0 section 11.18.4, BUG-042).
             if (reg_use_split & reg_is_cs & w_is_p[gen_ch] &
                 ((reg_res == LPARA_RES_NYET[2:0]) | (reg_res == LPARA_RES_ERR[2:0]))) begin
+              reg_wait[gen_ch] <= 1'b1;
               if (reg_cscnt[gen_ch] == 2'd2) begin
                 reg_cscnt[gen_ch]  <= 2'd0;
                 reg_csplit[gen_ch] <= 1'b0;
-                reg_wait[gen_ch]   <= 1'b1;
               end else begin
                 reg_cscnt[gen_ch]  <= reg_cscnt[gen_ch] + 2'd1;
               end
+            end
+            // NAK, ERR (the hub reports an error of the full-speed or low-speed transaction) and a
+            // repeated data packet end a split transaction: the next one starts with a start-split.
+            if (reg_use_split & reg_is_cs &
+                ((reg_res == LPARA_RES_NAK[2:0]) | (reg_res == LPARA_RES_TOG[2:0]) | reg_err_hs)) begin
+              reg_csplit[gen_ch] <= 1'b0;
+              if (w_is_p[gen_ch])
+                reg_wait[gen_ch] <= 1'b1;
             end
             if (reg_res == LPARA_RES_NAK[2:0]) begin
               reg_wait[gen_ch] <= 1'b1;
@@ -1076,7 +1132,8 @@ module m_usb2_host #(
           reg_blkp[gen_ch] <= 1'b0;
         end else begin
           if (reg_tick) begin
-            reg_due[gen_ch]  <= reg_act[gen_ch] & i_hc_cfg[gen_ch][3] & w_is_p[gen_ch] & (reg_pcnt[gen_ch] <= 16'd1);
+            reg_due[gen_ch]  <= reg_act[gen_ch] & i_hc_cfg[gen_ch][3] & w_is_p[gen_ch] & (reg_pcnt[gen_ch] <= 16'd1) &
+                                ~w_spl_hold[gen_ch];
             reg_blkp[gen_ch] <= 1'b0;
           end
           if (w_blk[gen_ch])

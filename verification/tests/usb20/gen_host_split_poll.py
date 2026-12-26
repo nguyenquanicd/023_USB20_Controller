@@ -2,8 +2,8 @@
 
 Test ID and title: t_host_split_poll - bulk OUT start/complete split with NYET, ERR and NAK from the hub; polled interrupt IN
 Priority and rationale: P1, rank 7 of the R-283 list. Split handling is the most stateful host path (BUG-042 lived next to it).
-Purpose: show the SPLIT token fields (hub, SC, port, S, E, ET), the retry of a complete-split after NYET or ERR, the retry of a
-  start-split after NAK, the data toggle across split transfers, and a polled interrupt channel that retries a NAK in the next interval.
+Purpose: show the SPLIT token fields (hub, SC, port, S, E, ET), the retry of a complete-split after NYET, a new
+  start-split after ERR, the retry of a start-split after NAK, the data toggle across split transfers, and a polled interrupt channel that retries a NAK in the next interval.
 Requirements and features: REQ-FUNC-017, 032, 039, 010. USB 2.0 8.4.2.2 (SPLIT token), 11.17-11.18 (split rules). Features split,
   host_sched, host_sof, data_toggle, fifo_mgr.
 DUT configuration and preconditions: build host_utmi8_axim_ts16 (SPLIT_EN 1); host bring-up at high speed; hub address 2, port 3,
@@ -17,7 +17,7 @@ Stimulus: hub answers: ACK to start-splits, NYET then ACK to complete-splits, ER
 Functional checkpoints and assertions (R-286; ID | requirement | trigger | expected | checker | deadline | fails when):
   HSP-SS | REQ-FUNC-017, USB 2.0 8.4.2.2 | channel 0 enabled with split_en | SPLIT token (hub 2, SC 0, port 3, S 0, E 0, ET bulk), OUT to device 5 endpoint 1, DATA0 with the first 64 bytes | TB XS, XT, XD | 30000 and 3000 CLK-PHY | wrong token fields or data
   HSP-CSNYET | REQ-FUNC-017, 039 | complete-split answered NYET | the complete-split (SC 1) repeated; after ACK the next start-split carries DATA1 and the 30 bytes; done and nyet | TB XS, XT, XD, P, R | 900 polls | no retry, wrong toggle or no done
-  HSP-CSERR | REQ-FUNC-039 | complete-split answered ERR | complete-split repeated, then done | TB XS, XT, P | 900 polls | ERR halts the channel or is not retried
+  HSP-CSERR | REQ-FUNC-039 | complete-split answered ERR | start-split with the same DATA0, complete-split, done (DEC-070) | TB XS, XT, XD, P | 900 polls | ERR halts the channel or is not retried
   HSP-SSNAK | REQ-FUNC-039 | start-split answered NAK (TT busy) | the start-split with the same DATA0 repeated, then the complete-split, done | TB XS, XT, XD, P | 900 polls | NAK not retried or data changed
   HSP-POLL | REQ-FUNC-032 | polled interrupt IN, first poll NAKed | IN repeated in the next interval, ACK after DATA0; done; 8 bytes at 0x1300; nak set | TB XT, XH, P, MC, R | 900 polls | the poll not repeated or data wrong
 Shared checkpoints also reached: HBU-VER, HBU-CONN, HBU-RSTDRV, HBU-CHIRP, HBU-RST50, HBU-RECOV.
@@ -81,7 +81,7 @@ s.poll('hc_int', 0, tries=900, done=1)
 s.r('hc_int', 0, nyet=1)
 s.w1c('hc_int', 0, **ALL)
 s.bin('cg_split.ss'); s.bin('cg_split.cs'); s.bin('cg_split.nyet'); s.bin('cg_bsplit.cs_retry'); s.bin('cg_toggle.d1')
-# ---- bulk OUT: complete-split answered with ERR (hub transaction error handshake): the complete-split is retried
+# ---- bulk OUT: complete-split answered with ERR (hub transaction error handshake): new start-split with the same data
 pe = s.rnd(MPS)
 s.mw(0x1100, pe)
 hc_split(0)
@@ -89,7 +89,8 @@ hc_program(s, 0, FSDEV, 1, 0, BULK, MPS, MPS, 1, 0x1100, pid=0, speed=1)
 ss_out(pe, DATA0)
 s.chk('HSP-CSERR')
 cs_out(ERR)
-cs_out(ACK)                                                    # REQ-FUNC-039: the complete-split is retried on NYET or error
+ss_out(pe, DATA0)                                              # REQ-FUNC-039, DEC-070: ERR ends the split, the same data goes out again
+cs_out(ACK)
 s.poll('hc_int', 0, tries=900, done=1)
 s.w1c('hc_int', 0, **ALL)
 s.bin('cg_split.err')
