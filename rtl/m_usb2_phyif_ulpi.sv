@@ -19,6 +19,9 @@
  *                bus transaction is always completed; after i_soft_phy both mode registers are
  *                written again. While SuspendM is 0 no register operation starts until the PHY
  *                has woken (dir fell), and the low-power stp passes only during that time.
+ *                Low power mode (DEC-071, BUG-080): while the PHY sleeps the data bus is not
+ *                decoded as RX CMD; LineState comes from data[1:0] through a synchronizer. After a
+ *                wake the PHY is kept awake until the speed engine has seen the cause.
  */
 `timescale 1ns/1ps
 
@@ -39,7 +42,11 @@ module m_usb2_phyif_ulpi #(
   localparam logic [31:0] LPARA_INIT_8     = 32'h000000FF,
   localparam logic [31:0] LPARA_SRC_FC     = 32'd0,
   localparam logic [31:0] LPARA_SRC_OTG    = 32'd1,
-  localparam logic [31:0] LPARA_SRC_USER   = 32'd2
+  localparam logic [31:0] LPARA_SRC_USER   = 32'd2,
+  localparam logic [31:0] LPARA_LS_W       = 2,
+  localparam logic [31:0] LPARA_LS_RV      = 1,
+  localparam logic [31:0] LPARA_CELL_2FF   = 2,
+  localparam logic [31:0] LPARA_AWAKE_W    = 8
 ) (
   // Clock and reset
   input  wire         i_clk_phy,
@@ -136,7 +143,13 @@ module m_usb2_phyif_ulpi #(
   logic                    w_fc_pend;
   logic                    w_otg_pend;
   logic                    w_mode_pend;
-  logic                    reg_lp_woke;
+  logic                    w_lp_wake;
+  logic                    w_awake_hold;
+  logic                    w_awake_set;
+  logic [LPARA_AWAKE_W-1:0] reg_awake;
+  logic [1:0]              reg_ls_d;
+  logic [1:0]              reg_lp_cnt;
+  logic [1:0]              w_ls_lp;
   logic                    reg_resync;
   logic                    w_lp_hold;
   logic                    w_resync_go;
@@ -173,7 +186,7 @@ module m_usb2_phyif_ulpi #(
   logic                    w_rx_end;
 
   // Wanted register values from the mode inputs (function control and OTG control registers).
-  assign w_fc_want  = {1'b0, i_suspend_n, 1'b0, i_op_mode, i_term_sel, i_xcvr_sel};
+  assign w_fc_want  = {1'b0, i_suspend_n | w_awake_hold, 1'b0, i_op_mode, i_term_sel, i_xcvr_sel};
   // OTG Control: DrvVbusExternal (bit 6) follows DrvVbus when u2_hport.ext_vbus is 1, so a PHY
   // that switches VBUS through its own enable pin (CPEN of TUSB1210) drives it (DEC-048 PHY-06);
   // UseExternalVbusIndicator (bit 7) stays 0: the PHY takes VBUS valid from its own comparator.
@@ -190,8 +203,17 @@ module m_usb2_phyif_ulpi #(
   assign w_op_start = (reg_fsm_ulpi_current_state == ENUM_ST_IDLE) & ~i_ulpi_dir & ~reg_dir_d &
                       (~i_tx_valid[0] | w_mode_pend) & i_link_idle &
                       (w_mode_pend | reg_user_pend) & ~w_lp_hold;
-  // The PHY sleeps: SuspendM was written to 0 and dir has not fallen since.
-  assign w_lp_hold  = ~reg_fc_wr[6] & ~reg_lp_woke;
+  // The PHY sleeps: SuspendM was written to 0 and dir has not fallen since. The PHY sets SuspendM
+  // back to 1 when it leaves low power mode, and reg_fc_wr[6] follows it.
+  assign w_lp_hold  = ~reg_fc_wr[6];
+  assign w_lp_wake  = w_lp_hold & reg_dir_d & ~i_ulpi_dir;
+  // After a wake the PHY stays awake until the line has been stable, and not SE0, for longer than
+  // the 3 us filter of the speed engine (an SE0 is a reset or a disconnect that the engine times).
+  // The hold ends when the engine leaves suspend; if the engine still wants suspend after a short
+  // disturbance, SuspendM = 0 is written again (DEC-071, BUG-080).
+  assign w_awake_hold = (reg_awake != '0);
+  assign w_awake_set  = w_lp_wake | (w_awake_hold & ((reg_linestate != reg_ls_d) |
+                                                     (reg_linestate == 2'b00)));
   // After a soft reset the written values are forgotten once, from an idle sequencer and an awake
   // PHY, so both mode registers are written again.
   assign w_resync_go = reg_resync & ~i_soft_phy & reg_fc_wr[6] & ~w_op_start &
@@ -218,11 +240,13 @@ module m_usb2_phyif_ulpi #(
     end
   end
 
-  // Receive decode: start of a USB receive (dir and nxt rise together), RX CMD byte, data byte.
-  assign w_rx_start = i_ulpi_dir & ~reg_dir_d & i_ulpi_nxt;
-  assign w_rx_cmd   = i_ulpi_dir & reg_dir_d & ~i_ulpi_nxt & (reg_fsm_ulpi_current_state != ENUM_ST_RRD2);
+  // Receive decode: start of a USB receive (dir and nxt rise together), RX CMD byte, data byte. In
+  // low power mode the data bus carries LineState and the interrupt, not an RX CMD.
+  assign w_rx_start = i_ulpi_dir & ~reg_dir_d & i_ulpi_nxt & ~w_lp_hold;
   assign w_rx_byte  = i_ulpi_dir & reg_dir_d & i_ulpi_nxt & reg_rx_active;
   assign w_rx_end   = ~i_ulpi_dir & reg_dir_d;
+  assign w_rx_cmd   = i_ulpi_dir & reg_dir_d & ~i_ulpi_nxt & ~w_lp_hold &
+                      (reg_fsm_ulpi_current_state != ENUM_ST_RRD2);
 
   // Part 1, sequential: the current state of the sequencer.
   always_ff @(posedge i_clk_phy, negedge i_rst_n_phy) begin : p_ff_fsm_ulpi
@@ -433,7 +457,8 @@ module m_usb2_phyif_ulpi #(
       if (w_resync_go) begin
         reg_fc_wr  <= LPARA_INIT_8[7:0];
         reg_otg_wr <= LPARA_INIT_8[7:0];
-      end
+      end else if (w_lp_wake)
+        reg_fc_wr[6] <= 1'b1;
       if (i_reg_start & ~reg_user_pend) begin
         reg_user_pend  <= 1'b1;
         reg_user_wr    <= i_reg_wr;
@@ -455,17 +480,39 @@ module m_usb2_phyif_ulpi #(
     end
   end
 
-  // Wake of a sleeping PHY (fall of dir) and the pending rewrite of the mode registers after a
-  // soft reset.
+  // LineState in low power mode is asynchronous to CLK-PHY.
+  m_vlsit_afifo_sync #(
+    .PARA_AFIFO_SYNC_W       (LPARA_LS_W),
+    .PARA_AFIFO_SYNC_RST_VAL (LPARA_LS_RV),
+    .PARA_AFIFO_CELL_TYPE    (LPARA_CELL_2FF)
+  ) u_sync_ls_lp (
+    .i_clk_dst   (i_clk_phy),
+    .i_rst_n_dst (i_rst_n_phy),
+    .i_data      (i_ulpi_data[1:0]),
+    .o_data      (w_ls_lp)
+  );
+
+  // Awake time after a wake (restarted by a line change or SE0, cleared when the engine leaves
+  // suspend), cycles in low power mode with dir high (from 3 on the synchronizer holds LineState)
+  // and the pending rewrite of the mode registers after a soft reset.
   always_ff @(posedge i_clk_phy, negedge i_rst_n_phy) begin : p_ff_wake
     if (!i_rst_n_phy) begin
-      reg_lp_woke <= 1'b0;
-      reg_resync  <= 1'b0;
+      reg_awake  <= '0;
+      reg_ls_d   <= 2'b00;
+      reg_lp_cnt <= 2'd0;
+      reg_resync <= 1'b0;
     end else begin
-      if (reg_fc_wr[6])
-        reg_lp_woke <= 1'b0;
-      else if (reg_dir_d & ~i_ulpi_dir)
-        reg_lp_woke <= 1'b1;
+      reg_ls_d <= reg_linestate;
+      casez ({i_suspend_n, w_awake_set, w_awake_hold})
+        3'b1??:  reg_awake <= '0;
+        3'b01?:  reg_awake <= '1;
+        3'b001:  reg_awake <= reg_awake - LPARA_AWAKE_W'(1);
+        default: reg_awake <= reg_awake;
+      endcase
+      if (~(w_lp_hold & i_ulpi_dir))
+        reg_lp_cnt <= 2'd0;
+      else if (reg_lp_cnt != '1)
+        reg_lp_cnt <= reg_lp_cnt + 2'd1;
       if (i_soft_phy)
         reg_resync <= 1'b1;
       else if (w_resync_go)
@@ -500,7 +547,8 @@ module m_usb2_phyif_ulpi #(
         reg_hostdisc   <= (i_ulpi_data[5:4] == 2'b10);
         reg_rx_active  <= i_ulpi_data[4];
         reg_rx_err   <= (i_ulpi_data[5:4] == 2'b11);
-      end
+      end else if (reg_lp_cnt == '1)
+        reg_linestate  <= w_ls_lp;
     end
   end
 

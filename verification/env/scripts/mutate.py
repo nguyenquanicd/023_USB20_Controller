@@ -88,7 +88,7 @@ MUTANTS = [
      'host_utmi8_axim_ts16', ['gen_host_susp_res.py', 'ts16'], 't_host_susp_res', 'suspended high-speed host port keeps the high-speed terminations'),
     ('M30', 'DEC-048 PHY-03', 'm_usb2_spd.sv', [("          w_xcvr_sel = (reg_speed == 2'd2) ? 2'b10 : 2'b01;" + chr(10) + "          w_term_sel = 1'b1;" + chr(10) + "          w_op_mode  = 2'b10;", "          w_xcvr_sel = (reg_speed == 2'd0) ? 2'b00 : ((reg_speed == 2'd2) ? 2'b10 : 2'b01);" + chr(10) + "          w_term_sel = (reg_speed != 2'd0);" + chr(10) + "          w_op_mode  = 2'b10;")],
      'host_utmi8_axim_ts16', ['gen_host_susp_res.py', 'ts16'], 't_host_susp_res', 'resume of a high-speed host port driven with the high-speed row'),
-    ('M31', 'DEC-048 PHY-04', 'm_usb2_spd.sv', [("          w_xcvr_sel  = 2'b01;" + chr(10) + "          w_term_sel  = 1'b1;" + chr(10) + "          w_suspend_n = (reg_sq != '0);", "          w_xcvr_sel  = reg_hs ? 2'b00 : 2'b01;" + chr(10) + "          w_term_sel  = ~reg_hs;" + chr(10) + "          w_suspend_n = (reg_sq != '0);")],
+    ('M31', 'DEC-048 PHY-04', 'm_usb2_spd.sv', [("          w_xcvr_sel  = 2'b01;" + chr(10) + "          w_term_sel  = 1'b1;" + chr(10) + "          w_suspend_n = (reg_sq != '0) | (reg_rw_pend & i_dctrl[9]);", "          w_xcvr_sel  = reg_hs ? 2'b00 : 2'b01;" + chr(10) + "          w_term_sel  = ~reg_hs;" + chr(10) + "          w_suspend_n = (reg_sq != '0) | (reg_rw_pend & i_dctrl[9]);")],
      'dev_utmi8_axim', ['gen_dev_suspend_lpm_reset.py'], 't_dev_suspend_lpm_reset', 'suspended high-speed device removes its D+ pull-up'),
     ('M32', 'DEC-048 PHY-05', 'm_usb2_spd.sv', [("          w_xcvr_sel = 2'b01;" + chr(10) + "          w_op_mode  = 2'b01;" + chr(10) + "        end", "          w_xcvr_sel = 2'b01;" + chr(10) + "        end")],
      'dev_utmi8_axim', ['gen_dev_enum_bulk_dma.py'], 't_dev_enum_bulk_dma', 'soft-disconnected device drives an undefined row instead of the non-driving row'),
@@ -108,6 +108,18 @@ MUTANTS = [
      'dev_utmi8_axim', ['gen_dir_clkstop.py', 'devrst'], 't_dir_clkstop', 'device chirp 1.6 ms: ends after TUCHEND with a 5.6 ms PHY clock start'),
     ('M40', 'BUG-053', 'm_usb2_spd.sv', [("    else if (~w_in_susp | (i_xreg_busy & (reg_sq != '0)))", "    else if (~w_in_susp)")],
      'host_utmi8_axim_ts16', ['gen_dir_clkstop.py', 'host', 'ts16'], 't_dir_clkstop', 'SuspendM falls before the crossing pushed the suspend status'),
+    ('M41', 'BUG-080', 'm_usb2_ulpilp.sv', [("(i_wake_req | w_line_wake)", "i_wake_req")],
+     'dev_ulpi_axim', ['gen_dev_suspend_lpm_reset.py', 'ulpi'], 't_dev_ulpi_traffic', 'ULPI: a line change does not wake the sleeping PHY'),
+    ('M42', 'BUG-080', 'm_usb2_phyif_ulpi.sv', [("~i_ulpi_nxt & ~w_lp_hold &", "~i_ulpi_nxt &")],
+     'dev_ulpi_axim', ['gen_dev_suspend_lpm_reset.py', 'ulpi'], 't_dev_ulpi_traffic', 'ULPI: low power data decoded as RX CMD'),
+    ('M43', 'BUG-080', 'm_usb2_phyif_ulpi.sv', [(" |\n                                                     (reg_linestate == 2'b00)));", "));")],
+     'host_ulpi_axim_ts16', ['gen_dir_clkstop.py', 'hostdisc', 'ts16', 'ulpi'], 't_ulpi_lp', 'ULPI: the PHY sleeps again while the disconnect SE0 is timed'),
+    ('M44', 'BUG-080', 'm_usb2_ulpilp.sv', [("w_event & w_asleep & ~w_restart & (reg_cnt == '1)", "w_event & w_asleep & ~reg_stp & ~reg_woke")],
+     'dev_ulpi_axim', ['gen_dir_clkstop.py', 'dev', 'ulpi'], 't_ulpi_lp', 'ULPI: no 4-cycle filter, a glitch wakes the PHY'),
+    ('M45', 'BUG-080', 'm_usb2_phyif_ulpi.sv', [("casez ({i_suspend_n, w_awake_set,", "casez ({1'b0, w_awake_set,")],
+     'dev_ulpi_axim', ['gen_dev_suspend_lpm_reset.py', 'ulpi'], 't_dev_ulpi_traffic', 'ULPI: the awake hold outlives the suspend, no second sleep'),
+    ('M46', 'BUG-080', 'm_usb2_spd.sv', [("(reg_sq != '0) | (reg_rw_pend & i_dctrl[9])", "(reg_sq != '0)")],
+     'dev_ulpi_axim', ['gen_dir_clkstop.py', 'devrw', 'ulpi'], 't_ulpi_lp', 'remote wakeup requested during the 5 ms idle: the PHY sleeps again'),
 ]
 
 SEEDS = {'M11': '3'}                                    # scenario seed of a mutant (default 1)
