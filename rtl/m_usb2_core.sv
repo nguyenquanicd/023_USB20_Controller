@@ -956,6 +956,8 @@ module m_usb2_core #(
         .i_clk_bus   (i_clk_bus),
         .i_rst_n_bus (w_rst_n_bus),
         .i_ulpi_dir  (i_ulpi_dir),
+        .i_ulpi_ls   (i_ulpi_data[1:0]),
+        .i_ulpi_int  (i_ulpi_data[3]),
         .i_lp_active (w_lp_active),
         .i_wake_req  (w_wake_lp),
         .o_stp_lp    (w_stp_lp),

@@ -857,10 +857,11 @@ module m_usb2_spd #(
         // Suspend (also L1) of a high- or full-speed device: full-speed row with the D+ pull-up
         // kept, so the hub does not see a disconnect; reg_hs keeps the speed for the resume
         // (USB 2.0 7.1.7.6, ULPI 1.1 Table 40 peripheral suspend row, DEC-048 PHY-04).
+        // A pending remote wakeup keeps the PHY awake until the bus has been idle for 5 ms (BUG-080).
         ENUM_ST_DV_SUSP: begin
           w_xcvr_sel  = 2'b01;
           w_term_sel  = 1'b1;
-          w_suspend_n = (reg_sq != '0);
+          w_suspend_n = (reg_sq != '0) | (reg_rw_pend & i_dctrl[9]);
         end
         ENUM_ST_DV_RWAKE: begin
           w_xcvr_sel = 2'b01;

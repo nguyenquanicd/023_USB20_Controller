@@ -2,6 +2,7 @@
 The PHY model stops CLK-PHY 8 cycles after SuspendM falls and restarts it PCLKD ns (default 2 us) after SuspendM rises.
 While CLK-PHY is stopped every wait counts CLK-BUS cycles (op IB), because CLK-PHY cycles do not pass.
     python gen_dir_clkstop.py SEED dev | devrst | host ts16 | hostrw ts16 | hostdisc ts16   (host modes also ts1)
+    ULPI builds (test t_ulpi_lp, TEST-062, BUG-080): add the argument ulpi; modes dev, devrst, devrw, devvbus, host, hostrw, hostdisc
 
 Test ID and title: t_dir_clkstop - device and host raise SuspendM while CLK-PHY is stopped; resume, reset, remote wake and disconnect
 Priority and rationale: P1 (product risk): a link that cannot wake without the PHY clock hangs in suspend (FND-015, fixed by DEC-049);
@@ -22,6 +23,8 @@ Software flow:
   3. (host) Bring-up; hport.port_susp; poll port_susp_sts; hport.port_res while CLK-PHY is stopped; resume K; SOF.
   4. (hostrw) Bring-up; port_susp; after 6 ms the device drives K; the host wakes, resumes by itself, irq_raw.resume, SOF.
   5. (hostdisc) Bring-up; port_susp; SE0 on the line (device removed); the host wakes, irq_raw.disc, port_conn and port_en 0.
+  6. (devrw, ULPI) Bring-up; suspend, clock stops; dctrl.rmt_wake; the PHY wakes and stays awake until the K after 5 ms of idle.
+  7. (devvbus, ULPI) Bring-up; suspend, clock stops; VBUS falls: only the PHY interrupt shows it; irq_raw.disc.
 Stimulus: idle bus, J, K glitches, host K, SE0 (dev, devrst); register writes, device K, SE0 (host modes).
 Functional checkpoints and assertions (R-286; ID | requirement | trigger | expected | checker | deadline | fails when):
   DCS-DSUSP | REQ-FUNC-018 | 3 ms idle (dev, devrst) | full-speed row, then SuspendM low (the PHY stops CLK-PHY) | TB WP | 3.125 ms and 10 ms scaled | no suspend
@@ -41,6 +44,8 @@ Functional checkpoints and assertions (R-286; ID | requirement | trigger | expec
   DCS-HRWIRQ | REQ-FUNC-020 | end of the host resume (hostrw) | irq_raw.resume, port_susp_sts 0, no disconnect | TB P, R | 3000 polls | wrong events
   DCS-HDWAKE | REQ-IF-015, REQ-FUNC-016 | SE0 with CLK-PHY stopped (hostdisc) | SuspendM high | TB WP | 1 ms scaled | no wake on a disconnect
   DCS-HDDISC | REQ-FUNC-016, DEC-049 Q2 | SE0 after the reversion window (hostdisc) | irq_raw.disc; hsts port_conn 0 and port_en 0 | TB P, R | 3000 polls | the disconnect is not reported
+  DCS-RWWAKE | REQ-IF-011, REQ-FUNC-019 | dctrl.rmt_wake with CLK-PHY stopped (devrw) | SuspendM high, one K of 1 to 15 ms, rmt_wake cleared | TB WP, XC, P | 20 ms scaled | no wake, or the PHY sleeps again before the K (M46)
+  DCS-VBWAKE | REQ-IF-011 | VBUS removed with CLK-PHY stopped (devvbus) | SuspendM high, non-driving row, irq_raw.disc | TB WP, P | 20 ms scaled | the interrupt of the sleeping PHY is not used
   SVA-017 a_susp_handoff (every UTMI+ run) | REQ-IF-015 | every fall of the wake request | engine request already 1 or line back at idle; no pin pulse shorter than one CLK-BUS period | TB assertion | always | glitch or early release (M37)
 Shared checkpoints also reached (dev, devrst): DBU-VER, DBR-CHIRP, DBR-HS, DBU-ENUM.
 Shared checkpoints also reached (host modes): HBU-VER, HBU-CONN, HBU-RSTDRV, HBU-CHIRP, HBU-RST50, HBU-RECOV.
@@ -63,16 +68,23 @@ import hostlib
 import usb2lib
 
 seed = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-MODE = next((m for m in ('devrst', 'dev', 'hostrw', 'hostdisc', 'host') if m in sys.argv[2:]), 'host')
+MODE = next((m for m in ('devrst', 'devrw', 'devvbus', 'dev', 'hostrw', 'hostdisc', 'host') if m in sys.argv[2:]), 'host')
 s = Scn('dir_clkstop', seed=seed)
 s.emit('WD', 400 if 'ts1' not in sys.argv else 1500)                # ms of simulated time: a link that cannot wake hangs on a stopped clock
 SUSP_N = 1 << 5
+ULPI = 'ulpi' in sys.argv
 T_BUS_NS = 10                                                        # CLK-BUS period of the harness (t_bus)
 
 
 def bus_us(t):
     """Microseconds of bus time (scaled by TSCALE) as CLK-BUS cycles: the only time base while CLK-PHY is stopped."""
     return max(1, int(t * 1000 / usb2lib.TS / T_BUS_NS))
+
+
+def xwake(n, spur):
+    """Wake counters of the UTMI+ detector; a ULPI build has none."""
+    if not ULPI:
+        s.emit('XWAKE', n, spur)
 
 
 def dev_suspend(d):
@@ -96,13 +108,17 @@ if MODE == 'dev':
     s.linestate(1)
     s.idle_bus(50)
     s.xp(0, 0, SUSP_N)
-    s.emit('XWAKE', 0, 0)
+    xwake(0, 0)
     s.chk('DCS-SPUR')
     s.linestate(2)                                            # K for 12 cycles, then J before the PHY clock is back
     s.idle_bus(12)
     s.linestate(1)
-    s.idle_bus(50)
-    s.emit('XWAKE', 1, 1)
+    if ULPI:
+        s.xp(0, SUSP_N, SUSP_N)                               # the PHY was woken; the link writes SuspendM = 0 again
+        s.idle_bus(1500)
+    else:
+        s.idle_bus(50)
+    xwake(1, 1)
     s.xp(0, 0, SUSP_N)
     s.idle_bus(400)                                           # the model restarts and stops CLK-PHY again; the engine stays suspended
     s.xp(0, 0, SUSP_N)
@@ -120,7 +136,7 @@ if MODE == 'dev':
     p = s.rnd(64)
     d.out(1, p)
     s.poll('epo_int', 1, tries=400, done=1)
-    s.emit('XWAKE', 2, 1)
+    xwake(2, 1)
 elif MODE == 'devrst':
     ADDR = s.rng.randrange(1, 128)
     d, _ = dev_bringup(s, address=ADDR)
@@ -145,7 +161,33 @@ elif MODE == 'devrst':
     s.linestate(0)
     s.chk('DCS-RSTHS')
     s.wp(0, mode(0, 0, 0) | SUSP_N, MODE_MASK | SUSP_N, us(500) + 8)
-    s.emit('XWAKE', 1, 0)
+    xwake(1, 0)
+elif MODE == 'devrw':
+    ADDR = s.rng.randrange(1, 128)
+    d, _ = dev_bringup(s, address=ADDR)
+    s.w('dctrl', dev_addr=ADDR, soft_conn=1, rmt_wake_en=1)
+    s.idle_bus(300)
+    dev_suspend(d)
+    s.w('dctrl', dev_addr=ADDR, soft_conn=1, rmt_wake_en=1, rmt_wake=1)
+    s.chk('DCS-RWWAKE')
+    s.emit('WP', 0, SUSP_N, SUSP_N, us(20000))                # software wake with CLK-PHY stopped
+    s.wp(3, 1, 1, us(3000))                                   # K starts after 5 ms of idle, without a second sleep
+    s.linestate(2)
+    s.xc(us(1000), us(15000), 0x00, us(16000))                # K for 1 to 15 ms
+    s.poll('dctrl', rmt_wake=0)
+    s.idle(us(20000))
+    s.linestate(0)
+    s.wp(0, mode(0, 0, 0) | SUSP_N, MODE_MASK | SUSP_N, us(500))
+    s.poll('irq_raw', resume=1)
+elif MODE == 'devvbus':                                       # ULPI only: the cable is removed in suspend, only the PHY interrupt shows it
+    d, _ = dev_bringup(s, address=5)
+    dev_suspend(d)
+    s.w1c('irq_raw', disc=1)
+    s.pin('vbusvalid', 0)
+    s.chk('DCS-VBWAKE')
+    s.emit('WP', 0, SUSP_N, SUSP_N, us(20000))
+    s.wp(0, mode(1, 0, 1), MODE_MASK, 2000)                   # not connected: non-driving row
+    s.poll('irq_raw', tries=400, disc=1)
 else:
     hostlib.host_bringup(s)
     UF = 125000 / usb2lib.TS
@@ -176,12 +218,14 @@ else:
         s.poll('irq_raw', tries=3000, disc=1)
         s.r('hsts', port_conn=0, port_en=0)
         s.r('irq_raw', resume=0)
-        s.emit('XWAKE', 1, 0)
+        xwake(1, 0)
         s.bin('cg_clkstop.host_disc')
     if MODE in ('host', 'hostrw'):
         s.chk('DCS-HRESK')
         s.xc(us(19500), us(60000), 0x00, us(70000))           # resume K
         if MODE == 'hostrw':
+            if ULPI:
+                s.wp(0, mode(0, 0, 0, pd=1), MODE_MASK, 80)       # the row is a register write: within two low-speed bit times (USB 2.0 7.1.7.7)
             s.emit('LSR', 0, 1)                               # the device stopped its K; high-speed idle again (SE0 of the HS row)
             s.chk('DCS-HRWIRQ')
             s.poll('irq_raw', tries=3000, resume=1)
@@ -193,5 +237,5 @@ else:
         if usb2lib.TS == 1 and MODE == 'host':
             s.emit('SOFQ', int(UF), 63)                      # first SOF after the resume keeps the phase: k microframes +- 62.5 ns
             s.bin('cg_sofphase.clkstop')
-        s.emit('XWAKE', 1, 0)
-print(s.save('ops/dir_clkstop_%s_s%d.ops' % (MODE + ('_ts1' if 'ts1' in sys.argv else ''), seed)))
+        xwake(1, 0)
+print(s.save('ops/dir_clkstop_%s_s%d.ops' % (MODE + ('_ulpi' if ULPI else '') + ('_ts1' if 'ts1' in sys.argv else ''), seed)))
