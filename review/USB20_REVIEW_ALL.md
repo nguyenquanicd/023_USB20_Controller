@@ -33,7 +33,7 @@ Original title: Specification review: USB 2.0 Controller / Đánh giá đặc t�
 | Field / Trường | Value / Giá trị |
 |---|---|
 | IP | USB 2.0 Controller (device, host, dual-role; UTMI+ or ULPI) |
-| Specification reviewed | C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\023_USB20_Controller\../spec/../spec/VLSIT_USB20_CONTROLLER_HDS.md |
+| Specification reviewed | ../spec/VLSIT_USB20_CONTROLLER_HDS.md |
 | Revision and date | version 0.1 draft, 2026-11-20 |
 | Reviewer | Claude (skill vlsit-ip-spec-review) |
 | Review date | 2026-11-20 |
@@ -1683,7 +1683,7 @@ Specification:
 
 Research notes for the release (`research/`): one Markdown note per document with the facts used (tables of values, section
 numbers, short quotations) and the source link. The vendor data sheets themselves are copyrighted and are not copied into the
-repository; the PDFs stay in `C:\HQuan\007_Document\USB\utmi_ulpi` (local).
+repository; the PDFs stay in `references/USB/utmi_ulpi` (local).
 
 #### 4. Decisions for the designer
 

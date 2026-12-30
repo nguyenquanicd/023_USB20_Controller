@@ -26,7 +26,7 @@
 ## Approved test plan (R-024) and results
 
 Approved by the user on 2026-12-22 ("Run T1-T5"). Everything ran in
-`C:/AIUsage/sessions/2026-12-22_usb20-impl-review/`; the project was not modified (hashes_before.txt = hashes_after.txt).
+`work/`; the project was not modified (hashes_before.txt = hashes_after.txt).
 
 | Test | Tool | Result |
 |---|---|---|

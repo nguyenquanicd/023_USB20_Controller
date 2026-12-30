@@ -1,5 +1,5 @@
 import json, re, os
-ROOT = r"C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\023_USB20_Controller"
+ROOT = r"."
 H = ROOT + r"\spec\../spec/VLSIT_USB20_CONTROLLER_HDS.md"
 DATE = "2026-11-20"
 PLAN = [

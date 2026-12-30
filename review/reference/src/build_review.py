@@ -4,7 +4,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
 from findings_data import F, AREAS, SPEC
 
-ROOT = r"C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\023_USB20_Controller"
+ROOT = r"."
 OUT = ROOT + r"\review"
 DATE = "2026-11-20"
 spec_lines = open(ROOT + "\\" + SPEC, encoding="utf-8").read().split("\n")

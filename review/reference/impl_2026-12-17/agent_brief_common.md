@@ -1,9 +1,9 @@
 # Common brief for the subsystem reviewers (implementation review 2026-12-17)
 
-IP folder: C:/HQuan/102_MyGithub/VLSIT_OPEN_IP_CORE/023_USB20_Controller (call it IP/).
+IP folder: . (call it IP/).
 Question: does the RTL in IP/rtl implement what IP/spec/VLSIT_USB20_CONTROLLER_HDS.md (the HDS) says, for the requirements assigned to you?
 
-STRICT: read-only. Never edit, create or delete any file except your own output JSON named in your task. Do not run simulators. Python is C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe if you need to parse something.
+STRICT: read-only. Never edit, create or delete any file except your own output JSON named in your task. Do not run simulators. Python is tools/Programs/Python/Python312/python.exe if you need to parse something.
 
 Where things are:
 - HDS section 3 (lines 181-268): requirement table. Section 6.3 (line 935) protocol behaviour, section 7 (1038) clocks/CDC, section 8 (1073) parameters, section 10.1.x FSMs (1137-2307), 10.3 cycle-level behaviour (2335-5109, big: grep it), 10.4 arbitration (5110), 11 registers (5149), 12 errors (5301), section 15.2 test plan TEST-NNN (5514), 15.3 assertions SVA-NNN (5567), section 19 traceability (5689), section 20 decisions DEC-NNN and assumptions ASM-NNN (5777).

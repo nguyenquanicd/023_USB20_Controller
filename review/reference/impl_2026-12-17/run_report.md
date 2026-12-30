@@ -58,7 +58,7 @@ verification of FACT claims by reading the RTL: PB-02 (m_usb2_dev.sv:53-57, 361-
 
 ## Additional tests (step 9): proposed, approved by the user on 2026-12-17, run one at a time
 
-Tools found: C:/Tools/oss-cad-suite (Verilator 5.053, Yosys, SymbiYosys, Icarus). The MSYS2 Verilator is broken
+Tools found: tools/oss-cad-suite (Verilator 5.053, Yosys, SymbiYosys, Icarus). The MSYS2 Verilator is broken
 (missing Perl Pod::Usage). Free disk on C: is 4.4 GB; the project guard R-279 stops at 2 GB.
 All tests would run on an exported copy of commit b4e14d2 (`git archive b4e14d2 rtl`) in the session scratchpad,
 with new harness files only; no project file would change.

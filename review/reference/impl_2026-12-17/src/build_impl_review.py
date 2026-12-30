@@ -143,7 +143,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import content as C  # noqa: E402
 
 PY = sys.executable
-SKILL = Path('C:/Users/PC/.claude/skills/vlsit-ip-impl-review/scripts')
+SKILL = Path('tools/.claude/skills/vlsit-ip-impl-review/scripts')
 LOCWORD = re.compile(r'§|section|line|table|figure', re.I)
 
 

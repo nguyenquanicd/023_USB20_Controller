@@ -20,7 +20,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vpaths as P  # noqa: E402
 
-TOOLS = 'C:/Users/PC/Tools/msys64/ucrt64/bin;C:/Users/PC/Tools/msys64/usr/bin;C:/Tools/oss-cad-suite/bin;C:/Tools/oss-cad-suite/lib'
+TOOLS = 'tools/msys64/ucrt64/bin;tools/msys64/usr/bin;tools/oss-cad-suite/bin;tools/oss-cad-suite/lib'
 
 
 def sha(p):
@@ -47,7 +47,7 @@ def fix_toggle_header(bdir):
     Verilator 5.053 records toggles of signals wider than 64 bits wrongly: the inner loop of VL_COV_TOGGLE_CHG_*_W runs past bit 31
     of a word and the shift wraps, so a toggle of bit b is also recorded at b+32, b+64, ... (false hits). The installed tool is not
     changed. The build stops when the text to correct is not found, e.g. after a tool update: then check whether the fault is fixed."""
-    src = open('C:/Tools/oss-cad-suite/share/verilator/include/verilated_cov.h', 'rb').read().decode('latin-1')
+    src = open('tools/oss-cad-suite/share/verilator/include/verilated_cov.h', 'rb').read().decode('latin-1')
     old = 'for (int j = 0; j < width - i * VL_EDATASIZE; ++j) {'
     if src.count(old) != 2:
         raise SystemExit('verilated_cov.h differs from the one this correction was written for (see fix_toggle_header)')
@@ -113,16 +113,16 @@ def main():
         return 1
     env = dict(os.environ)
     env['PATH'] = TOOLS + ';' + env['PATH']
-    env['VERILATOR_ROOT'] = 'C:/Tools/oss-cad-suite/share/verilator'
-    cmd = ['C:/Tools/oss-cad-suite/bin/verilator_bin.exe', '--binary', '--timing', '-Wno-fatal', '-Werror-USERERROR', '-Werror-USERFATAL', '-Wno-lint', '-Wno-style', '-j', '0',
-           '--top-module', top, '--Mdir', bdir, '-MAKEFLAGS', 'PYTHON3=C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe',
+    env['VERILATOR_ROOT'] = 'tools/oss-cad-suite/share/verilator'
+    cmd = ['tools/oss-cad-suite/bin/verilator_bin.exe', '--binary', '--timing', '-Wno-fatal', '-Werror-USERERROR', '-Werror-USERFATAL', '-Wno-lint', '-Wno-style', '-j', '0',
+           '--top-module', top, '--Mdir', bdir, '-MAKEFLAGS', 'PYTHON3=python',
            '-CFLAGS', '-D_GLIBCXX_USE_CXX11_ABI=0'] + ((['--trace', '-DVLSIT_TB_TRACE'] + ([] if os.environ.get('VLSIT_TRACE_FULL') else ['--trace-depth', '1'])) if trace else []) + params + [s.replace(chr(92), '/') for s in srcs]
     t0 = time.time()
     r = subprocess.run(cmd, cwd=P.RTL, capture_output=True, text=True, env=env)
     open(os.path.join(bdir, 'build.log'), 'w').write(r.stdout + r.stderr)
     exe = os.path.join(bdir, 'V%s.exe' % top)
     ok = r.returncode == 0 and os.path.exists(exe)
-    ver = subprocess.run(['C:/Tools/oss-cad-suite/bin/verilator_bin.exe', '--version'], capture_output=True, text=True, env=env).stdout.strip()
+    ver = subprocess.run(['tools/oss-cad-suite/bin/verilator_bin.exe', '--version'], capture_output=True, text=True, env=env).stdout.strip()
     rec = {'build': os.path.basename(bdir)[6:], 'trace': trace, 'top': top, 'filelist': os.path.relpath(fl, P.IP).replace(chr(92), '/'),
            'extra': [os.path.relpath(ip_path(e), P.IP).replace(chr(92), '/') for e in extra],
            'exclude': [os.path.relpath(ip_path(e), P.IP).replace(chr(92), '/') for e in exclude],

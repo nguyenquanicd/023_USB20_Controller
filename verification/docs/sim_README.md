@@ -24,9 +24,9 @@ evidence for this plan. / `../verification/` giữ các bench tạm viết lúc 
 
 ## Prerequisites / Điều kiện cần
 
-EN: Windows 11. Observed versions (from the run records): Verilator 5.053 devel (`C:/Tools/oss-cad-suite/bin/verilator_bin.exe --version`),
+EN: Windows 11. Observed versions (from the run records): Verilator 5.053 devel (`tools/oss-cad-suite/bin/verilator_bin.exe --version`),
 Python 3.12 (standard library only), SymbiYosys, Yosys and z3 of the OSS CAD Suite for the formal tasks (`sby.exe --version`),
-the MSYS2 ucrt64 compiler that Verilator calls (`C:/Users/PC/Tools/msys64/ucrt64/bin`). Not available / not used: a commercial
+the MSYS2 ucrt64 compiler that Verilator calls (`tools/Tools/msys64/ucrt64/bin`). Not available / not used: a commercial
 simulator, UVM, a coverage tool, a CDC or synthesis tool in this flow. No licence or credential is needed. The scripts add the tool
 folders to PATH themselves (see `build.py` and `run.py`; the effective PATH prefix is stored in every `run_record.json`).
 
@@ -42,7 +42,7 @@ Superseded on 2026-11-24 by the layout table of [README.md](README.md) (folders 
 | Name / Tên | Purpose / Mục đích | Required / Bắt buộc | Effective value or source / Giá trị hoặc nguồn | Secret / Bí mật |
 |---|---|---|---|---|
 | PATH | tool folders: OSS CAD Suite first for `sby`/`yosys`, MSYS2 ucrt64 first for the compiled simulator | yes | set inside `scripts/build.py` and `scripts/run.py` | no |
-| VERILATOR_ROOT | Verilator support files | yes | `C:/Tools/oss-cad-suite/share/verilator` (set by the scripts) | no |
+| VERILATOR_ROOT | Verilator support files | yes | `tools/oss-cad-suite/share/verilator` (set by the scripts) | no |
 | `+seed=N` | plusarg of the testbench (random backpressure and the seeded unit simulation) | no | `regress.py` passes the scenario seed | no |
 
 ## Commands / Lệnh chạy

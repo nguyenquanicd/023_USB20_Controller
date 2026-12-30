@@ -1,59 +1,59 @@
 {
-  "folder": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl",
+  "folder": "rtl",
   "files": [
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SRAM_1W1R.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_lib\\m_vlsit_afifo_ram_macro.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_2FF_RN.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_2FF_SN.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_3FF_RN.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_3FF_SN.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_4FF_RN.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_4FF_SN.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_DFF_RN.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_DFF_SN.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_lib\\m_vlsit_afifo_cell_sync.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_lib\\m_vlsit_sfifo_ram_macro.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_TIEH.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_lib\\m_vlsit_rst_sync.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_axs.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_mem.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_sync.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_rd.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_wr.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_top.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_cdc_fifo.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_cfgchk.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_dev.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_dma.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_fifo.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_host.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_crc16.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_crc5.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_lnkrx.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_lnktx.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_lnk.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_ocp.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_phyif_ulpi.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_phyif_utmi.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_irq.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_xreg.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_sync.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_regs.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_rst.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_spd.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_ulpilp.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_utmilp.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_core.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_top_ulpi_axim.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_top_ulpi_axis.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_top_utmi_axim.sv",
-    "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_top_utmi_axis.sv"
+    "../000_Common/rtl_cells/VLSIT_CELL_SRAM_1W1R.sv",
+    "../000_Common/rtl_lib/m_vlsit_afifo_ram_macro.sv",
+    "../000_Common/rtl_cells/VLSIT_CELL_SYNC_2FF_RN.sv",
+    "../000_Common/rtl_cells/VLSIT_CELL_SYNC_2FF_SN.sv",
+    "../000_Common/rtl_cells/VLSIT_CELL_SYNC_3FF_RN.sv",
+    "../000_Common/rtl_cells/VLSIT_CELL_SYNC_3FF_SN.sv",
+    "../000_Common/rtl_cells/VLSIT_CELL_SYNC_4FF_RN.sv",
+    "../000_Common/rtl_cells/VLSIT_CELL_SYNC_4FF_SN.sv",
+    "../000_Common/rtl_cells/VLSIT_CELL_SYNC_DFF_RN.sv",
+    "../000_Common/rtl_cells/VLSIT_CELL_SYNC_DFF_SN.sv",
+    "../000_Common/rtl_lib/m_vlsit_afifo_cell_sync.sv",
+    "../000_Common/rtl_lib/m_vlsit_sfifo_ram_macro.sv",
+    "../000_Common/rtl_cells/VLSIT_CELL_TIEH.sv",
+    "../000_Common/rtl_lib/m_vlsit_rst_sync.sv",
+    "rtl/m_usb2_axs.sv",
+    "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_mem.sv",
+    "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_sync.sv",
+    "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_rd.sv",
+    "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_wr.sv",
+    "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_top.sv",
+    "rtl/m_usb2_cdc_fifo.sv",
+    "rtl/m_usb2_cfgchk.sv",
+    "rtl/m_usb2_dev.sv",
+    "rtl/m_usb2_dma.sv",
+    "rtl/m_usb2_fifo.sv",
+    "rtl/m_usb2_host.sv",
+    "rtl/m_usb2_crc16.sv",
+    "rtl/m_usb2_crc5.sv",
+    "rtl/m_usb2_lnkrx.sv",
+    "rtl/m_usb2_lnktx.sv",
+    "rtl/m_usb2_lnk.sv",
+    "rtl/m_usb2_ocp.sv",
+    "rtl/m_usb2_phyif_ulpi.sv",
+    "rtl/m_usb2_phyif_utmi.sv",
+    "rtl/m_usb2_irq.sv",
+    "rtl/m_usb2_xreg.sv",
+    "rtl/csr/m_vlsit_csr_sync.sv",
+    "rtl/csr/m_vlsit_csr_usb2.sv",
+    "rtl/m_usb2_regs.sv",
+    "rtl/m_usb2_rst.sv",
+    "rtl/m_usb2_spd.sv",
+    "rtl/m_usb2_ulpilp.sv",
+    "rtl/m_usb2_utmilp.sv",
+    "rtl/m_usb2_core.sv",
+    "rtl/m_usb2_top_ulpi_axim.sv",
+    "rtl/m_usb2_top_ulpi_axis.sv",
+    "rtl/m_usb2_top_utmi_axim.sv",
+    "rtl/m_usb2_top_utmi_axis.sv"
   ],
   "modules": [
     {
       "name": "VLSIT_CELL_SRAM_1W1R",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SRAM_1W1R.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_SRAM_1W1R.sv",
       "line": 24,
       "ports": [
         {
@@ -145,7 +145,7 @@
     },
     {
       "name": "m_vlsit_afifo_ram_macro",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_lib\\m_vlsit_afifo_ram_macro.sv",
+      "file": "../000_Common/rtl_lib/m_vlsit_afifo_ram_macro.sv",
       "line": 16,
       "ports": [
         {
@@ -222,7 +222,7 @@
     },
     {
       "name": "VLSIT_CELL_SYNC_2FF_RN",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_2FF_RN.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_SYNC_2FF_RN.sv",
       "line": 19,
       "ports": [
         {
@@ -269,7 +269,7 @@
     },
     {
       "name": "VLSIT_CELL_SYNC_2FF_SN",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_2FF_SN.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_SYNC_2FF_SN.sv",
       "line": 19,
       "ports": [
         {
@@ -316,7 +316,7 @@
     },
     {
       "name": "VLSIT_CELL_SYNC_3FF_RN",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_3FF_RN.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_SYNC_3FF_RN.sv",
       "line": 19,
       "ports": [
         {
@@ -363,7 +363,7 @@
     },
     {
       "name": "VLSIT_CELL_SYNC_3FF_SN",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_3FF_SN.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_SYNC_3FF_SN.sv",
       "line": 19,
       "ports": [
         {
@@ -410,7 +410,7 @@
     },
     {
       "name": "VLSIT_CELL_SYNC_4FF_RN",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_4FF_RN.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_SYNC_4FF_RN.sv",
       "line": 19,
       "ports": [
         {
@@ -457,7 +457,7 @@
     },
     {
       "name": "VLSIT_CELL_SYNC_4FF_SN",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_4FF_SN.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_SYNC_4FF_SN.sv",
       "line": 19,
       "ports": [
         {
@@ -504,7 +504,7 @@
     },
     {
       "name": "VLSIT_CELL_SYNC_DFF_RN",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_DFF_RN.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_SYNC_DFF_RN.sv",
       "line": 18,
       "ports": [
         {
@@ -545,7 +545,7 @@
     },
     {
       "name": "VLSIT_CELL_SYNC_DFF_SN",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_SYNC_DFF_SN.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_SYNC_DFF_SN.sv",
       "line": 18,
       "ports": [
         {
@@ -586,7 +586,7 @@
     },
     {
       "name": "m_vlsit_afifo_cell_sync",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_lib\\m_vlsit_afifo_cell_sync.sv",
+      "file": "../000_Common/rtl_lib/m_vlsit_afifo_cell_sync.sv",
       "line": 25,
       "ports": [
         {
@@ -705,7 +705,7 @@
     },
     {
       "name": "m_vlsit_sfifo_ram_macro",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_lib\\m_vlsit_sfifo_ram_macro.sv",
+      "file": "../000_Common/rtl_lib/m_vlsit_sfifo_ram_macro.sv",
       "line": 18,
       "ports": [
         {
@@ -782,7 +782,7 @@
     },
     {
       "name": "VLSIT_CELL_TIEH",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_cells\\VLSIT_CELL_TIEH.sv",
+      "file": "../000_Common/rtl_cells/VLSIT_CELL_TIEH.sv",
       "line": 16,
       "ports": [
         {
@@ -800,7 +800,7 @@
     },
     {
       "name": "m_vlsit_rst_sync",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\000_Common\\rtl_lib\\m_vlsit_rst_sync.sv",
+      "file": "../000_Common/rtl_lib/m_vlsit_rst_sync.sv",
       "line": 23,
       "ports": [
         {
@@ -883,7 +883,7 @@
     },
     {
       "name": "m_usb2_axs",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_axs.sv",
+      "file": "rtl/m_usb2_axs.sv",
       "line": 25,
       "ports": [
         {
@@ -1444,7 +1444,7 @@
     },
     {
       "name": "m_vlsit_afifo_mem",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_mem.sv",
+      "file": "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_mem.sv",
       "line": 20,
       "ports": [
         {
@@ -1529,7 +1529,7 @@
     },
     {
       "name": "m_vlsit_afifo_sync",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_sync.sv",
+      "file": "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_sync.sv",
       "line": 17,
       "ports": [
         {
@@ -1581,7 +1581,7 @@
     },
     {
       "name": "m_vlsit_afifo_rd",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_rd.sv",
+      "file": "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_rd.sv",
       "line": 22,
       "ports": [
         {
@@ -1735,7 +1735,7 @@
     },
     {
       "name": "m_vlsit_afifo_wr",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_wr.sv",
+      "file": "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_wr.sv",
       "line": 21,
       "ports": [
         {
@@ -1912,7 +1912,7 @@
     },
     {
       "name": "m_vlsit_afifo_top",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\001_AsyncGrayFIFO\\rtl\\m_vlsit_afifo_top.sv",
+      "file": "../001_AsyncGrayFIFO/rtl/m_vlsit_afifo_top.sv",
       "line": 19,
       "ports": [
         {
@@ -2070,7 +2070,7 @@
     },
     {
       "name": "m_usb2_cdc_fifo",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_cdc_fifo.sv",
+      "file": "rtl/m_usb2_cdc_fifo.sv",
       "line": 17,
       "ports": [
         {
@@ -2305,7 +2305,7 @@
     },
     {
       "name": "m_usb2_cfgchk",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_cfgchk.sv",
+      "file": "rtl/m_usb2_cfgchk.sv",
       "line": 16,
       "ports": [
         {
@@ -2460,7 +2460,7 @@
     },
     {
       "name": "m_usb2_dev",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_dev.sv",
+      "file": "rtl/m_usb2_dev.sv",
       "line": 20,
       "ports": [
         {
@@ -2938,7 +2938,7 @@
     },
     {
       "name": "m_usb2_dma",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_dma.sv",
+      "file": "rtl/m_usb2_dma.sv",
       "line": 35,
       "ports": [
         {
@@ -3646,7 +3646,7 @@
     },
     {
       "name": "m_usb2_fifo",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_fifo.sv",
+      "file": "rtl/m_usb2_fifo.sv",
       "line": 28,
       "ports": [
         {
@@ -4069,7 +4069,7 @@
     },
     {
       "name": "m_usb2_host",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_host.sv",
+      "file": "rtl/m_usb2_host.sv",
       "line": 22,
       "ports": [
         {
@@ -4634,7 +4634,7 @@
     },
     {
       "name": "m_usb2_crc16",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_crc16.sv",
+      "file": "rtl/m_usb2_crc16.sv",
       "line": 17,
       "ports": [
         {
@@ -4710,7 +4710,7 @@
     },
     {
       "name": "m_usb2_crc5",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_crc5.sv",
+      "file": "rtl/m_usb2_crc5.sv",
       "line": 14,
       "ports": [
         {
@@ -4751,7 +4751,7 @@
     },
     {
       "name": "m_usb2_lnkrx",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_lnkrx.sv",
+      "file": "rtl/m_usb2_lnkrx.sv",
       "line": 20,
       "ports": [
         {
@@ -5117,7 +5117,7 @@
     },
     {
       "name": "m_usb2_lnktx",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_lnktx.sv",
+      "file": "rtl/m_usb2_lnktx.sv",
       "line": 19,
       "ports": [
         {
@@ -5329,7 +5329,7 @@
     },
     {
       "name": "m_usb2_lnk",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_lnk.sv",
+      "file": "rtl/m_usb2_lnk.sv",
       "line": 16,
       "ports": [
         {
@@ -5649,7 +5649,7 @@
     },
     {
       "name": "m_usb2_ocp",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_ocp.sv",
+      "file": "rtl/m_usb2_ocp.sv",
       "line": 15,
       "ports": [
         {
@@ -5747,7 +5747,7 @@
     },
     {
       "name": "m_usb2_phyif_ulpi",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_phyif_ulpi.sv",
+      "file": "rtl/m_usb2_phyif_ulpi.sv",
       "line": 25,
       "ports": [
         {
@@ -6136,7 +6136,7 @@
     },
     {
       "name": "m_usb2_phyif_utmi",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_phyif_utmi.sv",
+      "file": "rtl/m_usb2_phyif_utmi.sv",
       "line": 19,
       "ports": [
         {
@@ -6506,7 +6506,7 @@
     },
     {
       "name": "m_usb2_irq",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_irq.sv",
+      "file": "rtl/m_usb2_irq.sv",
       "line": 15,
       "ports": [
         {
@@ -6583,7 +6583,7 @@
     },
     {
       "name": "m_usb2_xreg",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_xreg.sv",
+      "file": "rtl/m_usb2_xreg.sv",
       "line": 20,
       "ports": [
         {
@@ -6838,7 +6838,7 @@
     },
     {
       "name": "m_vlsit_csr_sync",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_sync.sv",
+      "file": "rtl/csr/m_vlsit_csr_sync.sv",
       "line": 17,
       "ports": [
         {
@@ -6880,7 +6880,7 @@
     },
     {
       "name": "m_vlsit_csr_usb2",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\csr\\m_vlsit_csr_usb2.sv",
+      "file": "rtl/csr/m_vlsit_csr_usb2.sv",
       "line": 15,
       "ports": [
         {
@@ -10709,7 +10709,7 @@
     },
     {
       "name": "m_usb2_regs",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_regs.sv",
+      "file": "rtl/m_usb2_regs.sv",
       "line": 19,
       "ports": [
         {
@@ -11417,7 +11417,7 @@
     },
     {
       "name": "m_usb2_rst",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_rst.sv",
+      "file": "rtl/m_usb2_rst.sv",
       "line": 19,
       "ports": [
         {
@@ -11566,7 +11566,7 @@
     },
     {
       "name": "m_usb2_spd",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_spd.sv",
+      "file": "rtl/m_usb2_spd.sv",
       "line": 30,
       "ports": [
         {
@@ -12150,7 +12150,7 @@
     },
     {
       "name": "m_usb2_ulpilp",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_ulpilp.sv",
+      "file": "rtl/m_usb2_ulpilp.sv",
       "line": 21,
       "ports": [
         {
@@ -12225,7 +12225,7 @@
     },
     {
       "name": "m_usb2_utmilp",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_utmilp.sv",
+      "file": "rtl/m_usb2_utmilp.sv",
       "line": 26,
       "ports": [
         {
@@ -12319,7 +12319,7 @@
     },
     {
       "name": "m_usb2_core",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_core.sv",
+      "file": "rtl/m_usb2_core.sv",
       "line": 16,
       "ports": [
         {
@@ -13279,7 +13279,7 @@
     },
     {
       "name": "m_usb2_top_ulpi_axim",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_top_ulpi_axim.sv",
+      "file": "rtl/m_usb2_top_ulpi_axim.sv",
       "line": 14,
       "ports": [
         {
@@ -13768,7 +13768,7 @@
     },
     {
       "name": "m_usb2_top_ulpi_axis",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_top_ulpi_axis.sv",
+      "file": "rtl/m_usb2_top_ulpi_axis.sv",
       "line": 14,
       "ports": [
         {
@@ -14250,7 +14250,7 @@
     },
     {
       "name": "m_usb2_top_utmi_axim",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_top_utmi_axim.sv",
+      "file": "rtl/m_usb2_top_utmi_axim.sv",
       "line": 14,
       "ports": [
         {
@@ -14882,7 +14882,7 @@
     },
     {
       "name": "m_usb2_top_utmi_axis",
-      "file": "C:\\HQuan\\102_MyGithub\\VLSIT_OPEN_IP_CORE\\023_USB20_Controller\\rtl\\m_usb2_top_utmi_axis.sv",
+      "file": "rtl/m_usb2_top_utmi_axis.sv",
       "line": 14,
       "ports": [
         {

@@ -4,7 +4,7 @@ Do not edit these files by hand (rule R-073). Change the workbook and run `vlsit
 
 | Item | Value |
 |---|---|
-| Generator | C:\HQuan\102_MyGithub\APB-CSR-Generator\CSR_Generation.py |
+| Generator | ../APB-CSR-Generator/CSR_Generation.py |
 | Generator commit | a8fb7d4 plus the local VLSIT_SYNTHESIS guard of the invalid-count checks (re-applied by script; the generator repository is now at a5ec92e, whose rwi priority differs, so it was not used) |
 | Workbook | [Historical generation input name. Current workbook](../reference/VLSIT_USB20_CONTROLLER_CSR.xlsx) |
 | Workbook SHA-256 | 281189d144c09ea22c6c2058af9b39cf59cf21f86feed59cbea3cf6b688f3a62 |

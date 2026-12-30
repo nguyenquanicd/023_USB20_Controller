@@ -23,17 +23,17 @@ import time
 import vpaths as P
 
 SIM = P.V
-TOOLS = 'C:/Users/PC/Tools/msys64/ucrt64/bin;C:/Users/PC/Tools/msys64/usr/bin;C:/Tools/oss-cad-suite/bin;C:/Tools/oss-cad-suite/lib'
+TOOLS = 'tools/msys64/ucrt64/bin;tools/msys64/usr/bin;tools/oss-cad-suite/bin;tools/oss-cad-suite/lib'
 STOP_FREE = 2 * 1024 ** 3        # sim/env/resource_budget.json: disk_stop_free_bytes
 
 
-TOOLS_FORMAL = 'C:/Tools/oss-cad-suite/bin;C:/Tools/oss-cad-suite/lib'
+TOOLS_FORMAL = 'tools/oss-cad-suite/bin;tools/oss-cad-suite/lib'
 
 
 def env(formal=False):
     e = dict(os.environ)
     e['PATH'] = (TOOLS_FORMAL if formal else TOOLS) + ';' + e['PATH']
-    e['VERILATOR_ROOT'] = 'C:/Tools/oss-cad-suite/share/verilator'
+    e['VERILATOR_ROOT'] = 'tools/oss-cad-suite/share/verilator'
     return e
 
 
@@ -79,7 +79,7 @@ def admit():
 def finish(rid, d, test, rec, free0, t0, wave):
     rec.update({'run_id': rid, 'test': test, 'date': datetime.datetime.now().isoformat(timespec='seconds'),
                 'elapsed_s': round(time.time() - t0, 1), 'ai_generated_testbench': True,
-                'environment': {'PATH prefix': TOOLS, 'VERILATOR_ROOT': 'C:/Tools/oss-cad-suite/share/verilator'}})
+                'environment': {'PATH prefix': TOOLS, 'VERILATOR_ROOT': 'tools/oss-cad-suite/share/verilator'}})
     json.dump(rec, open(os.path.join(d, 'run_record.json'), 'w'), indent=1)
     ru = {'schema_version': 1, 'run_id': rid, 'budget': 'env/resource_budget.json', 'simulation_jobs': 1,
           'ram': {'peak_bytes': rec.get('peak_rss_bytes'), 'measurement_method': rec.get('peak_method', ''),
@@ -114,7 +114,7 @@ def formal(test, sub, sby, tasks):
     results, cmds, traces = {}, [], []
     work = tempfile.mkdtemp(prefix='usb2_sby_')                      # the solver work tree is deep: it stays outside the package
     for t in tasks:
-        cmd = ['C:/Tools/oss-cad-suite/bin/sby.exe', '-d', os.path.join(work, t), sby, t]
+        cmd = ['tools/oss-cad-suite/bin/sby.exe', '-d', os.path.join(work, t), sby, t]
         cmds.append(' '.join(cmd))
         r = subprocess.run(cmd, cwd=src, capture_output=True, text=True, env=env(True))
         open(os.path.join(d, t + '.log'), 'w').write(r.stdout + r.stderr)
@@ -134,7 +134,7 @@ def formal(test, sub, sby, tasks):
                         traces.append(dst)
     ok = all(v.startswith('PASS') and 'UNREACHED' not in v for v in results.values())
     rec = {'kind': 'formal', 'working_directory': 'verification/env/formal (solver work tree in the temporary folder)', 'commands': cmds, 'input_sha256': hashes,
-           'tools': {'sby': version(['C:/Tools/oss-cad-suite/bin/sby.exe', '--version']), 'yosys': version(['C:/Tools/oss-cad-suite/bin/yosys.exe', '-V']), 'z3': version(['C:/Tools/oss-cad-suite/bin/z3.exe', '--version'])},
+           'tools': {'sby': version(['tools/oss-cad-suite/bin/sby.exe', '--version']), 'yosys': version(['tools/oss-cad-suite/bin/yosys.exe', '-V']), 'z3': version(['tools/oss-cad-suite/bin/z3.exe', '--version'])},
            'seed': 'not applicable (formal)', 'timeout_s': 'none', 'results': results, 'verdict': 'PASS' if ok else 'FAIL'}
     wave = {'status': 'captured' if traces else 'not_captured',
             'reason': 'counterexample traces written by the solver' if traces else 'all tasks passed, no trace needed',
