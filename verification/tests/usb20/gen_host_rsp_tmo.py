@@ -83,30 +83,9 @@ def ack(turn):
     s.emit('LS', J)
 
 
-def ls_bringup():
-    s.w('fifo_rx', start=0, size=0x100); s.w('fifo_hnp', start=0x100, size=0x100); s.w('fifo_hpt', start=0x200, size=0x100)
-    s.w('dma_cfg', burst_len=16)
-    s.wraw('irq_en', 0, IRQ_ALL)
-    s.w('ctrl', core_en=1, dma_en=1, ahb_err_stop=1)
-    s.w('hport', oc_en=1, vbus_drv=1)
-    s.linestate(2)
-    s.wait(us(105000))
-    s.poll('hsts', port_conn=1, tries=2000)
-    s.w('hport', oc_en=1, vbus_drv=1, prst=1)
-    s.wp(0, mode(0, 0, 0, pd=1), MODE_MASK, 4000)
-    s.emit('LSR', 0, 2)
-    s.wp(0, mode(2, 1, 0, pd=1), MODE_MASK, us(60000))
-    s.emit('LSR', 2, 2)
-    s.poll('irq_raw', enum=1, tries=3000)
-    s.r('hsts', port_en=1, port_speed=2)
-    s.wait(us(10500))
-    s.w('hport', oc_en=1, vbus_drv=1, sof_en=1)
-    s.wraw('irq_raw', 0, IRQ_ALL)
-
-
 s.emit('WD', 600000)
 if spd == 'ls':
-    ls_bringup()
+    host_ls_bringup(s)
 else:
     assert host_bringup(s, hs=(spd == 'hs')) == spd
     if spd == 'fs':

@@ -22,7 +22,7 @@ Functional checkpoints and assertions (R-286; ID | requirement | trigger | expec
   HLK-AGAIN | REQ-FUNC-016 | a device connects again | conn = 1 | TB P | 2000 polls | no connection
 Shared checkpoints also reached: HBU-VER, HBU-CONN, HBU-RSTDRV, HBU-CHIRP, HBU-RST50, HBU-RECOV.
 Expected outcome: all transactions complete with correct data; one disconnect event for one removed device.
-Known gaps (not checked, so not claimed): the full-speed gap between two packets of the host is not checked here.
+Known gaps (not checked, so not claimed): the full-speed gap between two packets of the host is not checked here; t_host_fs_gap checks it on the UTMI+ builds.
 Defect/fault targeted: BUG-087 (packet end lost), BUG-088 (result of the previous transaction), BUG-089 (no SE0 exit), BUG-092 (mode write deadlock).
 Checker/oracle: payload bytes chosen by the script, PHY model and USB monitor of the harness.
 Reproducibility: cd tests/usb20; python gen_host_link.py 1 slowfs_97 ts16; from verification: python env/scripts/regress.py full t_host_link
