@@ -274,7 +274,7 @@ def comp(n, title, path, purpose, params, ports, clocks, behaviour, api, diag, o
 
 comp(1, 'operation interpreter: runs the scenario and judges it', TB, 'Executes the ops file and counts checks and errors.',
      'ROLE, NUM_EP, ... (%s)' % loc(TB, 'parameter int ROLE'), 'plusargs +ops, +out', 'drives rst_n; waits on clk_phy and clk_bus', 'One operation per line (%s); unknown operation fails the run.' % loc(TB, 'unknown operation'),
-     [('R / RS / RANY', 'APB read compare'), ('P / WP', 'poll a register or pins with a time limit'), ('XH XD XDB XQ XT XC XK XS XN', 'expect or forbid a packet'), ('MW / MC', 'write and compare memory'), ('GAP, TC, SOF*', 'timing windows'), ('CHK id', 'checkpoint: fails when it runs no check (%s)' % loc(TB, 'executed no check'))],
+     [('R / RS / RANY', 'APB read compare'), ('P / WP', 'poll a register or pins with a time limit'), ('XH XD XDB XQ XT XC XK XS XN', 'expect or forbid a packet'), ('MW / MC', 'write and compare memory'), ('GAP, FSC, TC, SOF*', 'timing windows'), ('CHK id', 'checkpoint: fails when it runs no check (%s)' % loc(TB, 'executed no check'))],
      'Figure 2.', 'ACTIVITY lines and CHKEXEC are printed and not part of the verdict.', 'A wait (P, WP) that is already true passes at once, so it does not show that an event was not early.')
 comp(2, 'apb_bfm: APB4 master', TB, 'One APB transfer per call.', 'none', 'APB4 pins', 'clk_bus', 'Setup and access phase, waits for PREADY (%s).' % loc(TB, 'task automatic apb_xfer'),
      [('apb_xfer(wr, addr, data, strb, prot)', 'transfer; a_apb fails after 200 cycles without PREADY')], 'Not needed: one task.', 'none', 'No back-to-back transfers; no random wait states of the master.')

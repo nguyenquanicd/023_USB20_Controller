@@ -70,6 +70,10 @@ module m_usb2_lnk #(
   output logic        o_err_babble,
   output logic        o_rx_busy,
 
+  // Port speed (0 high, 1 full, 2 low) and line state for the inter-packet delay
+  input  wire  [1:0]  i_speed,
+  input  wire  [1:0]  i_linestate,
+
   // Transmit request from the engines and payload source
   input  wire         i_tx_req,
   input  wire  [2:0]  i_tx_kind,
@@ -162,6 +166,10 @@ module m_usb2_lnk #(
   ) u_tx (
     .i_clk_phy    (i_clk_phy),
     .i_rst_n_core (i_rst_n_core),
+    .i_speed      (i_speed),
+    .i_linestate  (i_linestate),
+    .i_lpbk       (i_lpbk),
+    .i_rx_busy    (w_rx_busy),
     .i_tx_req     (i_tx_req),
     .i_tx_kind    (i_tx_kind),
     .i_tx_pid     (i_tx_pid),

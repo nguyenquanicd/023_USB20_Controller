@@ -12,7 +12,9 @@
  *                source must deliver one chunk per cycle while a packet is sent (the FIFO checks
  *                that the whole payload is stored before it starts a packet). The output
  *                register holds its word until the PHY accepts it (ready with valid), and loads
- *                the next word in the same cycle as the acceptance.
+ *                the next word in the same cycle as the acceptance. In full and low speed a packet
+ *                starts at least 2 bit times of J after the EOP of the last packet of any side
+ *                (REQ-FUNC-006, REQ-FUNC-014, DEC-075, BUG-093).
  */
 `timescale 1ns/1ps
 
@@ -32,11 +34,28 @@ module m_usb2_lnktx #(
   localparam logic [31:0] LPARA_CRC_TWO    = 2,
   localparam logic [31:0] LPARA_NFLD_TOK   = 2,
   localparam logic [31:0] LPARA_NFLD_SPLIT = 3,
-  localparam logic [31:0] LPARA_CRC_BYTES  = 2
+  localparam logic [31:0] LPARA_CRC_BYTES  = 2,
+  // Full and low speed: 2 bit times of J before a packet, and the longest wait for the end of the
+  // own packet on LineState (64 bit times), in CLK-PHY cycles (BUG-093).
+  localparam logic [31:0] LPARA_GAP_W      = 12,
+  localparam logic [31:0] LPARA_GAP_FS     = (PARA_USB2_UTMI_W == LPARA_W16) ? 32'd5 : 32'd10,
+  localparam logic [31:0] LPARA_GAP_LS     = (PARA_USB2_UTMI_W == LPARA_W16) ? 32'd40 : 32'd80,
+  localparam logic [31:0] LPARA_GRD_FS     = (PARA_USB2_UTMI_W == LPARA_W16) ? 32'd160 : 32'd320,
+  localparam logic [31:0] LPARA_GRD_LS     = (PARA_USB2_UTMI_W == LPARA_W16) ? 32'd1280 : 32'd2560,
+  localparam logic [31:0] LPARA_LS_SE0     = 0,
+  localparam logic [31:0] LPARA_LS_J_FS    = 1,
+  localparam logic [31:0] LPARA_LS_J_LS    = 2,
+  localparam logic [31:0] LPARA_ONE        = 1
 ) (
   // Clock and reset
   input  wire         i_clk_phy,
   input  wire         i_rst_n_core,
+
+  // Port speed (0 high, 1 full, 2 low), line state and loopback for the inter-packet delay
+  input  wire  [1:0]  i_speed,
+  input  wire  [1:0]  i_linestate,
+  input  wire         i_lpbk,
+  input  wire         i_rx_busy,
 
   // Packet request from the engines
   input  wire         i_tx_req,
@@ -72,7 +91,8 @@ module m_usb2_lnktx #(
     ENUM_ST_PAY   = 3'd3,
     ENUM_ST_CRC   = 3'd4,
     ENUM_ST_FLUSH = 3'd5,
-    ENUM_ST_WAIT  = 3'd6
+    ENUM_ST_WAIT  = 3'd6,
+    ENUM_ST_IPD   = 3'd7
   } tx_state_type_def;
 
   // Internal signal declarations
@@ -116,6 +136,14 @@ module m_usb2_lnktx #(
   logic [7:0]         w_stg_nxt;
   logic               w_flush_emit;
   logic               w_out_empty;
+  logic               w_gap_en;
+  logic               w_ls_mode;
+  logic               w_line_j;
+  logic               w_pkt_end;
+  logic               w_hold;
+  logic               reg_own;
+  logic [LPARA_GAP_W-1:0] reg_gap;
+  logic [LPARA_GAP_W-1:0] reg_grd;
 
   // A payload source that stays empty for 16 cycles inside a packet aborts the packet, so the link
   // never hangs (for example when the test packet source is removed in the middle of a packet).
@@ -128,6 +156,49 @@ module m_usb2_lnktx #(
       reg_starve <= reg_starve + 4'd1;
     else
       reg_starve <= 4'd0;
+  end
+
+  // Inter-packet delay in full and low speed (USB 2.0 section 7.1.18): a packet starts after the
+  // EOP of the last packet of any side and 2 bit times of J on LineState. The PHY still sends its
+  // last bytes when the own packet has ended here, so the EOP of the line is waited for. The guard
+  // counter ends the wait when the line never shows it.
+  assign w_gap_en  = (i_speed != 2'd0) & ~i_lpbk;
+  assign w_ls_mode = (i_speed == 2'd2);
+  assign w_line_j  = (i_linestate == (w_ls_mode ? LPARA_LS_J_LS[1:0] : LPARA_LS_J_FS[1:0]));
+
+  // The own packet has left this module.
+  assign w_pkt_end = (reg_fsm_tx_current_state != ENUM_ST_IDLE) &
+                     (reg_fsm_tx_current_state != ENUM_ST_IPD) & (w_fsm_tx_nxt_state == ENUM_ST_IDLE);
+
+  // A waiting packet is held back until the gap is complete or the guard time is over.
+  assign w_hold    = w_gap_en & (reg_own | ~w_line_j | (reg_gap != '0)) & (reg_grd != '0);
+
+  // The own packet is still on the line: from its end here to the SE0 of its EOP. A packet from
+  // the other side shows as well that the own packet is over.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_own
+    if (!i_rst_n_core)
+      reg_own <= 1'b0;
+    else if (w_pkt_end)
+      reg_own <= w_gap_en;
+    else if ((i_linestate == LPARA_LS_SE0[1:0]) | i_rx_busy | ~w_gap_en | (reg_grd == '0))
+      reg_own <= 1'b0;
+  end
+
+  // Time of J that is still needed, and the guard time of the wait.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_gap
+    if (!i_rst_n_core) begin
+      reg_gap <= '0;
+      reg_grd <= '0;
+    end else begin
+      if (~w_line_j | reg_own | w_pkt_end)
+        reg_gap <= w_ls_mode ? LPARA_GAP_LS[LPARA_GAP_W-1:0] : LPARA_GAP_FS[LPARA_GAP_W-1:0];
+      else if (reg_gap != '0)
+        reg_gap <= reg_gap - LPARA_ONE[LPARA_GAP_W-1:0];
+      if (w_pkt_end | (~reg_own & (reg_fsm_tx_current_state != ENUM_ST_IPD)))
+        reg_grd <= w_ls_mode ? LPARA_GRD_LS[LPARA_GAP_W-1:0] : LPARA_GRD_FS[LPARA_GAP_W-1:0];
+      else if (reg_grd != '0)
+        reg_grd <= reg_grd - LPARA_ONE[LPARA_GAP_W-1:0];
+    end
   end
 
   // 16-bit mode packs two bytes per word.
@@ -272,8 +343,12 @@ module m_usb2_lnktx #(
         if (i_tx_req)
           case (i_tx_kind)
             LPARA_KIND_RAW[2:0]: w_fsm_tx_nxt_state = (i_tx_len == 12'd0) ? ENUM_ST_FLUSH : ENUM_ST_PAY;
-            default: w_fsm_tx_nxt_state = ENUM_ST_PID;
+            default: w_fsm_tx_nxt_state = w_hold ? ENUM_ST_IPD : ENUM_ST_PID;
           endcase
+      end
+      ENUM_ST_IPD: begin
+        if (~w_hold)
+          w_fsm_tx_nxt_state = ENUM_ST_PID;
       end
       ENUM_ST_PID: begin
         if (w_step) begin

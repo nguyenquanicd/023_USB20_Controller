@@ -1031,6 +1031,8 @@ module m_usb2_core #(
     .o_err_stuf (w_err_stuf),
     .o_err_babble (w_err_babble),
     .o_rx_busy (w_rx_busy),
+    .i_speed         (w_speed),
+    .i_linestate     (w_linestate),
     .i_tx_req        (w_tx_req),
     .i_tx_kind       (w_tx_kind),
     .i_tx_pid        (w_tx_pid),

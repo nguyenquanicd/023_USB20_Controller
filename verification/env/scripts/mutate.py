@@ -156,6 +156,14 @@ MUTANTS = [
      'host_utmi8_axim_ts1', ['gen_host_budget.py', 'ts1'], 't_host_budget', 'the data toggle of a host channel does not change'),
     ('M64', 'REQ-FUNC-015', 'm_usb2_dma.sv', [('w_sg ? reg_t_dp : w_t_addr_nxt[31:0]', 'w_sg ? reg_t_dp : w_t_base64[31:0]')],
      'host_utmi8_axim_ts1', ['gen_host_budget.py', 'ts1'], 't_host_budget', 'the DMA reads the same packet of a channel again'),
+    ('M65', 'BUG-093', 'm_usb2_lnktx.sv', [("(reg_own | ~w_line_j | (reg_gap != '0))", '(reg_own | ~w_line_j)')],
+     'dev_utmi8_axim_ts1', ['gen_dev_fs_gap.py', 'ts1'], 't_dev_fs_gap', 'full speed: no 2 bit times of J before a packet'),
+    ('M66', 'BUG-093', 'm_usb2_lnktx.sv', [('      reg_own <= w_gap_en;', "      reg_own <= 1'b0;")],
+     'host_utmi8_axim_ts1', ['gen_host_fs_gap.py', 'fs', 'ts1'], 't_host_fs_gap', 'full speed: the EOP of the own packet is not waited for'),
+    ('M67', 'BUG-093', 'm_usb2_lnktx.sv', [(' | i_rx_busy | ~w_gap_en', ' | ~w_gap_en')],
+     'dev_utmi8_axim_ts1', ['gen_dev_fs.py', 'ts1'], 't_dev_fs_fallback', 'full speed: an answer waits for the guard time although the other side has sent'),
+    ('M68', 'BUG-093', 'm_usb2_lnktx.sv', [("LPARA_GAP_LS     = (PARA_USB2_UTMI_W == LPARA_W16) ? 32'd40 : 32'd80", "LPARA_GAP_LS     = (PARA_USB2_UTMI_W == LPARA_W16) ? 32'd5 : 32'd10")],
+     'host_utmi8_axim_ts1', ['gen_host_fs_gap.py', 'ls', 'ts1'], 't_host_fs_gap', 'low speed: the gap has the length of full speed'),
 ]
 
 SEEDS = {'M11': '3'}                                    # scenario seed of a mutant (default 1)

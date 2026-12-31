@@ -245,7 +245,70 @@ module tb_usb2_utmi_axim;
     phy_send_raw(b, n, rxerr_at);
     idle_cnt = 0;
   endtask
+  // Serial PHY model for full and low speed (op FSP, BUG-093): the packets of both sides take their real time on the line.
+  // LineState shows SYNC, the NRZI data with stuffed bits, the EOP (2 bit times of SE0) and J; TXReady is given once per byte.
+  // a_fs_gap: TXValid rises only after the EOP of the last packet of any side and at least 2 bit times of J (USB 2.0 7.1.18).
+  int fsp = 0, fsp_turn = 2, fsp_ones = 0, fsp_n = 0; real fsp_bt = 5.0, fsp_acc = 0.0, fsp_min = 1e9, fsp_max = 0.0;
+  logic [1:0] fsp_q [$]; logic [1:0] fsp_last = 2'b01; bit fsp_own = 0, fsp_ka = 0, fsp_txv = 0, fsp_rx = 0, fsp_resp = 0; realtime fsp_tj = 0;
+  function automatic logic [1:0] fsp_j(); return (fsp == 2) ? 2'b10 : 2'b01; endfunction
+  task automatic fsp_bits(input logic [7:0] v);
+    for (int i = 0; i < 8; i++) begin
+      if (!v[i]) begin fsp_last = ~fsp_last; fsp_ones = 0; end else fsp_ones++;
+      fsp_q.push_back(fsp_last);
+      if (fsp_ones == 6) begin fsp_last = ~fsp_last; fsp_ones = 0; fsp_q.push_back(fsp_last); end
+    end
+  endtask
+  task automatic fsp_eop(); fsp_q.push_back(2'b00); fsp_q.push_back(2'b00); fsp_q.push_back(fsp_j()); fsp_last = fsp_j(); fsp_ones = 0; endtask
+  always @(posedge clk_phy) if (fsp != 0) begin
+    if (utmi_txvalid && !fsp_txv) begin
+      real g; g = (fsp_own || fsp_q.size() != 0) ? -1.0 : ($realtime - fsp_tj) / T_PHY / fsp_bt;     // bit times of J before TXValid
+      fsp_n++; if (g < fsp_min) fsp_min = g;
+      if (fsp_resp && utmi_dataout[1] && g > fsp_max) fsp_max = g;               // handshake or data: a response, not a new token
+      $display("FSP @%0t: TXValid %0.2f bit times after the EOP, %s", $time, g, fsp_resp ? "after a received packet" : "after an own packet");
+      if (g < 2.0) a_fail("a_fs_gap", (g < 0.0) ? "TXValid rises before the EOP of the last packet is finished" :
+                                       $sformatf("TXValid rises %0.2f bit times after the EOP, at least 2 are needed", g));
+      fsp_own = 1; fsp_ka = 0; fsp_resp = 0;
+    end
+    if (utmi_txvalid && utmi_txready) begin
+      if (!fsp_txv && fsp == 2 && utmi_dataout[7:0] == 8'hA5) fsp_ka = 1;                              // low speed: SOF is the keep-alive EOP
+      if (!fsp_ka) begin
+        if (!fsp_txv) fsp_bits(8'h80);
+        fsp_bits(utmi_dataout[7:0]); if (UTMI_W == 16 && utmi_txvalidh) fsp_bits(utmi_dataout[15:8]);
+      end
+    end
+    if (fsp_txv && !utmi_txvalid) fsp_eop();
+    fsp_txv = utmi_txvalid;
+    fsp_acc += 1.0;
+    if (fsp_acc >= fsp_bt) begin
+      fsp_acc -= fsp_bt;
+      if (fsp_q.size() != 0) begin
+        logic [1:0] x; x = fsp_q.pop_front();
+        if (utmi_linestate == 2'b00 && x == fsp_j()) begin fsp_tj = $realtime; if (!utmi_txvalid) fsp_own = 0; end
+        utmi_linestate <= x;
+      end
+    end
+  end
+  task automatic fsp_send(input byte unsigned b[], input int n, input int rxerr_at);
+    int left[];
+    left = new[n]; while (fsp_own || fsp_q.size() != 0) @(posedge clk_phy);
+    repeat (int'(fsp_turn * fsp_bt)) @(posedge clk_phy);
+    fsp_bits(8'h80);
+    for (int i = 0; i < n; i++) begin fsp_bits(b[i]); left[i] = fsp_q.size(); end
+    fsp_eop(); foreach (left[i]) left[i] = fsp_q.size() - left[i];
+    while (fsp_q.size() > left[0] + 8) @(posedge clk_phy);
+    utmi_rxactive <= 1;
+    for (int i = 0; i < n; i += (UTMI_W / 8)) begin
+      int e; e = (UTMI_W == 16 && i + 1 < n) ? i + 1 : i;
+      while (fsp_q.size() > left[e]) @(posedge clk_phy);
+      utmi_datain <= {(e > i) ? b[e] : 8'h00, b[i]}; utmi_rxvalid <= 1; utmi_rxvalidh <= (e > i); utmi_rxerror <= (rxerr_at == i || rxerr_at == e);
+      @(posedge clk_phy); utmi_rxvalid <= 0; utmi_rxvalidh <= 0; utmi_rxerror <= 0;
+    end
+    while (fsp_q.size() != 0) @(posedge clk_phy);
+    utmi_rxactive <= 0; t_rx_end = $realtime; fsp_resp = 1;
+    repeat (ipg) @(posedge clk_phy);
+  endtask
   task automatic phy_send_raw(input byte unsigned b[], input int n, input int rxerr_at);
+    if (fsp != 0) begin fsp_send(b, n, rxerr_at); return; end
     @(posedge clk_phy); utmi_rxactive <= 1;
     if (UTMI_W == 8) begin
       for (int i = 0; i < n; i++) begin
@@ -301,7 +364,8 @@ module tb_usb2_utmi_axim;
   logic txv_d = 0; realtime t_tx_start, t_tx_end = 0; int gap_cyc; int txready_low = 0;
   always @(posedge clk_phy) begin
     txv_d <= utmi_txvalid;
-    utmi_txready <= (txready_low == 0) ? 1'b1 : (($urandom_range(0, 99) < txready_low) ? 1'b0 : 1'b1);
+    if (fsp != 0) utmi_txready <= (fsp_q.size() <= 8) && !(fsp_own && !utmi_txvalid);
+    else utmi_txready <= (txready_low == 0) ? 1'b1 : (($urandom_range(0, 99) < txready_low) ? 1'b0 : 1'b1);
     if (utmi_txvalid && !txv_d) begin
       t_tx_start = $realtime; cap_n = 0;
       // gap to the end of the last received packet; without one, 100000 plus the gap to the end of the previous own packet (GAPB)
@@ -595,6 +659,11 @@ module tb_usb2_utmi_axim;
           chk((k & m) == (d & m), $sformatf("line %0d: pin group %0d did not reach %0h (mask %0h) in %0d cycles, last %0h", line_no, a, d, m, t, k)); last_gap = n; end
         "BP": begin bp_pct = rdi(); end
         "AXH": begin a = rdi(); d = rdi(); if (a == 0) aw_hold = d; else ar_hold = d; end     // hold AWREADY (0) or ARREADY (1) low for d CLK-BUS cycles
+        "FSP": begin d = rdi(); fsp_turn = rdi(); fsp_bt = ((d == 2) ? 40.0 : 5.0) * 8.0 / UTMI_W; ls_auto = 0; fsp = d;     // serial PHY model: 0 off, 1 full, 2 low speed; turn-around of the partner in bit times
+          fsp_last = fsp_j(); if (d != 0) utmi_linestate <= fsp_j(); end
+        "FSC": begin a = rdi(); d = rdi(); m = rdi();                                  // at least a packets of the DUT, gap at least d and response at most m (1/100 bit time)
+          chk(fsp_n >= a && fsp_min * 100.0 >= real'(d) && fsp_max * 100.0 <= real'(m),
+              $sformatf("line %0d: %0d packets, smallest gap %0.2f bit times, slowest response %0.2f bit times", line_no, fsp_n, fsp_min, fsp_max)); end
         "TXR": begin txready_low = rdi(); end
         "AXE": begin a = rdi(); d = rdi(); m = rdi(); if (a == 0) err_wr_at = d; else err_rd_at = d; err_code = m; end
         "WIN": begin win_lo = rdi(); win_hi = rdi(); win_on = 1; end

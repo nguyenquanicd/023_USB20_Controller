@@ -172,6 +172,14 @@ class Scn:
     def gap(self, lo, hi):
         self.emit('GAP', lo, hi)
 
+    def fsp(self, speed, turn=2):
+        """Serial PHY model of the harness: 0 off, 1 full speed, 2 low speed; turn = bit times before a packet of the partner. Checks each gap."""
+        self.emit('FSP', speed, turn)
+
+    def fsc(self, packets, lo, hi):
+        """At least <packets> packets of the DUT; smallest gap >= lo and slowest response <= hi, in 1/100 bit time."""
+        self.emit('FSC', packets, lo, hi)
+
     def gapb(self, lo, hi):
         """Gap in CLK-PHY cycles between the end of the previous own packet and the start of the last captured packet (no packet received between)."""
         self.emit('GAPB', lo, hi)
