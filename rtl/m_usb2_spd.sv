@@ -21,7 +21,8 @@
  *                suspended host port resumes on a device K and reports a disconnect on SE0 after
  *                the reversion window; the device chirp K lasts 1.2 ms; o_suspend_n_reg feeds
  *                the always-on UTMI+ wake detector (DEC-049). SuspendM falls only when the register
- *                crossing has pushed every pending update (i_xreg_busy, BUG-053).
+ *                crossing has pushed every pending update (i_xreg_busy, BUG-053) and the line is not
+ *                SE0 (BUG-081).
  *                All times are in microseconds, scaled by the CLK-PHY frequency and
  *                divided by PARA_USB2_TSCALE for simulation.
  */
@@ -77,6 +78,11 @@ module m_usb2_spd #(
   // Suspended host port: an SE0 is a disconnect only after the time that a high-speed device has
   // to revert to full-speed and show J (3.125 ms, REF-001 7.1.7.6), with margin (DEC-049 Q2).
   localparam logic [31:0] LPARA_T_HSUSPW  = (32'd4000 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
+  // Enabled full-speed or low-speed port: SE0 for 3 us is a disconnect (REQ-FUNC-016); not scaled by
+  // TSCALE, because a low-speed EOP has 1.33 us of SE0. After a reset or a resume the line first
+  // gets 100 us to come back to idle.
+  localparam logic [31:0] LPARA_T_HDISC   = 32'd3 * PARA_USB2_CLK_MHZ,
+  localparam logic [31:0] LPARA_T_HENW    = 32'd100 * PARA_USB2_CLK_MHZ,
   localparam logic [31:0] LPARA_T_DBNC    = (32'd100000 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
   localparam logic [31:0] LPARA_T_TPKT    = (32'd100 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
   // Quiet cycles of the register crossing before SuspendM falls (BUG-053).
@@ -238,6 +244,8 @@ module m_usb2_spd #(
   logic                        w_role_host;
   logic                        w_dev_conn;
   logic                        w_ls_se0;
+  logic                        w_flt_end;
+  logic                        w_fsls_disc;
   logic                        w_ls_j;
   logic                        w_ls_k;
   logic                        w_port_k;
@@ -259,8 +267,14 @@ module m_usb2_spd #(
 
   // Line state decode of the UTMI+ LineState (bit 0 = D+, bit 1 = D-).
   assign w_ls_se0 = (i_linestate == 2'b00);
+  // End of the line filter: the line has kept its value; in the cycle of a change the timer is not
+  // loaded yet, so its old zero does not count (BUG-082).
+  assign w_flt_end = (reg_flt == '0) & (i_linestate == reg_ls_d);
   assign w_ls_j   = (i_linestate == 2'b01);
   assign w_ls_k   = (i_linestate == 2'b10);
+  // Disconnect on an enabled full-speed or low-speed port: the SE0 has lasted for the whole timer,
+  // which every other line state loads again (BUG-089). A test mode drives the line itself.
+  assign w_fsls_disc = (reg_speed != 2'd0) & w_ls_se0 & (reg_htmr == '0) & ~w_test_on;
   // K of the host port speed: on a low-speed port the idle is 10b and the K is 01b.
   assign w_port_k = (reg_speed == 2'd2) ? w_ls_j : w_ls_k;
 
@@ -417,7 +431,7 @@ module m_usb2_spd #(
         // Suspend ends with a bus reset (SE0) or with resume signaling (K). The device stays in the
         // resume state until the host ends the resume, then goes back to its speed (BUG-013).
         ENUM_ST_DV_SUSP: begin
-          casez ({((w_edge_rwake | reg_rw_pend) & i_dctrl[9] & (reg_dtmr == '0)), (reg_flt == '0), w_ls_se0, w_ls_k})
+          casez ({((w_edge_rwake | reg_rw_pend) & i_dctrl[9] & (reg_dtmr == '0)), w_flt_end, w_ls_se0, w_ls_k})
             4'b1???: w_fsm_dv_nxt_state = ENUM_ST_DV_RWAKE;
             4'b011?: w_fsm_dv_nxt_state = reg_susp_j ? ENUM_ST_DV_RST : ENUM_ST_DV_SUSP;
             4'b0101: w_fsm_dv_nxt_state = ENUM_ST_DV_RESM;
@@ -457,7 +471,7 @@ module m_usb2_spd #(
         ENUM_ST_HP_CONN: begin
           if (w_edge_prst)
             w_fsm_hp_nxt_state = ENUM_ST_HP_SE0;
-          else if (w_ls_se0 & (reg_flt == '0))
+          else if (w_ls_se0 & w_flt_end)
             w_fsm_hp_nxt_state = ENUM_ST_HP_OFF;
         end
         ENUM_ST_HP_SE0: begin
@@ -468,14 +482,14 @@ module m_usb2_spd #(
         ENUM_ST_HP_LISTK: begin
           // The listen window has its own timer (reg_htmr); reg_atmr keeps counting the 50 ms of
           // the whole reset (REQ-FUNC-011, BUG-047: the window reloaded reg_atmr, reset ~5 ms).
-          if (w_ls_k & (reg_flt == '0))
+          if (w_ls_k & w_flt_end)
             w_fsm_hp_nxt_state = ENUM_ST_HP_KEND;
           else if (reg_htmr == '0)
             w_fsm_hp_nxt_state = ENUM_ST_HP_RSTW;
         end
         // The host drives nothing until the device chirp K has left the bus (TWTDCH, BUG-076).
         ENUM_ST_HP_KEND: begin
-          if (w_ls_se0 & (reg_flt == '0))
+          if (w_ls_se0 & w_flt_end)
             w_fsm_hp_nxt_state = ENUM_ST_HP_CHIRP;
           else if (reg_htmr == '0)
             w_fsm_hp_nxt_state = ENUM_ST_HP_RSTW;
@@ -492,7 +506,7 @@ module m_usb2_spd #(
             w_fsm_hp_nxt_state = ENUM_ST_HP_EN;
         end
         ENUM_ST_HP_EN: begin
-          casez ({(i_hostdisc & (reg_speed == 2'd0)), w_edge_psusp, w_edge_prst})
+          casez ({((i_hostdisc & (reg_speed == 2'd0)) | w_fsls_disc), w_edge_psusp, w_edge_prst})
             3'b1??:  w_fsm_hp_nxt_state = ENUM_ST_HP_OFF;
             3'b01?:  w_fsm_hp_nxt_state = ENUM_ST_HP_SUSP;
             3'b001:  w_fsm_hp_nxt_state = ENUM_ST_HP_SE0;
@@ -503,7 +517,7 @@ module m_usb2_spd #(
         // swap on a low-speed port) and reports a disconnect on an SE0 after the reversion window
         // of a high-speed device (REQ-FUNC-016, REQ-FUNC-020, DEC-049 Q2).
         ENUM_ST_HP_SUSP: begin
-          casez ({w_edge_pres, (reg_flt == '0), w_port_k, (w_ls_se0 & (reg_htmr == '0))})
+          casez ({w_edge_pres, w_flt_end, w_port_k, (w_ls_se0 & (reg_htmr == '0))})
             4'b1???: w_fsm_hp_nxt_state = ENUM_ST_HP_RESM;
             4'b011?: w_fsm_hp_nxt_state = ENUM_ST_HP_RESM;
             4'b01?1: w_fsm_hp_nxt_state = ENUM_ST_HP_OFF;
@@ -601,7 +615,7 @@ module m_usb2_spd #(
       else if (w_edge_rwake)
         reg_rw_pend <= 1'b1;
       // Chirp pair counter: a change between K and J after the filter time counts one half pair.
-      if ((reg_fsm_dv_current_state == ENUM_ST_DV_CHJ) & (reg_flt == '0)) begin
+      if ((reg_fsm_dv_current_state == ENUM_ST_DV_CHJ) & w_flt_end) begin
         if (w_ls_k & (reg_last_kj != 2'd1)) begin
           reg_last_kj <= 2'd1;
           reg_cnt_kj  <= reg_cnt_kj + 4'd1;
@@ -627,8 +641,12 @@ module m_usb2_spd #(
           end
           ENUM_ST_HP_SUSP:  reg_htmr <= LPARA_T_HSUSPW[LPARA_TMR_W-1:0];
           ENUM_ST_HP_RESM:  reg_htmr <= LPARA_T_HRSM[LPARA_TMR_W-1:0];
+          ENUM_ST_HP_EN:    reg_htmr <= LPARA_T_HENW[LPARA_TMR_W-1:0];
           default:       reg_htmr <= reg_htmr;
         endcase
+      end else if ((reg_fsm_hp_current_state == ENUM_ST_HP_EN) & ~w_ls_se0) begin
+        // SE0 time of an enabled port (full-speed and low-speed disconnect).
+        reg_htmr <= LPARA_T_HDISC[LPARA_TMR_W-1:0];
       end
       if ((reg_fsm_hp_current_state == ENUM_ST_HP_CHIRP) & (reg_htmr == '0)) begin
         reg_htmr     <= LPARA_T_HCHIRP[LPARA_TMR_W-1:0];
@@ -972,13 +990,15 @@ module m_usb2_spd #(
   // suspend, so the suspend status and event reach CLK-BUS before the PHY may stop CLK-PHY
   // (UTMI+ SuspendM and ULPI low power entry; BUG-053, DEC-049). Only the first fall of a suspend
   // period waits: a status change during suspend (line state) must not raise SuspendM again.
+  // It also waits while the line is SE0: a high-speed device shows SE0 until it is back at full
+  // speed, and a disconnect in that time must be seen with CLK-PHY running (BUG-081).
   assign w_in_susp = reg_role_host ? (reg_fsm_hp_current_state == ENUM_ST_HP_SUSP) :
                                      (reg_fsm_dv_current_state == ENUM_ST_DV_SUSP);
 
   always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_squiet
     if (!i_rst_n_core)
       reg_sq <= LPARA_T_SQUIET[LPARA_SQ_W-1:0];
-    else if (~w_in_susp | (i_xreg_busy & (reg_sq != '0)))
+    else if (~w_in_susp | ((i_xreg_busy | w_ls_se0) & (reg_sq != '0)))
       reg_sq <= LPARA_T_SQUIET[LPARA_SQ_W-1:0];
     else if (reg_sq != '0)
       reg_sq <= reg_sq - LPARA_ONE[LPARA_SQ_W-1:0];

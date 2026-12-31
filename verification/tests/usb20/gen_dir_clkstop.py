@@ -3,6 +3,8 @@ The PHY model stops CLK-PHY 8 cycles after SuspendM falls and restarts it PCLKD 
 While CLK-PHY is stopped every wait counts CLK-BUS cycles (op IB), because CLK-PHY cycles do not pass.
     python gen_dir_clkstop.py SEED dev | devrst | host ts16 | hostrw ts16 | hostdisc ts16   (host modes also ts1)
     ULPI builds (test t_ulpi_lp, TEST-062, BUG-080): add the argument ulpi; modes dev, devrst, devrw, devvbus, host, hostrw, hostdisc
+    SE0 at the suspend entry and line filter (TEST-063, BUG-081, BUG-082): devrace (also ts1), hostrev, hostlate, hostrace, hostglitch
+    (UTMI+ and ulpi); devglitch ts1 (UTMI+)
 
 Test ID and title: t_dir_clkstop - device and host raise SuspendM while CLK-PHY is stopped; resume, reset, remote wake and disconnect
 Priority and rationale: P1 (product risk): a link that cannot wake without the PHY clock hangs in suspend (FND-015, fixed by DEC-049);
@@ -25,6 +27,11 @@ Software flow:
   5. (hostdisc) Bring-up; port_susp; SE0 on the line (device removed); the host wakes, irq_raw.disc, port_conn and port_en 0.
   6. (devrw, ULPI) Bring-up; suspend, clock stops; dctrl.rmt_wake; the PHY wakes and stays awake until the K after 5 ms of idle.
   7. (devvbus, ULPI) Bring-up; suspend, clock stops; VBUS falls: only the PHY interrupt shows it; irq_raw.disc.
+  8. (devrace) As devrst, but the SE0 starts right after SuspendM falls, before the wake detector has an idle value.
+  9. (hostrev) Bring-up; port_susp; the line stays SE0 for 3 ms (PHY awake), then J (PHY sleeps); then as hostrw.
+  10. (hostlate) Bring-up; port_susp; the line stays SE0 (device removed before it reverts); irq_raw.disc.
+  11. (hostrace) Bring-up; port_susp; SE0 right after SuspendM falls; irq_raw.disc.
+  12. (devglitch, hostglitch) Suspend with CLK-PHY running; K, then SE0, for 1 us: the port stays suspended.
 Stimulus: idle bus, J, K glitches, host K, SE0 (dev, devrst); register writes, device K, SE0 (host modes).
 Functional checkpoints and assertions (R-286; ID | requirement | trigger | expected | checker | deadline | fails when):
   DCS-DSUSP | REQ-FUNC-018 | 3 ms idle (dev, devrst) | full-speed row, then SuspendM low (the PHY stops CLK-PHY) | TB WP | 3.125 ms and 10 ms scaled | no suspend
@@ -44,6 +51,9 @@ Functional checkpoints and assertions (R-286; ID | requirement | trigger | expec
   DCS-HRWIRQ | REQ-FUNC-020 | end of the host resume (hostrw) | irq_raw.resume, port_susp_sts 0, no disconnect | TB P, R | 3000 polls | wrong events
   DCS-HDWAKE | REQ-IF-015, REQ-FUNC-016 | SE0 with CLK-PHY stopped (hostdisc) | SuspendM high | TB WP | 1 ms scaled | no wake on a disconnect
   DCS-HDDISC | REQ-FUNC-016, DEC-049 Q2 | SE0 after the reversion window (hostdisc) | irq_raw.disc; hsts port_conn 0 and port_en 0 | TB P, R | 3000 polls | the disconnect is not reported
+  DCS-HREV | REQ-IF-015, REQ-IF-011 | SE0 for 3 ms after port_susp, then J (hostrev) | SuspendM high during the SE0, low after the J | TB XP, WP | 500 us scaled after the J | the PHY sleeps while the line is SE0 (M47)
+  DCS-HDLATE | REQ-FUNC-016, REQ-IF-015, REQ-IF-011 | SE0 from the suspend entry or right after SuspendM falls (hostlate, hostrace) | irq_raw.disc; port_conn and port_en 0; no resume event | TB P, R | 3000 polls | the disconnect is not reported (M48, M49)
+  DCS-FILT | REQ-FUNC-016, REQ-FUNC-018, REQ-FUNC-020 | K and SE0 of 1 us in suspend (devglitch, hostglitch) | no resume, reset or disconnect event; still suspended | TB R, XP | 20 us (dev), 500 us scaled (host) | the 3 us filter passes a short disturbance (M50, M51)
   DCS-RWWAKE | REQ-IF-011, REQ-FUNC-019 | dctrl.rmt_wake with CLK-PHY stopped (devrw) | SuspendM high, one K of 1 to 15 ms, rmt_wake cleared | TB WP, XC, P | 20 ms scaled | no wake, or the PHY sleeps again before the K (M46)
   DCS-VBWAKE | REQ-IF-011 | VBUS removed with CLK-PHY stopped (devvbus) | SuspendM high, non-driving row, irq_raw.disc | TB WP, P | 20 ms scaled | the interrupt of the sleeping PHY is not used
   SVA-017 a_susp_handoff (every UTMI+ run) | REQ-IF-015 | every fall of the wake request | engine request already 1 or line back at idle; no pin pulse shorter than one CLK-BUS period | TB assertion | always | glitch or early release (M37)
@@ -68,7 +78,7 @@ import hostlib
 import usb2lib
 
 seed = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-MODE = next((m for m in ('devrst', 'devrw', 'devvbus', 'dev', 'hostrw', 'hostdisc', 'host') if m in sys.argv[2:]), 'host')
+MODE = next((m for m in ('devglitch', 'hostglitch', 'devrst', 'devrace', 'devrw', 'devvbus', 'dev', 'hostrw', 'hostdisc', 'hostrev', 'hostlate', 'hostrace', 'host') if m in sys.argv[2:]), 'host')
 s = Scn('dir_clkstop', seed=seed)
 s.emit('WD', 400 if 'ts1' not in sys.argv else 1500)                # ms of simulated time: a link that cannot wake hangs on a stopped clock
 SUSP_N = 1 << 5
@@ -87,15 +97,16 @@ def xwake(n, spur):
         s.emit('XWAKE', n, spur)
 
 
-def dev_suspend(d):
-    s.emit('PCLKA', 1)
+def dev_suspend(d, settle=True, stop=True):
+    s.emit('PCLKA', 1 if stop else 0)
     s.emit('SG', 0, 300)
     s.token(SOF, 0x12, 0x3)
     s.chk('DCS-DSUSP')
     s.wp(0, mode(1, 1, 0), MODE_MASK, us(3125) + 40)           # full-speed reversion after 3 ms of idle
     s.linestate(1)                                            # J on the line
     s.wp(0, 0, SUSP_N, us(10000))                             # suspended: SuspendM low, the PHY stops its clock
-    s.idle_bus(bus_us(2000))
+    if settle:
+        s.idle_bus(bus_us(2000))
 
 
 if MODE == 'dev':
@@ -137,11 +148,11 @@ if MODE == 'dev':
     d.out(1, p)
     s.poll('epo_int', 1, tries=400, done=1)
     xwake(2, 1)
-elif MODE == 'devrst':
+elif MODE in ('devrst', 'devrace'):
     ADDR = s.rng.randrange(1, 128)
     d, _ = dev_bringup(s, address=ADDR)
     s.emit('PCLKD', int(5600 * 1000 / usb2lib.TS))            # PHY clock start 5.6 ms after SuspendM (UTMI 1.05), scaled
-    dev_suspend(d)
+    dev_suspend(d, settle=(MODE == 'devrst'))                 # devrace: the reset starts right after SuspendM falls
     s.emit('TM')                                              # T0: start of the reset
     s.linestate(0)                                            # SE0 while CLK-PHY is stopped
     s.chk('DCS-RSTWAKE')
@@ -162,6 +173,18 @@ elif MODE == 'devrst':
     s.chk('DCS-RSTHS')
     s.wp(0, mode(0, 0, 0) | SUSP_N, MODE_MASK | SUSP_N, us(500) + 8)
     xwake(1, 0)
+elif MODE == 'devglitch':                                     # PHY that keeps CLK-PHY running: only the 3 us filter of the engine rejects a glitch
+    d, _ = dev_bringup(s, address=5)
+    dev_suspend(d, stop=False)
+    s.w1c('irq_raw', resume=1, busrst=1)
+    s.chk('DCS-FILT')
+    for v in (2, 0):                                          # K, then SE0, for 1 us
+        s.linestate(v)
+        s.idle(us(1))
+        s.linestate(1)
+        s.idle(us(20))
+        s.r('irq_raw', resume=0, busrst=0)
+        s.xp(0, mode(1, 1, 0), MODE_MASK)
 elif MODE == 'devrw':
     ADDR = s.rng.randrange(1, 128)
     d, _ = dev_bringup(s, address=ADDR)
@@ -192,24 +215,51 @@ else:
     hostlib.host_bringup(s)
     UF = 125000 / usb2lib.TS
     s.wait(max(3000, us(500)))
-    s.emit('PCLKA', 1)
+    s.emit('PCLKA', 0 if MODE == 'hostglitch' else 1)
+    if MODE in ('hostrev', 'hostlate'):
+        s.linestate(0)                                        # a high-speed device shows SE0 until it reverts after 3 ms of idle
     s.w('hport', oc_en=1, vbus_drv=1, sof_en=1, port_susp=1)
+    if MODE == 'hostrace':
+        s.wp(0, 0, SUSP_N, us(5000))                          # SuspendM falls ...
+        s.linestate(0)                                        # ... and the device is removed before the wake detector has an idle value
     s.chk('DCS-HSUSP')
     s.poll('hsts', tries=3000, port_susp_sts=1)
+    if MODE == 'hostrev':
+        s.chk('DCS-HREV')
+        s.idle_bus(bus_us(3000))
+        s.xp(0, SUSP_N, SUSP_N)                               # the PHY stays awake while the line is SE0
+        s.linestate(1)                                        # the device is back at full speed: J
+        s.emit('WP', 0, 0, SUSP_N, us(500))                   # now the PHY may sleep
     s.emit('SOFT')                                            # time of the last SOF before the suspend
-    s.idle_bus(bus_us(6000))                                  # CLK-PHY stopped: wait in CLK-BUS cycles
+    if MODE not in ('hostlate', 'hostrace'):
+        s.idle_bus(bus_us(6000))                              # CLK-PHY stopped: wait in CLK-BUS cycles
     if MODE == 'host':
         s.w('hport', oc_en=1, vbus_drv=1, sof_en=1, port_res=1)   # software resume: the CSR clock runs, CLK-PHY is stopped
         s.chk('DCS-HWAKE')
         s.emit('WP', 0, SUSP_N, SUSP_N, us(20000))            # the host must raise SuspendM without CLK-PHY
         s.bin('cg_clkstop.host_wake')
-    elif MODE == 'hostrw':
+    elif MODE in ('hostrw', 'hostrev'):
         s.linestate(2)                                        # remote wakeup: the device drives K
         s.chk('DCS-HRWAKE')
         s.emit('WP', 0, SUSP_N, SUSP_N, us(1000))
         s.chk('DCS-HRWRESM')
         s.wp(0, mode(1, 1, 2, pd=1) | SUSP_N, MODE_MASK | SUSP_N, us(1000))   # host resume row within 1 ms (TURSM)
         s.bin('cg_clkstop.host_rwake')
+    elif MODE == 'hostglitch':
+        s.chk('DCS-FILT')
+        for v in (2, 0):                                      # K, then SE0, for 1 us (scaled)
+            s.linestate(v)
+            s.idle(us(1))
+            s.linestate(1)
+            s.idle(us(500))
+            s.r('irq_raw', resume=0, disc=0)
+            s.r('hsts', port_conn=1, port_susp_sts=1)
+    elif MODE in ('hostlate', 'hostrace'):
+        s.chk('DCS-HDLATE')
+        s.poll('irq_raw', tries=3000, disc=1)                 # SE0 after the 4 ms window: disconnect, although no J was seen in suspend
+        s.r('hsts', port_conn=0, port_en=0)
+        s.r('irq_raw', resume=0)
+        s.bin('cg_clkstop.host_disc')
     else:
         s.linestate(0)                                        # device removed: SE0 under the host pull-downs
         s.chk('DCS-HDWAKE')
@@ -220,10 +270,10 @@ else:
         s.r('irq_raw', resume=0)
         xwake(1, 0)
         s.bin('cg_clkstop.host_disc')
-    if MODE in ('host', 'hostrw'):
+    if MODE in ('host', 'hostrw', 'hostrev'):
         s.chk('DCS-HRESK')
         s.xc(us(19500), us(60000), 0x00, us(70000))           # resume K
-        if MODE == 'hostrw':
+        if MODE != 'host':
             if ULPI:
                 s.wp(0, mode(0, 0, 0, pd=1), MODE_MASK, 80)       # the row is a register write: within two low-speed bit times (USB 2.0 7.1.7.7)
             s.emit('LSR', 0, 1)                               # the device stopped its K; high-speed idle again (SE0 of the HS row)

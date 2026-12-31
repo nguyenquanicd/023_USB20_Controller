@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vpaths as P  # noqa: E402
 
 LONG = ('gen_host_edge.py:imax', 'gen_host_edge.py:sof', 'gen_dir_timing_ts1', 'gen_timing')    # prefixes of scenarios that run for minutes
-CHECK_OPS = {'R', 'RS', 'WS', 'RANY', 'P', 'XP', 'WP', 'XH', 'XD', 'XT', 'XC', 'XK', 'XS', 'XN', 'MC', 'GAP', 'GAPB', 'TC', 'SOF', 'SOFD',
+CHECK_OPS = {'R', 'RS', 'WS', 'RANY', 'P', 'XP', 'WP', 'XH', 'XD', 'XDB', 'XQ', 'QD', 'XT', 'XC', 'XK', 'XS', 'XN', 'MC', 'GAP', 'GAPB', 'TC', 'SOF', 'SOFD',
              'SOFQ', 'SOFW', 'SOFR', 'NSOF', 'WSOF', 'LSR', 'XWAKE'}
 
 
@@ -58,6 +58,12 @@ def flip_line(t):
         if v[2] > 0 and n >= 4:
             return [op, h(v[0]), h(v[1]), h(v[2]), h(v[3] ^ 1)] + [h(x) for x in v[4:]], None
         return [op, h(v[0] ^ 1)] + [h(x) for x in v[1:]], None
+    if op == 'XDB' and n >= 4:
+        return [op, h(v[0]), h(v[1]), h(v[2]), h(v[3] + 1)] + [h(x) for x in v[4:]], None
+    if op == 'XQ' and n >= 2:
+        return [op, h(v[0] ^ 1), h(v[1])], None
+    if op == 'QD' and n >= 5:
+        return [op] + [h(x) for x in v[:4]] + [h(v[4] ^ 1)] + [h(x) for x in v[5:]], None
     if op == 'XT' and n >= 4:
         return [op, h(v[0]), h(v[1] ^ 1), h(v[2]), h(v[3])], None
     if op == 'XC' and n >= 4:

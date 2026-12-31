@@ -8,7 +8,8 @@
  *                always on, because the PHY may stop CLK-PHY in low power mode. dir is
  *                synchronized with the library synchronizer, as are LineState (data[1:0]) and the
  *                PHY interrupt (data[3]) of low power mode (DEC-071, BUG-080). When the line
- *                leaves its idle value or the interrupt is 1 for 4 CLK-BUS cycles, or when
+ *                leaves its idle value, is SE0 before there is an idle value (BUG-081) or the
+ *                interrupt is 1 for 4 CLK-BUS cycles, or when
  *                software requests a wake (i_wake_req), o_stp_lp is held at 1 until dir has been
  *                seen high and has dropped again, as in REF-007 section 3.9. i_wake_req is a level
  *                from the bus-side CSR (remote wake of a device, resume of a host port, DEC-022);
@@ -114,9 +115,10 @@ module m_usb2_ulpilp #(
   );
 
   // Line watch: while the PHY sleeps (dir high) a non-SE0 line that is stable for 4 cycles becomes
-  // the idle value; a line away from idle, or the PHY interrupt on data[3], for 4 cycles is a wake.
+  // the idle value; a line away from idle, an SE0 before there is an idle value (BUG-081), or the
+  // PHY interrupt on data[3], for 4 cycles is a wake.
   assign w_asleep    = w_lp_sync & w_dir_sync;
-  assign w_event     = (reg_armed & (w_ls_sync != reg_idle)) | w_int_sync;
+  assign w_event     = (reg_armed ? (w_ls_sync != reg_idle) : (w_ls_sync == 2'b00)) | w_int_sync;
   assign w_restart   = reg_stp | reg_woke | (w_event != reg_event);
   assign w_ls_stable = (w_ls_sync != 2'b00) & (w_ls_sync == reg_ls_prev);
   assign w_line_wake = w_event & w_asleep & ~w_restart & (reg_cnt == '1);

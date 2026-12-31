@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import vpaths as P  # noqa: E402
 
-CHECK = {'R', 'RS', 'RANY', 'P', 'XD', 'XH', 'XT', 'XS', 'XN', 'XC', 'XP', 'WP', 'MC', 'GAP', 'GAPB', 'SOF', 'SOFW', 'SOFR', 'SOFD',
+CHECK = {'R', 'RS', 'RANY', 'P', 'XD', 'XDB', 'XQ', 'QE', 'XH', 'XT', 'XS', 'XN', 'XC', 'XP', 'WP', 'MC', 'GAP', 'GAPB', 'SOF', 'SOFW', 'SOFR', 'SOFD',
          'SOFQ', 'NSOF', 'WSOF', 'XR', 'DR', 'DX', 'AR', 'AW', 'AWS', 'AWJ', 'XK', 'TC', 'WS', 'LSR'}   # XK, TC, WS added 2026-11-25
 
 
@@ -49,7 +49,7 @@ def audit(path):
                 st['weak'].append('%d:XN %d cycles' % (n, v[0]))
             if op == 'WP' and len(v) >= 3 and v[2] == 0:
                 st['weak'].append('%d:WP mask 0' % n)
-        elif op not in ('END', 'CHK', 'WD', 'MSG', 'BP', 'SG', 'IPG', 'CLK'):
+        elif op not in ('END', 'CHK', 'WD', 'MSG', 'BP', 'SG', 'IPG', 'CLK', 'QD'):
             st['stim'] += 1
     return st
 

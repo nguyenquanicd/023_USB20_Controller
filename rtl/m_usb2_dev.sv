@@ -114,6 +114,7 @@ module m_usb2_dev #(
   output logic [11:0]                     o_txr_len,
   output logic                            o_txr_commit,
   output logic                            o_txr_cancel,
+  output logic                            o_txq_busy,
   input  wire  [PARA_USB2_NEP1*17-1:0]    i_ep_cnt,
 
   // Shadow CSR words
@@ -790,6 +791,12 @@ module m_usb2_dev #(
   assign o_txr_len     = reg_in_len;
   assign o_txr_commit  = reg_txr_commit;
   assign o_txr_cancel  = reg_txr_cancel;
+  // An IN transaction reads the queue o_txr_q: a flush of that queue waits.
+  assign o_txq_busy    = (reg_fsm_dev_current_state == ENUM_ST_IN_PREP) |
+                         (reg_fsm_dev_current_state == ENUM_ST_IN_TX) |
+                         (reg_fsm_dev_current_state == ENUM_ST_IN_ACK);
+
+  // Frame number and events.
   assign o_frame       = reg_frame;
   assign o_uframe      = reg_uframe;
   assign o_evt_sof     = reg_evt_sof;

@@ -48,6 +48,7 @@ module m_usb2_lnktx #(
   // Payload source (show-ahead word; one pop per chunk)
   input  wire  [15:0] i_src_dat,
   input  wire         i_src_vld,
+  input  wire         i_src_bad,
   output logic        o_src_pop,
 
   // Status
@@ -203,8 +204,9 @@ module m_usb2_lnktx #(
       end
       ENUM_ST_CRC: begin
         w_ch_n  = w_cr_n;
-        w_ch_b0 = (reg_cbi == 2'd0) ? w_crc_lo : w_crc_hi;
-        w_ch_b1 = w_crc_hi;
+        // Payload with a RAM parity error: an inverted CRC16 makes the packet invalid.
+        w_ch_b0 = ((reg_cbi == 2'd0) ? w_crc_lo : w_crc_hi) ^ {$bits(w_ch_b0){i_src_bad}};
+        w_ch_b1 = w_crc_hi ^ {$bits(w_ch_b1){i_src_bad}};
       end
       default: begin
         w_ch_n = 2'd0;

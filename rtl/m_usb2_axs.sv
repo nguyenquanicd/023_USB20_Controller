@@ -200,6 +200,9 @@ module m_usb2_axs #(
   logic [LPARA_CW-1:0]                        reg_r_rq_left;
   logic [7:0]                                 reg_r_beats;
   logic                                       reg_r_err;
+  logic                                       reg_r_part;
+  logic                                       w_r_pad;
+  logic [LPARA_CW-1:0]                        w_r_avail;
   logic [LPARA_CW-1:0]                        reg_w_rows;
   logic [3:0]                                 w_w_ch;
   logic [3:0]                                 w_r_ch;
@@ -223,6 +226,9 @@ module m_usb2_axs #(
   logic [PARA_USB2_NUM_DMA_CH-1:0]            reg_req_msk;
   logic [PARA_USB2_NUM_DMA_CH-1:0][4:0]       w_ch_q;
   logic                                       reg_fl_d;
+  logic                                       reg_frx;
+  logic                                       w_frx_gnt;
+  logic [LPARA_NQ-1:0]                        w_fl_rdy;
   logic                                       reg_fl_armed;
   logic [4:0]                                 reg_fl_q;
   logic [LPARA_NQ-1:0]                        reg_fl_send;
@@ -278,7 +284,7 @@ module m_usb2_axs #(
                    ((reg_fsm_rd_current_state == ENUM_ST_R_IDLE) | reg_r_err);
 
   // A read is served only through an enabled read window while the head packet has its tag.
-  assign w_r_good = w_r_ok & (reg_evq_cnt != '0) & (w_head_tag == w_r_map[4:0]);
+  assign w_r_good = w_r_ok & (reg_evq_cnt != '0) & (w_head_tag == w_r_map[4:0]) & ~reg_frx;
 
   // Queue of a region: the device IN endpoint number; 30 and 31 are the host class queues, or with
   // one queue per channel the regions 16 + n are the channel queues.
@@ -386,16 +392,21 @@ module m_usb2_axs #(
   assign o_axis_arready = (reg_fsm_rd_current_state == ENUM_ST_R_IDLE);
   // w_rb_* is the read beat before the optional register slice (PARA_USB2_PIPE_AXS): with the
   // slice the beat is taken when the output register is empty or is read in this cycle.
-  assign w_rb_vld       = (reg_fsm_rd_current_state == ENUM_ST_R_DATA) & (i_rs_vld | reg_r_err);
+  assign w_rb_vld       = (reg_fsm_rd_current_state == ENUM_ST_R_DATA) & (i_rs_vld | reg_r_err | w_r_pad);
   assign w_rb_last      = (reg_r_beats == 8'd0);
-  assign w_rb_data      = reg_r_err ? '0 : i_rs_data;
+  assign w_rb_data      = (reg_r_err | w_r_pad) ? '0 : i_rs_data;
   assign w_rb_rdy       = (PARA_USB2_PIPE_AXS != 32'd0) ? (~reg_ro_vld | i_axis_rready) : i_axis_rready;
   assign o_axis_rid     = (PARA_USB2_PIPE_AXS != 32'd0) ? reg_ro_id : reg_rid;
   assign o_axis_rdata   = (PARA_USB2_PIPE_AXS != 32'd0) ? reg_ro_data : w_rb_data;
   assign o_axis_rresp   = ((PARA_USB2_PIPE_AXS != 32'd0) ? reg_ro_err : reg_r_err) ? 2'b10 : 2'b00;
   assign o_axis_rvalid  = (PARA_USB2_PIPE_AXS != 32'd0) ? reg_ro_vld : w_rb_vld;
   assign o_axis_rlast   = (PARA_USB2_PIPE_AXS != 32'd0) ? reg_ro_last : w_rb_last;
-  assign o_rs_pop       = w_rb_vld & w_rb_rdy & ~reg_r_err;
+  assign o_rs_pop       = w_rb_vld & w_rb_rdy & ~reg_r_err & ~w_r_pad;
+  // Beats after the last row of the packet, and every beat of a zero-length packet, return zero: a
+  // burst always has ARLEN + 1 beats (BUG-091).
+  assign w_r_pad        = ~reg_r_err & (reg_r_left == '0);
+  // Rows of the head packet that are still to be read: a packet can take several bursts (BUG-090).
+  assign w_r_avail      = reg_r_part ? reg_r_left : w_head_rows;
 
   // Output register of the read data channel; it holds a beat until the manager takes it.
   always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_ro
@@ -463,10 +474,10 @@ module m_usb2_axs #(
         reg_r_ch    <= w_r_ch;
         reg_rid     <= i_axis_arid;
         reg_r_beats <= i_axis_arlen;
-        reg_r_err   <= ~w_r_ok | (reg_evq_cnt == '0) | (w_head_tag != w_r_map[4:0]);
-        if (w_r_ok & (reg_evq_cnt != '0) & (w_head_tag == w_r_map[4:0])) begin
-          reg_r_left    <= w_head_rows;
-          reg_r_rq_left <= ({9'd0, i_axis_arlen} >= 17'(w_head_rows)) ? w_head_rows :
+        reg_r_err   <= ~w_r_good;
+        if (w_r_good) begin
+          reg_r_left    <= w_r_avail;
+          reg_r_rq_left <= ({9'd0, i_axis_arlen} >= 17'(w_r_avail)) ? w_r_avail :
                            (LPARA_CW)'({9'd0, i_axis_arlen} + 17'd1);
         end
       end
@@ -477,13 +488,24 @@ module m_usb2_axs #(
         if (reg_r_left != '0)
           reg_r_left <= reg_r_left - (LPARA_CW)'(32'd1);
       end
-      if (w_rb_vld & w_rb_rdy & reg_r_err)
+      if (w_rb_vld & w_rb_rdy & (reg_r_err | w_r_pad))
         reg_r_beats <= reg_r_beats - 8'd1;
       // Only between beats, so that a beat on the channel does not change.
       if (i_soft_busy & ((reg_fsm_rd_current_state == ENUM_ST_R_REQ) | (reg_fsm_rd_current_state == ENUM_ST_R_DATA)) &
           (~w_rb_vld | w_rb_rdy))
         reg_r_err <= 1'b1;
     end
+  end
+
+  // The head packet is read in part: set when a burst ends before its last row, cleared when the
+  // packet is released or dropped by a soft reset or a receive flush.
+  always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_part
+    if (!i_rst_n_bus)
+      reg_r_part <= 1'b0;
+    else if (i_soft_act | w_frx_gnt)
+      reg_r_part <= 1'b0;
+    else if (reg_fsm_rd_current_state == ENUM_ST_R_POP)
+      reg_r_part <= (reg_r_left != '0);
   end
 
   // Bus port requests: the write channel writes rows and commits; the read channel reads rows of
@@ -538,18 +560,27 @@ module m_usb2_axs #(
   always_comb begin : p_com_fl
     w_fl_ack = '0;
     w_fl_req = '0;
-    w_f_want = 1'b0;
-    w_f_q    = 5'd0;
+    w_fl_rdy = '0;
     for (int idx = LPARA_NQ - 1; idx >= 1; idx--) begin
       w_fl_ack[idx] = i_ev_vld & (i_ev_type == LPARA_EV_FLD[1:0]) & (i_ev_q == idx[4:0]);
-      if (reg_fl_send[idx] & ~reg_fl_out[idx] &
-          ~(((reg_fsm_wr_current_state == ENUM_ST_W_DATA) | (reg_fsm_wr_current_state == ENUM_ST_W_CM)) &
-            (reg_w_q == idx[4:0]) & (reg_w_rows != '0))) begin
+      w_fl_rdy[idx] = reg_fl_send[idx] & ~reg_fl_out[idx] &
+                      ~(((reg_fsm_wr_current_state == ENUM_ST_W_DATA) | (reg_fsm_wr_current_state == ENUM_ST_W_CM)) &
+                        (reg_w_q == idx[4:0]) & (reg_w_rows != '0));
+      w_fl_req[idx] = w_core_off & ((reg_credit[idx] != w_q_size[idx]) |
+                                    ((reg_fsm_wr_current_state != ENUM_ST_W_IDLE) & (reg_w_q == idx[4:0])));
+    end
+    w_fl_rdy[0] = reg_frx & (reg_fsm_rd_current_state == ENUM_ST_R_IDLE);
+  end
+
+  // Queue of the next flush command: the receive region first, then the lowest transmit queue.
+  always_comb begin : p_com_fl_sel
+    w_f_want = 1'b0;
+    w_f_q    = 5'd0;
+    for (int idx = LPARA_NQ - 1; idx >= 0; idx--) begin
+      if (w_fl_rdy[idx]) begin
         w_f_want = 1'b1;
         w_f_q    = idx[4:0];
       end
-      w_fl_req[idx] = w_core_off & ((reg_credit[idx] != w_q_size[idx]) |
-                                    ((reg_fsm_wr_current_state != ENUM_ST_W_IDLE) & (reg_w_q == idx[4:0])));
     end
   end
 
@@ -559,6 +590,21 @@ module m_usb2_axs #(
     for (int idx = 1; idx < LPARA_NQ; idx++) begin
       w_fl_gnt[idx] = w_gnt_f & (w_f_q == idx[4:0]);
     end
+  end
+
+  // Flush of the receive region: the FIFO manager asks with a FLUSHED event of queue 0. A read
+  // burst in progress is finished, a new one is refused, the queued events are dropped, and
+  // OP_FLUSH of queue 0 is the answer.
+  assign w_frx_gnt = w_gnt_f & (w_f_q == 5'd0);
+
+  // Receive flush request, kept until its OP_FLUSH is accepted.
+  always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_frx
+    if (!i_rst_n_bus)
+      reg_frx <= 1'b0;
+    else if (i_soft_act | w_frx_gnt)
+      reg_frx <= 1'b0;
+    else if (i_ev_vld & (i_ev_type == LPARA_EV_FLD[1:0]) & (i_ev_q == 5'd0))
+      reg_frx <= 1'b1;
   end
 
   // Ordered flush: remember the request, send it into the command stream, wait for FLUSHED.
@@ -629,8 +675,8 @@ module m_usb2_axs #(
         2'b01:   reg_evq_cnt <= reg_evq_cnt - LPARA_ONE[LPARA_EVQ_W:0];
         default: reg_evq_cnt <= reg_evq_cnt;
       endcase
-      // The packets these events describe are gone after a soft reset.
-      if (i_soft_act) begin
+      // The packets these events describe are gone after a soft reset or a receive flush.
+      if (i_soft_act | w_frx_gnt) begin
         reg_evq_rd  <= '0;
         reg_evq_wr  <= '0;
         reg_evq_cnt <= '0;
@@ -671,7 +717,7 @@ module m_usb2_axs #(
           w_req_cond[idx] = ({27'd0, w_ch_q[idx]} < LPARA_NQ) & (reg_credit[w_ch_q[idx]] >= w_thr_rows) &
                             (reg_credit[w_ch_q[idx]] != '0);
         end else begin
-          w_req_cond[idx] = (reg_evq_cnt != '0) & (reg_evq_tag[reg_evq_rd] == i_dmach_map[idx][4:0]);
+          w_req_cond[idx] = ~reg_frx & (reg_evq_cnt != '0) & (reg_evq_tag[reg_evq_rd] == i_dmach_map[idx][4:0]);
         end
       end
     end

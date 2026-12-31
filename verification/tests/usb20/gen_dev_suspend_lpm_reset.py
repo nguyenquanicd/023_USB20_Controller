@@ -27,7 +27,7 @@ Functional checkpoints and assertions (R-286; ID | requirement | trigger | expec
   DSL-NOSUSP | REQ-FUNC-018 | idle of 2.8 ms, then a SOF | still the high-speed row and not suspended; irq_raw.suspend stays 0 | TB XP, R | at 2.8 ms | suspend before 3 ms of idle
   DSL-RWAKE | REQ-FUNC-019 | dctrl.rmt_wake during suspend | TXValid only after 300 us to 3 ms more (5 ms of idle in total), resume row, K for 1 to 15 ms, rmt_wake cleared by hardware | TB WP, GAP, XP, XC, P | 16 ms scaled | K too early, too short/long or the request not cleared
   DSL-RSTSUSP | REQ-RESET-002, REQ-FUNC-013 | SE0 during suspend | device chirp row and chirp of 1 to 7 ms, high speed after the host chirp, busrst and enum, sts speed 0 and suspended 0 | TB WP, XP, XC, P, R | 8 ms scaled | the device stays suspended or skips the handshake
-  DSL-L1 | REQ-FUNC-021 | LPM token (L1, HIRD 5, remote wake 1), lpm_cfg.resp ACK | ACK; suspend row 01 / 1 / 00 with SuspendM low within 600 CLK-PHY; lpm_evt; sts.suspended; dsts l1_state 1, lpm_hird 5, lpm_rwake 1 | TB XH, GAP, WP, P, R | 600 CLK-PHY | no ACK, no L1 or wrong attributes
+  DSL-L1 | REQ-FUNC-021 | LPM token (L1, HIRD 5, remote wake 1), lpm_cfg.resp ACK | ACK; suspend row 01 / 1 / 00 within 400 CLK-PHY, then J on the line and SuspendM low within 200 more (600 in total); lpm_evt; sts.suspended; dsts l1_state 1, lpm_hird 5, lpm_rwake 1 | TB XH, GAP, WP, P, R | 600 CLK-PHY | no ACK, no L1 or wrong attributes
   DSL-L1EXIT | REQ-FUNC-021 | host K for the HIRD time, then SE0 | dsts.l1_state returns to 0 | TB P | 400 polls | L1 not left
   DSL-LPMNYET | REQ-FUNC-021 | lpm_cfg.resp NYET | NYET to the LPM token; l1_state stays 0 | TB XH, R | 400 CLK-PHY | other handshake or L1 entered
   DSL-LPMSTALL | REQ-FUNC-021, LPM ECN | lpm_cfg.resp STALL; then resp ACK with bLinkState 3 | STALL in both cases; l1_state 0 | TB XH, R | 400 CLK-PHY | ACK to an unsupported link state
@@ -171,8 +171,9 @@ s.chk('DSL-L1')
 s.xh(ACK)
 s.gap(*dev_gap())
 s.emit('SG', 0, 300)
-s.wp(0, mode(1, 1, 0), MODE_MASK | SUSP_N, 600)           # L1 within 10 us (600 cycles): full-speed row, pull-up kept (DEC-048)
+s.wp(0, mode(1, 1, 0), MODE_MASK, 400)                    # L1 within 10 us (600 cycles in total): full-speed row, pull-up kept (DEC-048)
 s.linestate(1)                                            # full-speed termination in L1: the line shows J
+s.wp(0, mode(1, 1, 0), MODE_MASK | SUSP_N, 200)           # then SuspendM falls; it waits while the line is SE0 (DEC-072)
 s.poll('irq_raw', lpm_evt=1)
 s.poll('sts', suspended=1)                                # the status word crosses to CLK-BUS
 s.r('dsts', l1_state=1, lpm_hird=5, lpm_rwake=1)

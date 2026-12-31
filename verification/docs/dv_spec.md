@@ -230,7 +230,7 @@ verification/
 |---|---|
 | R / RS / RANY | APB read compare |
 | P / WP | poll a register or pins with a time limit |
-| XH XD XT XC XK XS XN | expect or forbid a packet |
+| XH XD XDB XQ XT XC XK XS XN | expect or forbid a packet |
 | MW / MC | write and compare memory |
 | GAP, TC, SOF* | timing windows |
 | CHK id | checkpoint: fails when it runs no check (`verification/env/tb/tb_usb2_utmi_axim.sv:105`) |

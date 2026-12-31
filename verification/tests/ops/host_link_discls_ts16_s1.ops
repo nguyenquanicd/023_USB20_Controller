@@ -1,0 +1,46 @@
+# scenario host_link_discls seed 1
+WD ea60
+W 40 1000000
+W 44 1000100
+W 48 1000200
+W 4 21
+W 28 400008
+LS 2
+ID 60216
+P 2c 1 1 7d0
+W 28 400009
+WP 0 c0 df fa0
+LSR 0 2
+P 10 80 80 7530
+R 2c a e
+W 28 400018
+ID c8
+R 2c 3 3
+W 10 1ffffff
+CHK HLK-SHORT
+LS 0
+ID 2
+LS 2
+ID 3c
+LS 0
+ID 5
+LS 2
+ID 3c
+LS 0
+ID 8
+LS 2
+ID 3c
+R 2c 3 3
+R 10 0 20
+CHK HLK-DISC
+LS 0
+ID 50
+P 10 20 20 3c
+R 2c 0 3
+W 10 20
+CHK HLK-AGAIN
+LS 1
+ID 60216
+P 10 10 10 7d0
+R 2c 1 1
+END

@@ -68,6 +68,7 @@ module m_usb2_fifo #(
   localparam logic [31:0] LPARA_EV_PKT   = 0,
   localparam logic [31:0] LPARA_EV_CRD   = 1,
   localparam logic [31:0] LPARA_EV_FLD   = 2,
+  localparam logic [31:0] LPARA_FL_AGE   = 4,
   localparam logic [31:0] LPARA_W16      = 16,
   localparam logic [31:0] LPARA_ONE      = 1
 ) (
@@ -75,11 +76,14 @@ module m_usb2_fifo #(
   input  wire                        i_clk_phy,
   input  wire                        i_rst_n_core,
 
-  // Region configuration in 32-bit words and flush request
+  // Region configuration in 32-bit words, flush requests (pulses) and the done pulses
   input  wire  [PARA_USB2_NQ*16-1:0] i_q_base,
   input  wire  [PARA_USB2_NQ*16-1:0] i_q_size,
   input  wire                        i_flush_vld,
   input  wire  [4:0]                 i_flush_q,
+  output logic                       o_flush_done,
+  input  wire                        i_flrx_vld,
+  output logic                       o_flrx_done,
 
   // Packet port: received payload write
   input  wire                        i_rxw_sop,
@@ -101,9 +105,10 @@ module m_usb2_fifo #(
   input  wire                        i_src_pop,
   output logic [15:0]                o_src_dat,
   output logic                       o_src_vld,
+  output logic                       o_src_bad,
   output logic [PARA_USB2_NQ*17-1:0] o_q_cnt,
-  input  wire                        i_hq_busy,
-  input  wire  [4:0]                 i_hq_busy_q,
+  input  wire                        i_txq_busy,
+  input  wire  [4:0]                 i_txq_busy_q,
   output logic [7:0]                 o_hq_own,
 
   // Received data that is not yet released by the bus side (DMA idle status)
@@ -227,6 +232,21 @@ module m_usb2_fifo #(
   logic [7:0]                               reg_hq_own;
   logic                                     reg_rx_open;
   logic                                     reg_rx_pend;
+  logic                                     w_fl_reg;
+  logic                                     w_bus_fl_op;
+  logic [PARA_USB2_NQ-1:0]                  w_fl_mask;
+  logic [2:0]                               reg_fl_rage;
+  logic [2:0]                               reg_fl_bage;
+  logic                                     reg_ftx_req;
+  logic [4:0]                               reg_ftx_q;
+  logic                                     w_fl_rx;
+  logic                                     reg_frx_req;
+  logic                                     reg_frx_sent;
+  logic                                     w_ev_frx;
+  logic                                     reg_rx_drop;
+  logic                                     reg_src_bad;
+  logic                                     w_rx_full;
+  logic                                     w_rx_ovf_set;
 
   // Region configuration in rows: the words are divided by the number of words per row.
   always_comb begin : p_com_cfg
@@ -252,7 +272,7 @@ module m_usb2_fifo #(
   always_comb begin : p_com_cnt
     o_q_cnt = '0;
     for (int idx = 0; idx < PARA_USB2_NQ; idx++) begin
-      o_q_cnt[idx*17 +: 17] = reg_cnt[idx];
+      o_q_cnt[idx*17 +: 17] = w_fl_mask[idx] ? 17'd0 : 17'(reg_cnt[idx]);
     end
   end
 
@@ -283,7 +303,7 @@ module m_usb2_fifo #(
   // Packet end: flush of the partial row, then commit or rollback.
   assign w_end_flush  = (reg_end_st == 2'd1);
   assign w_end_commit = (reg_end_st == 2'd2) & ~reg_wrow_v;
-  assign w_pkt_good   = reg_end_ok & ~reg_rx_ovf;
+  assign w_pkt_good   = reg_end_ok & ~reg_rx_ovf & ~reg_rx_drop;
 
   // Row write requests of the packet port (the row register) and of the bus port.
   assign w_wr_req_pkt  = reg_wrow_v;
@@ -294,10 +314,56 @@ module m_usb2_fifo #(
   assign w_bus_q_full  = ((reg_cnt[i_bp_q] + reg_wpend[i_bp_q]) >= {1'b0, w_size[i_bp_q]});
   assign w_bus_wr_req  = w_bus_wr_op & ~w_bus_q_full;
   assign w_bus_rd_req  = i_bp_vld & (i_bp_op == LPARA_OP_RD[2:0]);
-  // A flush waits while the FLUSHED event of the one before is not sent and while the host engine
-  // is in an OUT transaction that reads the queue.
+  // A flush waits while the FLUSHED event of the one before is not sent and while the engine is in
+  // a transaction that reads the queue. The flush request of the register path waits the same way.
+  assign w_bus_fl_op   = i_bp_vld & (i_bp_op == LPARA_OP_FLUSH[2:0]);
   assign w_fl_hold     = (i_bp_op == LPARA_OP_FLUSH[2:0]) &
-                         (reg_fld_pend | (i_hq_busy & (i_hq_busy_q == i_bp_q)));
+                         (reg_fld_pend | (reg_fl_bage != LPARA_FL_AGE[2:0]) |
+                          (i_txq_busy & (i_txq_busy_q == i_bp_q)));
+  assign w_fl_reg      = reg_ftx_req & (reg_fl_rage == LPARA_FL_AGE[2:0]) &
+                         ~(i_txq_busy & (i_txq_busy_q == reg_ftx_q));
+
+  // A transmit queue with a flush request reports no rows, so the engines pick no new packet of it.
+  always_comb begin : p_com_fl_mask
+    w_fl_mask = '0;
+    for (int idx = 1; idx < PARA_USB2_NQ; idx++) begin
+      w_fl_mask[idx] = (reg_ftx_req & (reg_ftx_q == 5'(idx))) | (w_bus_fl_op & (i_bp_q == 5'(idx)));
+    end
+  end
+
+  // Age of the two flush requests. An engine decides on a row count that is up to three cycles old
+  // before it shows busy, so a flush is done only after four cycles with the count at zero.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_fl_age
+    if (!i_rst_n_core) begin
+      reg_fl_rage <= 3'd0;
+      reg_fl_bage <= 3'd0;
+    end else begin
+      if (i_flush_vld | ~reg_ftx_req)
+        reg_fl_rage <= 3'd0;
+      else if (reg_fl_rage != LPARA_FL_AGE[2:0])
+        reg_fl_rage <= reg_fl_rage + LPARA_ONE[2:0];
+      if (~w_bus_fl_op | o_bp_rdy)
+        reg_fl_bage <= 3'd0;
+      else if (reg_fl_bage != LPARA_FL_AGE[2:0])
+        reg_fl_bage <= reg_fl_bage + LPARA_ONE[2:0];
+    end
+  end
+
+  // The register flush is done in the cycle in which the region is emptied.
+  assign o_flush_done  = w_fl_reg;
+
+  // Flush request of the register path for a transmit region, kept until the queue is not read.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_ftx
+    if (!i_rst_n_core) begin
+      reg_ftx_req <= 1'b0;
+      reg_ftx_q   <= 5'd0;
+    end else if (i_flush_vld) begin
+      reg_ftx_req <= 1'b1;
+      reg_ftx_q   <= i_flush_q;
+    end else if (w_fl_reg) begin
+      reg_ftx_req <= 1'b0;
+    end
+  end
 
   // Operations that do not access the RAM; a held flush is not accepted.
   assign w_bus_nram    = i_bp_vld & ~w_bus_wr_op & ~w_bus_rd_req & ~w_fl_hold;
@@ -327,6 +393,29 @@ module m_usb2_fifo #(
   assign o_bp_rdy = w_bus_nram | w_rd_bus_gnt | w_wr_bus_gnt;
   assign w_fl_acc = i_bp_vld & o_bp_rdy & (i_bp_op == LPARA_OP_FLUSH[2:0]);
 
+  // Flush of the receive region: the bus side knows the queued packets, so it is asked first with a
+  // FLUSHED event of queue 0. It finishes the packet it is reading, forgets the others and answers
+  // with OP_FLUSH of queue 0, which empties the region. No packet event is sent in between.
+  assign w_fl_rx     = w_fl_acc & (i_bp_q == 5'd0);
+  assign w_ev_frx    = reg_frx_req & ~reg_frx_sent;
+  assign o_flrx_done = w_fl_rx;
+
+  // Receive flush request, and the mark that the bus side was asked.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_frx
+    if (!i_rst_n_core) begin
+      reg_frx_req  <= 1'b0;
+      reg_frx_sent <= 1'b0;
+    end else if (w_fl_rx) begin
+      reg_frx_req  <= 1'b0;
+      reg_frx_sent <= 1'b0;
+    end else begin
+      if (i_flrx_vld)
+        reg_frx_req <= 1'b1;
+      if (o_ev_vld & i_ev_rdy & (o_ev_type == LPARA_EV_FLD[1:0]) & ~reg_fld_pend)
+        reg_frx_sent <= 1'b1;
+    end
+  end
+
   // FLUSHED event of the accepted flush, and the owner channel of the two host class queues.
   always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_fld
     if (!i_rst_n_core) begin
@@ -334,7 +423,7 @@ module m_usb2_fifo #(
       reg_fld_q    <= 5'd0;
       reg_hq_own   <= 8'd0;
     end else begin
-      if (w_fl_acc) begin
+      if (w_fl_acc & ~w_fl_rx) begin
         reg_fld_pend <= 1'b1;
         reg_fld_q    <= i_bp_q;
       end else if (o_ev_vld & i_ev_rdy & (o_ev_type == LPARA_EV_FLD[1:0])) begin
@@ -414,6 +503,13 @@ module m_usb2_fifo #(
     return w_sum[15:0];
   endfunction
 
+  // No free row in the receive region: committed rows plus the rows of the open packet fill it.
+  assign w_rx_full = (({1'b0, w_size[0]} - reg_cnt[0] - reg_rx_rows) == 17'd0);
+
+  // Overflow: a full row or the last partial row of the packet finds no free row.
+  assign w_rx_ovf_set = (w_asm_full & ~i_rxw_sop & (w_rx_full | reg_rx_ovf)) |
+                        (w_end_flush & (reg_asm_n != 4'd0) & ~reg_rx_ovf & ~reg_wrow_v & w_rx_full);
+
   // Receive side: assembler, row register, end sequence and the packet length queue.
   always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_rx
     if (!i_rst_n_core) begin
@@ -425,6 +521,7 @@ module m_usb2_fifo #(
       reg_rx_wptr  <= 16'd0;
       reg_rx_rows  <= 17'd0;
       reg_rx_ovf   <= 1'b0;
+      reg_rx_drop  <= 1'b0;
       reg_rx_tag   <= 5'd0;
       reg_end_st   <= 2'd0;
       reg_end_ok   <= 1'b0;
@@ -434,6 +531,11 @@ module m_usb2_fifo #(
       reg_ovf <= 1'b0;
       if (w_wr_pkt_gnt)
         reg_wrow_v <= 1'b0;
+      // A packet that is open when the receive region is flushed is dropped at its end.
+      if (w_fl_rx)
+        reg_rx_drop <= i_rxw_sop | reg_rx_open;
+      else if (i_rxw_sop)
+        reg_rx_drop <= 1'b0;
       if (i_rxw_sop) begin
         reg_asm     <= '0;
         reg_asm_n   <= 4'd0;
@@ -445,17 +547,15 @@ module m_usb2_fifo #(
         reg_asm   <= w_asm_nxt;
         reg_asm_n <= w_asm_n_nxt;
       end
-      if (w_asm_full & ~i_rxw_sop) begin
-        if (({1'b0, w_size[0]} - reg_cnt[0] - reg_rx_rows) == 17'd0 | reg_rx_ovf) begin
-          reg_rx_ovf <= 1'b1;
-          reg_ovf    <= 1'b1;
-        end else begin
-          reg_wrow     <= w_asm_row;
-          reg_wrow_v   <= 1'b1;
-          reg_wrow_ptr <= reg_rx_wptr;
-          reg_rx_wptr  <= wrap_ptr(reg_rx_wptr, 16'd1, w_size[0]);
-          reg_rx_rows  <= reg_rx_rows + 17'd1;
-        end
+      if (w_rx_ovf_set) begin
+        reg_rx_ovf <= 1'b1;
+        reg_ovf    <= 1'b1;
+      end else if (w_asm_full & ~i_rxw_sop) begin
+        reg_wrow     <= w_asm_row;
+        reg_wrow_v   <= 1'b1;
+        reg_wrow_ptr <= reg_rx_wptr;
+        reg_rx_wptr  <= wrap_ptr(reg_rx_wptr, 16'd1, w_size[0]);
+        reg_rx_rows  <= reg_rx_rows + 17'd1;
       end
       if (i_rxw_end & (reg_end_st == 2'd0)) begin
         reg_end_st  <= 2'd1;
@@ -464,7 +564,8 @@ module m_usb2_fifo #(
       end
       if (w_end_flush) begin
         reg_end_st <= 2'd2;
-        if ((reg_asm_n != 4'd0) & ~reg_rx_ovf & ~reg_wrow_v) begin
+        // The last partial row needs a free row like a full one (a packet longer than the room).
+        if ((reg_asm_n != 4'd0) & ~reg_rx_ovf & ~reg_wrow_v & ~w_rx_full) begin
           reg_wrow     <= reg_asm;
           reg_wrow_v   <= 1'b1;
           reg_wrow_ptr <= reg_rx_wptr;
@@ -504,6 +605,11 @@ module m_usb2_fifo #(
         reg_plq_tag[idx] <= 5'd0;
         reg_plq_len[idx] <= 12'd0;
       end
+    end else if (w_fl_rx) begin
+      reg_plq_rd  <= '0;
+      reg_plq_wr  <= '0;
+      reg_plq_cnt <= '0;
+      reg_plq_rep <= '0;
     end else begin
       if (w_end_commit & w_pkt_good) begin
         reg_plq_tag[reg_plq_wr] <= reg_rx_tag;
@@ -539,7 +645,7 @@ module m_usb2_fifo #(
       logic [16:0] w_dec;
 
       // Flush from the register path or from the ordered command.
-      assign w_flush_q = (i_flush_vld & (i_flush_q == 5'(gen_q))) | (w_fl_acc & (i_bp_q == 5'(gen_q)));
+      assign w_flush_q = (w_fl_reg & (reg_ftx_q == 5'(gen_q))) | (w_fl_acc & (i_bp_q == 5'(gen_q)));
       assign w_rxc_q   = (gen_q == 0) & w_end_commit & w_pkt_good;
       assign w_pop_q   = (gen_q == 0) & w_pop_plq;
       assign w_wr_q    = (gen_q != 0) & w_wr_bus_gnt & (i_bp_q == 5'(gen_q));
@@ -606,7 +712,8 @@ module m_usb2_fifo #(
     end else begin
       reg_rd_pend <= w_rd_pkt_gnt;
       if (i_txr_start) begin
-        reg_rd_act    <= 1'b1;
+        // Only rows that are stored are read and released later (a flush may have been first).
+        reg_rd_act    <= (17'(reg_cnt[i_txr_q]) >= w_rows_txr);
         reg_rd_q      <= i_txr_q;
         reg_rd_rows   <= w_rows_txr;
         reg_rd_left   <= w_rows_txr;
@@ -663,11 +770,25 @@ module m_usb2_fifo #(
 
   assign o_src_vld = reg_cur_v;
 
+  // Parity error in a row of the packet that is sent: the transmitter sends an inverted CRC16, so
+  // the receiver drops the packet. The mark ends with the transaction.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_src_bad
+    if (!i_rst_n_core)
+      reg_src_bad <= 1'b0;
+    else if (i_txr_start | i_txr_commit | i_txr_cancel)
+      reg_src_bad <= 1'b0;
+    else if (w_par_bad & reg_rd_pend)
+      reg_src_bad <= 1'b1;
+  end
+
+  // Bad packet mark for the transmitter.
+  assign o_src_bad = reg_src_bad;
+
   // Bus port response: the RAM data of the read of the previous cycle.
   // Pointer of the next bus read row, kept incrementally (ring pointer of queue 0): it moves by one
   // row for each read and jumps to the new read pointer when the head packet is released.
   assign w_pop_ptr   = wrap_ptr(reg_rptr[0], w_rows_head[15:0], w_size[0]);
-  assign w_flush_q0  = (i_flush_vld & (i_flush_q == 5'd0)) | (w_fl_acc & (i_bp_q == 5'd0));
+  assign w_flush_q0  = w_fl_rx;
 
   always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_bp
     if (!i_rst_n_core) begin
@@ -693,28 +814,33 @@ module m_usb2_fifo #(
 
   // Events to the bus side: a new packet first, then a finished flush, then a credit by a
   // round-robin scan.
-  assign w_ev_pkt_pend = (reg_plq_cnt > reg_plq_rep);
+  assign w_ev_pkt_pend = (reg_plq_cnt > reg_plq_rep) & ~reg_frx_req;
   assign w_ev_idx      = reg_plq_rd + reg_plq_rep[LPARA_PLQ_W-1:0];
-  assign w_ev_crd_hit  = ~w_ev_pkt_pend & ~reg_fld_pend & (reg_cr[reg_cr_scan] != 17'd0) & i_ev_rdy;
+  assign w_ev_crd_hit  = ~w_ev_pkt_pend & ~reg_fld_pend & ~w_ev_frx & (reg_cr[reg_cr_scan] != 17'd0) & i_ev_rdy;
 
   always_comb begin : p_com_ev
     o_ev_vld  = 1'b0;
     o_ev_type = LPARA_EV_PKT[1:0];
     o_ev_q    = 5'd0;
     o_ev_val  = 17'd0;
-    casez ({w_ev_pkt_pend, reg_fld_pend, (reg_cr[reg_cr_scan] != 17'd0)})
-      3'b1??: begin
+    casez ({w_ev_pkt_pend, reg_fld_pend, w_ev_frx, (reg_cr[reg_cr_scan] != 17'd0)})
+      4'b1???: begin
         o_ev_vld  = 1'b1;
         o_ev_type = LPARA_EV_PKT[1:0];
         o_ev_q    = reg_plq_tag[w_ev_idx];
         o_ev_val  = {5'd0, reg_plq_len[w_ev_idx]};
       end
-      3'b01?: begin
+      4'b01??: begin
         o_ev_vld  = 1'b1;
         o_ev_type = LPARA_EV_FLD[1:0];
         o_ev_q    = reg_fld_q;
       end
-      3'b001: begin
+      4'b001?: begin
+        o_ev_vld  = 1'b1;
+        o_ev_type = LPARA_EV_FLD[1:0];
+        o_ev_q    = 5'd0;
+      end
+      4'b0001: begin
         o_ev_vld  = 1'b1;
         o_ev_type = LPARA_EV_CRD[1:0];
         o_ev_q    = reg_cr_scan;
