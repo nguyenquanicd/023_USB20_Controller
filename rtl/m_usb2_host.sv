@@ -79,9 +79,9 @@ module m_usb2_host #(
   localparam logic [31:0] LPARA_TYPE_INT  = 3,
   localparam logic [31:0] LPARA_W16       = 16,
   localparam logic [31:0] LPARA_TMO_W     = 11,
-  // Response time-out in CLK-PHY cycles (REQ-FUNC-025, BUG-075): high speed 736 to 816 bit times from
-  // the last TXReady; full and low speed 19 bit times of idle line, and a guard of 40 bit times from
-  // the last TXReady for the bytes and the EOP that the PHY still sends.
+  // Response time-out in CLK-PHY cycles (REQ-FUNC-025, BUG-075): high speed 736 to 816 bit times
+  // from the last TXReady; full and low speed 19 bit times of idle line, and a guard of 40 bit
+  // times from the last TXReady for the bytes and the EOP that the PHY still sends.
   localparam logic [31:0] LPARA_TMO_HS    = (PARA_USB2_UTMI_W == 32'd16) ? 32'd48 : 32'd97,
   localparam logic [31:0] LPARA_TMO_FS    = (PARA_USB2_UTMI_W == 32'd16) ? 32'd48 : 32'd95,
   localparam logic [31:0] LPARA_TMO_LS    = (PARA_USB2_UTMI_W == 32'd16) ? 32'd380 : 32'd760,
@@ -331,9 +331,9 @@ module m_usb2_host #(
   assign w_bpr_sh = (PARA_USB2_UTMI_W == LPARA_W16) ? 3'd3 : 3'd2;
   assign w_hs_mode = (i_port_speed == 2'd0);
   assign w_ls_mode = (i_port_speed == 2'd2);
-  // Response time-out: the first value covers the tail of the own packet; in full and low speed the idle
-  // value is loaded again during the EOP, while the line is not J after it (SYNC of the answer) and while a
-  // packet is received, so an answer that has started is never cut (BUG-075).
+  // Response time-out: the first value covers the tail of the own packet; in full and low speed the
+  // idle value is loaded again during the EOP, while the line is not J after it (SYNC of the
+  // answer) and while a packet is received, so an answer that has started is never cut (BUG-075).
   assign w_tmo_first = w_hs_mode ? LPARA_TMO_HS[LPARA_TMO_W-1:0] :
                        (w_ls_mode ? LPARA_TMO_LSG[LPARA_TMO_W-1:0] : LPARA_TMO_FSG[LPARA_TMO_W-1:0]);
   assign w_tmo_idle  = w_ls_mode ? LPARA_TMO_LS[LPARA_TMO_W-1:0] : LPARA_TMO_FS[LPARA_TMO_W-1:0];
@@ -397,6 +397,7 @@ module m_usb2_host #(
     w_rows_c   = '0;
     w_est      = '0;
     w_blk      = '0;
+    w_spl_hold = '0;
     w_np_seen  = 1'b0;
     w_p_seen   = 1'b0;
     for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
@@ -498,9 +499,9 @@ module m_usb2_host #(
   assign w_err_hs   = i_hs_vld & (i_hs_pid == LPARA_PID_ERR[3:0]) & reg_use_split;
   // Third NYET of an isochronous IN: the data is lost and the packet slot is used up.
   assign w_iso_end  = reg_iso & (reg_cscnt[reg_ch] == 2'd2);
-  // The rows of an OUT packet leave the queue when the packet is accepted. Split transaction: at the
-  // ACK of the complete-split, so that the data can be sent again after NAK or ERR; isochronous:
-  // at the start-split, there is no other phase.
+  // The rows of an OUT packet leave the queue when the packet is accepted. Split transaction: at
+  // the ACK of the complete-split, so that the data can be sent again after NAK or ERR;
+  // isochronous: at the start-split, there is no other phase.
   assign w_txr_ok   = (reg_res == LPARA_RES_ACK[2:0]) ? (~reg_use_split | reg_is_cs | reg_iso) :
                       ((reg_res == LPARA_RES_NYET[2:0]) & ~reg_use_split);
   // Start-split of an interrupt or isochronous transaction: the hub sends no answer (USB 2.0
@@ -784,7 +785,8 @@ module m_usb2_host #(
                               reg_csplit[w_pick_ch], w_c_split[6:0]};
             reg_is_cs     <= reg_csplit[w_pick_ch];
             reg_to        <= 1'b0;
-            // No result yet: an aborted transmit ends without one and is repeated (ERR-010, BUG-088).
+            // No result yet: an aborted transmit ends without one and is repeated (ERR-010,
+            // BUG-088).
             reg_res       <= LPARA_RES_NONE[2:0];
             reg_mps       <= w_c_mps;
             reg_bab       <= 1'b0;
@@ -846,9 +848,13 @@ module m_usb2_host #(
             reg_tx_pid  <= reg_dat_pid;
             reg_tx_len  <= reg_len;
           end
+          if (i_tx_done & reg_dir_in & w_per_ss)
+            reg_res <= LPARA_RES_ACK[2:0];
         end
         ENUM_ST_DATA: begin
           reg_tmo <= w_tmo_first;
+          if (i_tx_done & (reg_iso | w_per_ss))
+            reg_res <= LPARA_RES_ACK[2:0];
         end
         ENUM_ST_WAIT_HS, ENUM_ST_WAIT_IN: begin
           if (w_tmo_rld)
@@ -866,11 +872,16 @@ module m_usb2_host #(
               reg_tx_pid  <= LPARA_PID_ACK[3:0];
               reg_tx_len  <= 12'd0;
             end
+            if (i_dat_end) begin
+              reg_len <= i_dat_len;
+              reg_bab <= w_bab;
+            end
           end
-          if (w_fsm_host_nxt_state == ENUM_ST_DONE) begin
+          if (w_fsm_host_nxt_state == ENUM_ST_DONE)
+            reg_to <= w_wait_end & ~i_hs_vld & ~i_dat_end;
+          if ((w_fsm_host_nxt_state == ENUM_ST_DONE) |
+              ((reg_fsm_host_current_state == ENUM_ST_WAIT_IN) & i_dat_end))
             reg_res <= w_res_nxt;
-            reg_to  <= w_wait_end & ~i_hs_vld & ~i_dat_end;
-          end
         end
         ENUM_ST_RSP: begin
           reg_res <= reg_res;
@@ -886,14 +897,6 @@ module m_usb2_host #(
           reg_res <= reg_res;
         end
       endcase
-      if (reg_fsm_host_current_state == ENUM_ST_DATA) begin
-        if (i_tx_done & (reg_iso | w_per_ss))
-          reg_res <= LPARA_RES_ACK[2:0];
-      end
-      if (reg_fsm_host_current_state == ENUM_ST_TOKEN) begin
-        if (i_tx_done & reg_dir_in & w_per_ss)
-          reg_res <= LPARA_RES_ACK[2:0];
-      end
       // The request that follows an own packet is issued after the gap counter ran out.
       if (reg_tx_pnd & ~reg_tx_req) begin
         if (reg_b2b == 4'd0) begin
@@ -903,13 +906,6 @@ module m_usb2_host #(
           reg_b2b <= reg_b2b - 4'd1;
         end
       end
-      if ((reg_fsm_host_current_state == ENUM_ST_WAIT_IN) & i_dat_end) begin
-        reg_res <= w_res_nxt;
-        reg_len <= i_dat_len;
-        reg_bab <= w_bab;
-      end
-      if ((reg_fsm_host_current_state == ENUM_ST_RSP) & (i_tx_done | i_tx_fail))
-        reg_res <= reg_res;
     end
   end
 
@@ -1005,6 +1001,17 @@ module m_usb2_host #(
           reg_cmd_seen[gen_ch] <= w_cc;
       end
 
+      // The hub runs a periodic transaction in the microframe after the start-split: the first
+      // complete-split goes into the one after that, so the channel waits for a second tick.
+      always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_wait2
+        if (!i_rst_n_core)
+          reg_wait2[gen_ch] <= 1'b0;
+        else if (w_start_ok[gen_ch])
+          reg_wait2[gen_ch] <= reg_periodic;
+        else if (w_edge[31] | reg_tick)
+          reg_wait2[gen_ch] <= 1'b0;
+      end
+
       // Channel state registers.
       always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_ch
         if (!i_rst_n_core) begin
@@ -1015,7 +1022,6 @@ module m_usb2_host #(
           reg_ping[gen_ch]   <= 1'b0;
           reg_err[gen_ch]    <= 2'd0;
           reg_wait[gen_ch]   <= 1'b0;
-          reg_wait2[gen_ch]  <= 1'b0;
           reg_pcnt[gen_ch]   <= 16'd0;
           reg_csplit[gen_ch] <= 1'b0;
           reg_cscnt[gen_ch]  <= 2'd0;
@@ -1023,7 +1029,6 @@ module m_usb2_host #(
         end else begin
           if (reg_tick) begin
             reg_wait[gen_ch]  <= reg_wait2[gen_ch];
-            reg_wait2[gen_ch] <= 1'b0;
             if (reg_pcnt[gen_ch] != 16'd0)
               reg_pcnt[gen_ch] <= reg_pcnt[gen_ch] - 16'd1;
           end
@@ -1037,7 +1042,6 @@ module m_usb2_host #(
             reg_ping[gen_ch] <= 1'b0;
             reg_err[gen_ch]  <= 2'd0;
             reg_wait[gen_ch] <= 1'b0;
-            reg_wait2[gen_ch] <= 1'b0;
             reg_pcnt[gen_ch] <= 16'd0;
             reg_csplit[gen_ch] <= 1'b0;
           end
@@ -1046,9 +1050,6 @@ module m_usb2_host #(
             reg_cscnt[gen_ch]  <= {1'b0, reg_periodic & (reg_uf_idx == 3'd5)};
             reg_csplit[gen_ch] <= 1'b1;
             reg_wait[gen_ch]   <= 1'b1;
-            // The hub runs a periodic transaction in the microframe after the start-split: the first
-            // complete-split goes into the one after that.
-            reg_wait2[gen_ch]  <= reg_periodic;
           end
           if (w_upd_hit[gen_ch]) begin
             reg_csplit[gen_ch] <= 1'b0;

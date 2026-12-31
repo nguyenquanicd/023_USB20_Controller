@@ -20,9 +20,9 @@
  *                of the connect, since the line is SE0 at the end of the reset (BUG-051). A
  *                suspended host port resumes on a device K and reports a disconnect on SE0 after
  *                the reversion window; the device chirp K lasts 1.2 ms; o_suspend_n_reg feeds
- *                the always-on UTMI+ wake detector (DEC-049). SuspendM falls only when the register
- *                crossing has pushed every pending update (i_xreg_busy, BUG-053) and the line is not
- *                SE0 (BUG-081).
+ *                the always-on UTMI+ wake detector (DEC-049). SuspendM falls only when the
+ *                register crossing has pushed every pending update (i_xreg_busy, BUG-053) and
+ *                the line is not SE0 (BUG-081).
  *                All times are in microseconds, scaled by the CLK-PHY frequency and
  *                divided by PARA_USB2_TSCALE for simulation.
  */
@@ -78,8 +78,8 @@ module m_usb2_spd #(
   // Suspended host port: an SE0 is a disconnect only after the time that a high-speed device has
   // to revert to full-speed and show J (3.125 ms, REF-001 7.1.7.6), with margin (DEC-049 Q2).
   localparam logic [31:0] LPARA_T_HSUSPW  = (32'd4000 * PARA_USB2_CLK_MHZ) >> LPARA_SH,
-  // Enabled full-speed or low-speed port: SE0 for 3 us is a disconnect (REQ-FUNC-016); not scaled by
-  // TSCALE, because a low-speed EOP has 1.33 us of SE0. After a reset or a resume the line first
+  // Enabled full-speed or low-speed port: SE0 for 3 us is a disconnect (REQ-FUNC-016); not scaled
+  // by TSCALE, because a low-speed EOP has 1.33 us of SE0. After a reset or a resume the line first
   // gets 100 us to come back to idle.
   localparam logic [31:0] LPARA_T_HDISC   = 32'd3 * PARA_USB2_CLK_MHZ,
   localparam logic [31:0] LPARA_T_HENW    = 32'd100 * PARA_USB2_CLK_MHZ,
@@ -494,8 +494,8 @@ module m_usb2_spd #(
           else if (reg_htmr == '0)
             w_fsm_hp_nxt_state = ENUM_ST_HP_RSTW;
         end
-        // The sequence goes on until just before the end of the reset, so that the device never sees
-        // 3 ms of idle in between (BUG-076); it ends after a complete chirp J.
+        // The sequence goes on until just before the end of the reset, so that the device never
+        // sees 3 ms of idle in between (BUG-076); it ends after a complete chirp J.
         ENUM_ST_HP_CHIRP: begin
           if ((reg_cnt_kj == LPARA_PAIRS[3:0]) & reg_hchirp_j & (reg_htmr == '0) &
               (reg_atmr <= LPARA_T_HCHEND[LPARA_TMR_W-1:0]))
@@ -583,8 +583,8 @@ module m_usb2_spd #(
       // in every other state so that it is full when the device becomes active again (BUG-013).
       // The host uses the same timer in its reset states, so this rule is for the device role only
       // (BUG-023: the first form of the BUG-013 fix reloaded the timer in host role as well).
-      // High-speed idle is SE0: any other line state is activity, also without a packet, such as the
-      // chirps that the host sends until the end of a reset of up to 50 ms (BUG-077).
+      // High-speed idle is SE0: any other line state is activity, also without a packet, such as
+      // the chirps that the host sends until the end of a reset of up to 50 ms (BUG-077).
       if (~reg_role_host & (i_bus_act | (!w_ls_j & (reg_fsm_dv_current_state == ENUM_ST_DV_FS)) |
           (!w_ls_se0 & (reg_fsm_dv_current_state == ENUM_ST_DV_HS)) |
           ((reg_fsm_dv_current_state != ENUM_ST_DV_FS) & (reg_fsm_dv_current_state != ENUM_ST_DV_HS))))
@@ -875,7 +875,8 @@ module m_usb2_spd #(
         // Suspend (also L1) of a high- or full-speed device: full-speed row with the D+ pull-up
         // kept, so the hub does not see a disconnect; reg_hs keeps the speed for the resume
         // (USB 2.0 7.1.7.6, ULPI 1.1 Table 40 peripheral suspend row, DEC-048 PHY-04).
-        // A pending remote wakeup keeps the PHY awake until the bus has been idle for 5 ms (BUG-080).
+        // A pending remote wakeup keeps the PHY awake until the bus has been idle for 5 ms
+        // (BUG-080).
         ENUM_ST_DV_SUSP: begin
           w_xcvr_sel  = 2'b01;
           w_term_sel  = 1'b1;
