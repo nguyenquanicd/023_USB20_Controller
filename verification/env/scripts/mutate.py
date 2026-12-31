@@ -106,7 +106,7 @@ MUTANTS = [
      'host_utmi8_axim_ts16', ['gen_dir_clkstop.py', 'hostrw', 'ts16'], 't_dir_clkstop', 'suspended host port ignores the remote-wake K'),
     ('M39', 'DEC-049 Q3', 'm_usb2_spd.sv', [("(32'd1200 * PARA_USB2_CLK_MHZ)", "(32'd1600 * PARA_USB2_CLK_MHZ)")],
      'dev_utmi8_axim', ['gen_dir_clkstop.py', 'devrst'], 't_dir_clkstop', 'device chirp 1.6 ms: ends after TUCHEND with a 5.6 ms PHY clock start'),
-    ('M40', 'BUG-053', 'm_usb2_spd.sv', [("    else if (~w_in_susp | (i_xreg_busy & (reg_sq != '0)))", "    else if (~w_in_susp)")],
+    ('M40', 'BUG-053', 'm_usb2_spd.sv', [("    else if (~w_in_susp | ((i_xreg_busy | w_ls_se0) & (reg_sq != '0)))", "    else if (~w_in_susp)")],
      'host_utmi8_axim_ts16', ['gen_dir_clkstop.py', 'host', 'ts16'], 't_dir_clkstop', 'SuspendM falls before the crossing pushed the suspend status'),
     ('M41', 'BUG-080', 'm_usb2_ulpilp.sv', [("(i_wake_req | w_line_wake)", "i_wake_req")],
      'dev_ulpi_axim', ['gen_dev_suspend_lpm_reset.py', 'ulpi'], 't_dev_ulpi_traffic', 'ULPI: a line change does not wake the sleeping PHY'),
@@ -120,9 +120,46 @@ MUTANTS = [
      'dev_ulpi_axim', ['gen_dev_suspend_lpm_reset.py', 'ulpi'], 't_dev_ulpi_traffic', 'ULPI: the awake hold outlives the suspend, no second sleep'),
     ('M46', 'BUG-080', 'm_usb2_spd.sv', [("(reg_sq != '0) | (reg_rw_pend & i_dctrl[9])", "(reg_sq != '0)")],
      'dev_ulpi_axim', ['gen_dir_clkstop.py', 'devrw', 'ulpi'], 't_ulpi_lp', 'remote wakeup requested during the 5 ms idle: the PHY sleeps again'),
+    ('M47', 'BUG-081', 'm_usb2_spd.sv', [("((i_xreg_busy | w_ls_se0) & (reg_sq != '0))", "(i_xreg_busy & (reg_sq != '0))")],
+     'host_utmi8_axim_ts16', ['gen_dir_clkstop.py', 'hostrev', 'ts16'], 't_dir_clkstop', 'the PHY sleeps while the line of a suspended host port is still SE0'),
+    ('M48', 'BUG-081', 'm_usb2_utmilp.sv', [("            w_line_nxt = reg_wake_line | ~reg_wake;", "            w_wake_nxt = reg_wake;" + chr(10) + "            w_line_nxt = reg_wake_line;")],
+     'host_utmi8_axim_ts16', ['gen_dir_clkstop.py', 'hostrace', 'ts16'], 't_dir_clkstop', 'UTMI+: SE0 before the idle value is stored does not wake the PHY'),
+    ('M49', 'BUG-081', 'm_usb2_ulpilp.sv', [("(reg_armed ? (w_ls_sync != reg_idle) : (w_ls_sync == 2'b00))", "(reg_armed & (w_ls_sync != reg_idle))")],
+     'dev_ulpi_axim', ['gen_dir_clkstop.py', 'devrace', 'ulpi'], 't_ulpi_lp', 'ULPI: SE0 before the idle value is stored does not wake the PHY'),
+    ('M50', 'BUG-082', 'm_usb2_spd.sv', [("(reg_flt == '0) & (i_linestate == reg_ls_d)", "(reg_flt == '0)")],
+     'host_utmi8_axim_ts16', ['gen_dir_clkstop.py', 'hostglitch', 'ts16'], 't_dir_clkstop', 'host: the 3 us line filter passes the first cycle of a change'),
+    ('M51', 'BUG-082', 'm_usb2_spd.sv', [("(reg_flt == '0) & (i_linestate == reg_ls_d)", "(reg_flt == '0)")],
+     'dev_utmi8_axim_ts1', ['gen_dir_clkstop.py', 'devglitch', 'ts1'], 't_dir_clkstop', 'device: the 3 us line filter passes the first cycle of a change'),
+    ('M52', 'BUG-083', 'm_usb2_fifo.sv', [('~(i_txq_busy & (i_txq_busy_q == reg_ftx_q))', "1'b1"), ('(i_txq_busy & (i_txq_busy_q == i_bp_q))', "1'b0")],
+     'dev_utmi8_axim', ['gen_dir_fifo_abuse.py', 'txmid'], 't_fifo_abuse', 'a transmit flush does not wait for the packet that is being sent'),
+    ('M53', 'BUG-084', 'm_usb2_lnktx.sv', [('w_crc_hi ^ {$bits(w_ch_b1){i_src_bad}}', 'w_crc_hi'), ("((reg_cbi == 2'd0) ? w_crc_lo : w_crc_hi) ^ {$bits(w_ch_b0){i_src_bad}}", "((reg_cbi == 2'd0) ? w_crc_lo : w_crc_hi)")],
+     'dev_utmi8_axim_fault', ['gen_dir_fifo_abuse.py', 'parin'], 't_fifo_abuse', 'a packet with a RAM parity error is sent with a good CRC16'),
+    ('M54', 'BUG-085', 'm_usb2_fifo.sv', [('& ~reg_wrow_v & ~w_rx_full) begin', '& ~reg_wrow_v) begin')],
+     'dev_utmi8_axim', ['gen_dir_fifo_abuse.py', 'rxfull1'], 't_fifo_abuse', 'the last partial row is written without a free row'),
+    ('M55', 'BUG-086', 'm_usb2_dma.sv', [('if (i_soft_act | w_frx_gnt) begin', 'if (i_soft_act) begin')],
+     'dev_utmi8_axim', ['gen_dir_fifo_abuse.py', 'rxflush2'], 't_fifo_abuse', 'a receive flush keeps the packet events of the DMA'),
+    ('M56', 'BUG-087', 'm_usb2_phyif_ulpi.sv', [('i_tx_valid[0] & ~reg_tx_end;', 'i_tx_valid[0];')],
+     'host_ulpi_axim_ts16', ['gen_host_link.py', 'slowfs_97', 'ts16'], 't_host_link', 'ULPI: the end of a packet is lost when nxt is slow'),
+    ('M57', 'BUG-088', 'm_usb2_host.sv', [('            reg_res       <= LPARA_RES_NONE[2:0];\n', '')],
+     'host_ulpi_axim_ts16', ['gen_host_link.py', 'ab10_ack_380', 'ts16'], 't_host_link', 'an aborted transmit keeps the result of the previous transaction'),
+    ('M58', 'BUG-089', 'm_usb2_spd.sv', [("(i_hostdisc & (reg_speed == 2'd0)) | w_fsls_disc", "(i_hostdisc & (reg_speed == 2'd0))")],
+     'host_utmi8_axim_ts16', ['gen_host_link.py', 'discfs', 'ts16'], 't_host_link', 'no disconnect of an enabled full-speed port'),
+    ('M59', 'BUG-090', 'm_usb2_axs.sv', [('reg_r_part ? reg_r_left : w_head_rows', 'w_head_rows')],
+     'dev_utmi8_axis', ['gen_axs_burst.py', 'ax100'], 't_axs_burst', 'each read burst starts with the row count of the whole packet'),
+    ('M60', 'BUG-091', 'm_usb2_axs.sv', [('(i_rs_vld | reg_r_err | w_r_pad)', '(i_rs_vld | reg_r_err)')],
+     'dev_utmi8_axis', ['gen_axs_burst.py', 'axshort'], 't_axs_burst', 'no RVALID after the last row of the packet'),
+    ('M61', 'BUG-092', 'm_usb2_phyif_ulpi.sv', [('(i_link_idle | (w_mode_pend & i_tx_valid[0]))', 'i_link_idle')],
+     'host_ulpi_axim_ts16', ['gen_host_link.py', 'modefs_90', 'ts16'], 't_host_link', 'ULPI: a mode write and a waiting packet block each other'),
+    ('M62', 'REQ-FUNC-010', 'm_usb2_host.sv', [('w_elig[idx] = w_elig[idx] & (reg_uf_cnt > w_est[idx]);', 'w_elig[idx] = w_elig[idx];')],
+     'host_utmi8_axim_ts1', ['gen_host_budget.py', 'ts1'], 't_host_budget', 'a transaction starts without room before the next SOF'),
+    ('M63', 'REQ-FUNC-004', 'm_usb2_host.sv', [("reg_pid[gen_ch] <= (reg_pid[gen_ch] == 2'd0) ? 2'd1 : 2'd0;", "reg_pid[gen_ch] <= 2'd0;")],
+     'host_utmi8_axim_ts1', ['gen_host_budget.py', 'ts1'], 't_host_budget', 'the data toggle of a host channel does not change'),
+    ('M64', 'REQ-FUNC-015', 'm_usb2_dma.sv', [('w_sg ? reg_t_dp : w_t_addr_nxt[31:0]', 'w_sg ? reg_t_dp : w_t_base64[31:0]')],
+     'host_utmi8_axim_ts1', ['gen_host_budget.py', 'ts1'], 't_host_budget', 'the DMA reads the same packet of a channel again'),
 ]
 
 SEEDS = {'M11': '3'}                                    # scenario seed of a mutant (default 1)
+PLUSARGS = {'M53': ['+par_nth=5', '+par_bit=0']}         # simulator arguments of a mutant
 
 
 def sh(cmd, cwd):
@@ -168,7 +205,7 @@ def main():
                 continue
             g = sh([sys.executable, gen[0], SEEDS.get(mid, '1')] + gen[1:], P.TESTS)
             ops = 'tests/' + g.stdout.strip().split('\n')[-1]
-            r = sh([sys.executable, 'env/scripts/run.py', 'sim', 't_mut_' + mid + '_' + test[2:], 'mut_' + mid, ops], SIM)
+            r = sh([sys.executable, 'env/scripts/run.py', 'sim', 't_mut_' + mid + '_' + test[2:], 'mut_' + mid, ops] + PLUSARGS.get(mid, []), SIM)
             first = r.stdout.strip().split('\n')[0]
             verdict = 'KILLED' if first.endswith('FAIL') else ('SURVIVED' if first.endswith('PASS') else 'NO RESULT')
             results.append((mid, bug, test, verdict, first, note))

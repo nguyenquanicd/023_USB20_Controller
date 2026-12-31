@@ -72,6 +72,7 @@ module m_usb2_phyif_ulpi #(
   input  wire  [1:0]  i_tx_valid,
   output logic        o_tx_ready,
   output logic        o_tx_abort,
+  input  wire         i_tx_act,
   input  wire         i_link_idle,
 
   // Link receive stream and line state
@@ -154,6 +155,8 @@ module m_usb2_phyif_ulpi #(
   logic                    w_lp_hold;
   logic                    w_resync_go;
   logic                    w_tx_go;
+  logic                    w_tx_vld;
+  logic                    reg_tx_end;
   logic                    reg_user_pend;
   logic                    reg_user_wr;
   logic [7:0]              reg_user_addr;
@@ -201,7 +204,7 @@ module m_usb2_phyif_ulpi #(
   assign w_mode_pend = w_fc_pend | w_otg_pend;
   assign w_tx_go    = i_tx_valid[0] & ~i_ulpi_dir & ~reg_dir_d & ~w_mode_pend;
   assign w_op_start = (reg_fsm_ulpi_current_state == ENUM_ST_IDLE) & ~i_ulpi_dir & ~reg_dir_d &
-                      (~i_tx_valid[0] | w_mode_pend) & i_link_idle &
+                      (~i_tx_valid[0] | w_mode_pend) & (i_link_idle | (w_mode_pend & i_tx_valid[0])) &
                       (w_mode_pend | reg_user_pend) & ~w_lp_hold;
   // The PHY sleeps: SuspendM was written to 0 and dir has not fallen since. The PHY sets SuspendM
   // back to 1 when it leaves low power mode, and reg_fc_wr[6] follows it.
@@ -248,6 +251,21 @@ module m_usb2_phyif_ulpi #(
   assign w_rx_cmd   = i_ulpi_dir & reg_dir_d & ~i_ulpi_nxt & ~w_lp_hold &
                       (reg_fsm_ulpi_current_state != ENUM_ST_RRD2);
 
+  // End of the packet on the bus: the link has nothing more to send. It is kept until the PHY has
+  // taken the last byte, so that the next packet of the link never continues this one when nxt is
+  // slow (full and low speed); a gap inside a packet is not an end (BUG-087).
+  assign w_tx_vld = i_tx_valid[0] & ~reg_tx_end;
+
+  // End flag: set in the transmit states, cleared in every other state.
+  always_ff @(posedge i_clk_phy, negedge i_rst_n_phy) begin : p_ff_tx_end
+    if (!i_rst_n_phy)
+      reg_tx_end <= 1'b0;
+    else if ((reg_fsm_ulpi_current_state != ENUM_ST_TXCMD) & (reg_fsm_ulpi_current_state != ENUM_ST_TXDATA))
+      reg_tx_end <= 1'b0;
+    else if (~i_tx_valid[0] & ~i_tx_act)
+      reg_tx_end <= 1'b1;
+  end
+
   // Part 1, sequential: the current state of the sequencer.
   always_ff @(posedge i_clk_phy, negedge i_rst_n_phy) begin : p_ff_fsm_ulpi
     if (!i_rst_n_phy)
@@ -271,12 +289,12 @@ module m_usb2_phyif_ulpi #(
         if (i_ulpi_dir)
           w_fsm_ulpi_nxt_state = ENUM_ST_IDLE;
         else if (i_ulpi_nxt)
-          w_fsm_ulpi_nxt_state = i_tx_valid[0] ? ENUM_ST_TXDATA : ENUM_ST_STP;
+          w_fsm_ulpi_nxt_state = w_tx_vld ? ENUM_ST_TXDATA : ENUM_ST_STP;
       end
       ENUM_ST_TXDATA: begin
         if (i_ulpi_dir)
           w_fsm_ulpi_nxt_state = ENUM_ST_IDLE;
-        else if (i_ulpi_nxt & ~i_tx_valid[0])
+        else if (i_ulpi_nxt & ~w_tx_vld)
           w_fsm_ulpi_nxt_state = ENUM_ST_STP;
       end
       ENUM_ST_STP:   w_fsm_ulpi_nxt_state = ENUM_ST_IDLE;
@@ -332,7 +350,7 @@ module m_usb2_phyif_ulpi #(
       end
       ENUM_ST_TXCMD: begin
         w_data_nxt = reg_data;
-        casez ({i_ulpi_dir, i_ulpi_nxt, i_tx_valid[0]})
+        casez ({i_ulpi_dir, i_ulpi_nxt, w_tx_vld})
           3'b1??: begin
             w_abort    = 1'b1;
             w_data_nxt = 8'h00;
@@ -350,7 +368,7 @@ module m_usb2_phyif_ulpi #(
       end
       ENUM_ST_TXDATA: begin
         w_data_nxt = reg_data;
-        casez ({i_ulpi_dir, i_ulpi_nxt, i_tx_valid[0]})
+        casez ({i_ulpi_dir, i_ulpi_nxt, w_tx_vld})
           3'b1??: begin
             w_abort    = 1'b1;
             w_data_nxt = 8'h00;

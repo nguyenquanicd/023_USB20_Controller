@@ -1,0 +1,87 @@
+# scenario axs_burst_axone seed 1
+WD ea60
+CHK DBU-VER
+R 0 10000 ffff0000
+W 40 2000000
+W 2c0 100200
+W 2c4 400210
+W 2c8 400250
+W 2cc 100290
+W 2d0 4002a0
+W 34 10
+W 14 1ffffff
+W 4 61
+CHK DBU-OFF
+WP 0 5 df 7d0
+W 20 80
+IB 190
+CHK DBR-CHIRP
+WP 0 14 df 320
+LS 0
+WP 3 1 1 2e
+XP 0 12 df
+WP 0 12 df 320
+LS 2
+ID c8
+XP 0 12 df
+XC ea 668 0 753
+LS 0
+LS 2
+I b
+LS 1
+I b
+LS 2
+I b
+LS 1
+I b
+LS 2
+I b
+LS 1
+I b
+LS 0
+CHK DBR-HS
+WP 0 0 df 7d
+CHK DBU-ENUM
+P 10 82 82 190
+R 8 0 6
+FLUSH
+SG 1 12c
+W 10 1ffffff
+W 20 89
+IB 190
+W 2c 200000
+W 108 42
+W 10c 44
+W 448 10001c
+W 408 481040
+IB 12c
+CHK AXB-DATA
+TK 1 9 2 0
+DT 3 0 10 44 20 82 3c fd e6 f1 c2 6b 30 f9 e c7 dd 1 e4
+XH 2 190
+IB 96
+TK 1 9 2 0
+DT b 0 c 88 75 34 a2 f b d 4 c3 6e d8 e
+XH 2 190
+IB 96
+DR 2 1 258
+AR 1 2000 1 0 3c822044 ffffffff
+DR 2 1 258
+AR 1 2000 1 0 c2f1e6fd ffffffff
+DR 2 1 258
+AR 1 2000 1 0 ef9306b ffffffff
+DR 2 1 258
+AR 1 2000 1 0 e401ddc7 ffffffff
+IB 3c
+CHK AXB-REQ
+DX 2 1
+DR 2 1 258
+AR 1 2000 2 0 a2347588 ffffffff 40d0b0f ffffffff
+DR 2 1 258
+AR 1 2000 2 0 ed86ec3 ffffffff 0 ffffffff
+IB 3c
+CHK AXB-REQ
+DX 2 0
+CHK AXB-IRQ
+R 10 0 1a000
+END

@@ -11,7 +11,9 @@
  *                waits until LineState is a stable non-SE0 value for LPARA_UTMILP_SETTLE cycles
  *                and stores it as the idle value (J of the port speed; SE0 is never stored, so
  *                the SE0 that a high-speed device shows while it reverts to full-speed is not
- *                taken for idle). A line that differs from the idle value for LPARA_UTMILP_FLT
+ *                taken for idle). An SE0 that is stable for the same time before there is an idle
+ *                value sets o_wake (reset or disconnect just after the suspend entry, BUG-081).
+ *                A line that differs from the idle value for LPARA_UTMILP_FLT
  *                cycles (resume K, reset SE0, remote-wake K, disconnect SE0) or a software wake
  *                request (one per suspend period, as DEC-022) sets o_wake, which the UTMI+
  *                adapter ORs into o_utmi_suspend_n. o_wake is cleared when the synchronized
@@ -112,11 +114,17 @@ module m_usb2_utmilp #(
         w_line_nxt  = 1'b0;
         w_woke_nxt  = 1'b0;
       end
-      // Settle: a stable non-SE0 line becomes the idle value.
+      // Settle: a stable non-SE0 line becomes the idle value; a stable SE0 (reset or unplug just
+      // after the suspend entry) wakes the PHY (BUG-081). A software wake keeps its type.
       4'b00??: begin
-        casez ({((w_ls_sync == 2'b00) | (w_ls_sync != reg_ls_prev)), w_settle_end})
-          2'b1?: w_cnt_nxt = '0;
-          2'b01: begin
+        casez ({(w_ls_sync != reg_ls_prev), w_settle_end, (w_ls_sync == 2'b00)})
+          3'b1??: w_cnt_nxt = '0;
+          3'b011: begin
+            w_wake_nxt = 1'b1;
+            w_line_nxt = reg_wake_line | ~reg_wake;
+            w_cnt_nxt  = '0;
+          end
+          3'b010: begin
             w_armed_nxt = 1'b1;
             w_idle_nxt  = w_ls_sync;
             w_cnt_nxt   = '0;

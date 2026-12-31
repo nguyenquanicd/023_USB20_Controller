@@ -318,6 +318,9 @@ module m_usb2_dma #(
   logic [16:0]                                reg_t_left;
   logic                                       reg_rq_pref;
   logic                                       reg_fl_d;
+  logic                                       reg_frx;
+  logic                                       w_frx_gnt;
+  logic [LPARA_NQ-1:0]                        w_fl_rdy;
   logic                                       reg_axi_err;
   logic                                       reg_dma_err;
   logic [63:0]                                w_r_base64;
@@ -606,7 +609,7 @@ module m_usb2_dma #(
 
   // A received packet is drained only while no soft reset is requested; the soft reset waits
   // until both engines are at rest (DEC-053).
-  assign w_rx_go = (reg_evq_cnt != '0) & i_dma_en & i_core_en & ~reg_halt & ~i_soft_busy;
+  assign w_rx_go = (reg_evq_cnt != '0) & i_dma_en & i_core_en & ~reg_halt & ~i_soft_busy & ~reg_frx;
   assign o_quiet = (reg_fsm_rx_current_state == ENUM_ST_R_IDLE) &
                    (reg_fsm_tx_current_state == ENUM_ST_T_IDLE);
 
@@ -790,8 +793,8 @@ module m_usb2_dma #(
         2'b01:   reg_evq_cnt <= reg_evq_cnt - LPARA_ONE[LPARA_EVQ_W:0];
         default: reg_evq_cnt <= reg_evq_cnt;
       endcase
-      // The packets these events describe are gone after a soft reset.
-      if (i_soft_act) begin
+      // The packets these events describe are gone after a soft reset or a receive flush.
+      if (i_soft_act | w_frx_gnt) begin
         reg_evq_rd  <= '0;
         reg_evq_wr  <= '0;
         reg_evq_cnt <= '0;
@@ -964,8 +967,7 @@ module m_usb2_dma #(
   always_comb begin : p_com_fl
     w_fl_req   = '0;
     w_fl_ack   = '0;
-    w_f_want   = 1'b0;
-    w_f_q      = 5'd0;
+    w_fl_rdy   = '0;
     for (int idx = 0; idx < PARA_USB2_NHC; idx++) begin
       if ((i_hc_halt_set[idx] | (reg_dis_h_d[idx] & ~i_hc_ctrl[idx][30])) & ~i_hc_ctrl[idx][15] &
           ((PARA_USB2_HOST_CHQ_EN != 32'd0) | (reg_own[w_hc_per[idx]] == idx[3:0])) &
@@ -980,8 +982,18 @@ module m_usb2_dma #(
     end
     for (int idx = LPARA_NQ - 1; idx >= 1; idx--) begin
       w_fl_ack[idx] = i_ev_vld & (i_ev_type == LPARA_EV_FLD[1:0]) & (i_ev_q == idx[4:0]);
-      if (reg_fl_send[idx] & ~reg_fl_out[idx] &
-          ((reg_fsm_tx_current_state == ENUM_ST_T_IDLE) | (reg_t_q != idx[4:0]))) begin
+      w_fl_rdy[idx] = reg_fl_send[idx] & ~reg_fl_out[idx] &
+                      ((reg_fsm_tx_current_state == ENUM_ST_T_IDLE) | (reg_t_q != idx[4:0]));
+    end
+    w_fl_rdy[0] = reg_frx & (reg_fsm_rx_current_state == ENUM_ST_R_IDLE);
+  end
+
+  // Queue of the next flush command: the receive region first, then the lowest transmit queue.
+  always_comb begin : p_com_fl_sel
+    w_f_want = 1'b0;
+    w_f_q    = 5'd0;
+    for (int idx = LPARA_NQ - 1; idx >= 0; idx--) begin
+      if (w_fl_rdy[idx]) begin
         w_f_want = 1'b1;
         w_f_q    = idx[4:0];
       end
@@ -994,6 +1006,20 @@ module m_usb2_dma #(
     for (int idx = 1; idx < LPARA_NQ; idx++) begin
       w_fl_gnt[idx] = w_gnt_f & (w_f_q == idx[4:0]);
     end
+  end
+
+  // Flush of the receive region: the FIFO manager asks with a FLUSHED event of queue 0. The drain
+  // starts no other packet, the queued events are dropped, and OP_FLUSH of queue 0 is the answer.
+  assign w_frx_gnt = w_gnt_f & (w_f_q == 5'd0);
+
+  // Receive flush request, kept until its OP_FLUSH is accepted.
+  always_ff @(posedge i_clk_bus, negedge i_rst_n_bus) begin : p_ff_frx
+    if (!i_rst_n_bus)
+      reg_frx <= 1'b0;
+    else if (i_soft_act | w_frx_gnt)
+      reg_frx <= 1'b0;
+    else if (i_ev_vld & (i_ev_type == LPARA_EV_FLD[1:0]) & (i_ev_q == 5'd0))
+      reg_frx <= 1'b1;
   end
 
   // Ordered flush: block the queue, send OP_FLUSH, restore the credit on FLUSHED.

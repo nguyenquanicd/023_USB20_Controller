@@ -181,15 +181,21 @@ module tb_usb2_axis;
     rready <= 1; ax_rd_bursts++; act_axim++; act_axs++;
   endtask
   // a_dmareq (REQ-IF-009, DEC-036): a request that falls while no burst is in progress must have been answered by an acknowledge,
-  // unless software has disabled the core (write of u2_ctrl with core_en = 0 withdraws the requests, DEC-050)
-  logic [3:0] dreq_d = 0, dack_d = 0; int act_dmareq_chk = 0; logic sw_core_en = 0;
+  // unless software has disabled the core (write of u2_ctrl with core_en = 0 withdraws the requests, DEC-050) or flushes the
+  // receive region (write of u2_fifo_ctl with fl_rx = 1, DEC-073): then the request of a read channel may fall within 400 cycles
+  localparam int MAP_A = 32'h100, MAP_DIR = 5;       // u2_dma_map and its bit dir_in
+  logic [3:0] dreq_d = 0, dack_d = 0; int act_dmareq_chk = 0; logic sw_core_en = 0; int sw_fl_rx = 0; logic [31:0] sw_map [0:15] = '{default: 0};
   always @(posedge clk_bus)
     if (psel && pwrite && paddr == 16'h0004 && pstrb[0]) sw_core_en <= pwdata[0];   // from the setup phase
+  always @(posedge clk_bus) begin
+    if (psel && pwrite && paddr == 16'h004C && pstrb[0] && pwdata[0]) sw_fl_rx <= 400; else if (sw_fl_rx != 0) sw_fl_rx <= sw_fl_rx - 1;
+    if (psel && pwrite && paddr[15:6] == 10'(MAP_A >> 6)) sw_map[paddr[5:2]] <= pwdata;
+  end
   always @(posedge clk_bus) begin
     if (rst_n) begin
       for (int c = 0; c < NUM_DMA_CH; c++) begin
         if (dreq_d[c]) act_dmareq_chk++;
-        if (dreq_d[c] && !dma_req[c] && !dack_d[c] && sw_core_en && aw_open == 0 && ar_open == 0 && !awvalid && !arvalid && !wvalid)
+        if (dreq_d[c] && !dma_req[c] && !dack_d[c] && sw_core_en && !(sw_fl_rx != 0 && !sw_map[c][MAP_DIR]) && aw_open == 0 && ar_open == 0 && !awvalid && !arvalid && !wvalid)
           a_fail("a_dmareq", $sformatf("o_dma_req[%0d] fell without an acknowledge and without a burst", c));
       end
     end

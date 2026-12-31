@@ -395,6 +395,11 @@ module tb_usb2_utmi_axim;
     irq_exp <= |(dut.u_core.u_regs.u_irq.i_raw & dut.u_core.u_regs.u_irq.i_en);
   end else irq_exp <= 1'b0;
   int last_gap = -1;
+  // Expected OUT packets of up to 16 host channels (QD, XQ, QE): one queue per channel, so the order is checked inside a channel
+  // and not between the channels, which the DMA serves round robin (DEC-050)
+  byte unsigned xq_dat [0:15][0:7][0:1023]; int xq_ep [0:15][0:7], xq_pid [0:15][0:7], xq_len [0:15][0:7];
+  int xq_wr [0:15] = '{default: 0}, xq_rd [0:15] = '{default: 0};
+
   task automatic get_pkt(input int tmo, output bit got, output byte unsigned p[]);
     int t; t = 0; got = 0;
     while (q_pkt.size() == 0 && t < tmo) begin @(posedge clk_phy); t++; end
@@ -496,11 +501,50 @@ module tb_usb2_utmi_axim;
             for (int i = 0; i < 8; i++) if (p[n + 1][i] != c16[15 - i] || p[n + 2][i] != c16[7 - i]) k++;
             chk(k == 0, $sformatf("line %0d: CRC16 of the DUT packet wrong", line_no));
           end end
+        "XDB": begin pid = rdi(); t = rdi(); n = rdi(); d = rdi(); b = new[n]; for (int i = 0; i < n; i++) b[i] = 8'(rdi());   // expect a data packet with the inverted CRC16 and d wrong payload bytes (RAM parity error)
+          get_pkt(t, got, p);
+          chk(got && p.size() == n + 3 && p[0] == pidb(pid[3:0]), $sformatf("line %0d: expected data PID %h with %0d bytes, got %s", line_no, pid[3:0], n,
+              got ? $sformatf("%0d byte(s), first %02x", p.size(), p[0]) : "nothing"));
+          if (got && p.size() == n + 3) begin
+            byte unsigned pl[]; k = 0; pl = new[n];
+            for (int i = 0; i < n; i++) begin pl[i] = p[1 + i]; if (p[1 + i] != b[i]) k++; end
+            chk(k == d, $sformatf("line %0d: %0d payload byte(s) differ, expected %0d (injected fault)", line_no, k, d));
+            c16 = crc16_rem(pl, n); k = 0;
+            for (int i = 0; i < 8; i++) if (p[n + 1][i] != c16[15 - i] || p[n + 2][i] != c16[7 - i]) k++;
+            chk(k == 0, $sformatf("line %0d: the CRC16 of the DUT packet is not the inverted CRC16", line_no));
+          end end
         "XT": begin pid = rdi(); a = rdi(); d = rdi(); t = rdi(); get_pkt(t, got, p);  // expect token: pid addr ep
           f = 19'({d[3:0], a[6:0]});
           chk(got && p.size() == 3 && p[0] == pidb(pid[3:0]) && p[1] == f[7:0] && p[2] == {crc5_field(f, 11), f[10:8]},
               $sformatf("line %0d: expected token PID %h addr %0d ep %0d, got %s", line_no, pid[3:0], a, d,
               got ? $sformatf("%0d byte(s): %02x %02x %02x", p.size(), p[0], p.size() > 1 ? p[1] : 8'h0, p.size() > 2 ? p[2] : 8'h0) : "nothing")); end
+        "QD": begin a = rdi(); d = rdi(); pid = rdi(); n = rdi();                      // queue an expected OUT packet: channel ep pid len bytes
+          k = xq_wr[a[3:0]]; if (a > 15 || k > 7 || n > 1024) $fatal(1, "QD: channel, packet or length out of range");
+          xq_ep[a[3:0]][k[2:0]] = d; xq_pid[a[3:0]][k[2:0]] = pid; xq_len[a[3:0]][k[2:0]] = n; xq_wr[a[3:0]]++;
+          for (int i = 0; i < n; i++) xq_dat[a[3:0]][k[2:0]][i[9:0]] = 8'(rdi()); end
+        "XQ": begin byte unsigned pl[]; a = rdi(); t = rdi(); get_pkt(t, got, p);      // expect OUT token and data = first waiting packet of any channel: addr tmo
+          d = (got && p.size() == 3) ? int'({p[2][2:0], p[1][7]}) : 0; f = 19'({d[3:0], a[6:0]});
+          chk(got && p.size() == 3 && p[0] == pidb(4'h1) && p[1] == f[7:0] && p[2] == {crc5_field(f, 11), f[10:8]},
+              $sformatf("line %0d: expected an OUT token to addr %0d, got %s", line_no, a,
+              got ? $sformatf("%0d byte(s), first %02x", p.size(), p[0]) : "nothing"));
+          get_pkt(t, got, p); m = -1;
+          for (int q = 0; q < 16; q++) if (got && m < 0 && xq_rd[q] < xq_wr[q]) begin
+            k = xq_rd[q]; n = xq_len[q][k[2:0]];
+            if (xq_ep[q][k[2:0]] == d && p.size() == n + 3 && p[0] == pidb(4'(xq_pid[q][k[2:0]]))) begin
+              m = q; for (int i = 0; i < n; i++) if (p[1 + i] != xq_dat[q][k[2:0]][i[9:0]]) m = -1;
+            end
+          end
+          chk(m >= 0, $sformatf("line %0d: OUT packet of ep %0d is not the next packet of any channel, got %s", line_no, d,
+              got ? $sformatf("%0d byte(s), first %02x %02x %02x", p.size(), p[0], p.size() > 1 ? p[1] : 8'h0, p.size() > 2 ? p[2] : 8'h0) : "nothing"));
+          if (m >= 0) begin
+            n = p.size() - 3; pl = new[n]; for (int i = 0; i < n; i++) pl[i] = p[1 + i];
+            c16 = ~crc16_rem(pl, n); k = 0;
+            for (int i = 0; i < 8; i++) if (p[n + 1][i] != c16[15 - i] || p[n + 2][i] != c16[7 - i]) k++;
+            chk(k == 0, $sformatf("line %0d: CRC16 of the DUT packet wrong", line_no));
+            $display("XQ @%0t: channel %0d packet %0d", $time, m, xq_rd[m]); xq_rd[m]++;
+          end end
+        "QE": begin k = 0; for (int q = 0; q < 16; q++) k += xq_wr[q] - xq_rd[q];        // every queued packet was received
+          chk(k == 0, $sformatf("line %0d: %0d expected packet(s) not received", line_no, k)); end
         "XC": begin a = rdi(); d = rdi(); m = rdi(); t = rdi(); get_pkt(t, got, p); k = 0;   // expect a chirp or resume stream: min max value tmo
           if (got) for (int i = 0; i < p.size(); i++) if (p[i] != 8'(m)) k++;
           chk(got && k == 0 && p.size() >= a && p.size() <= d, $sformatf("line %0d: expected a stream of %02x with %0d..%0d bytes, got %s", line_no, m, a, d,

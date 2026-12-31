@@ -625,6 +625,8 @@ module m_usb2_host #(
   always_ff @(posedge i_clk_phy, negedge i_rst_n_core) begin : p_ff_err_hs
     if (!i_rst_n_core)
       reg_err_hs <= 1'b0;
+    else if (reg_fsm_host_current_state == ENUM_ST_PREP)
+      reg_err_hs <= 1'b0;
     else if ((reg_fsm_host_current_state == ENUM_ST_WAIT_HS) | (reg_fsm_host_current_state == ENUM_ST_WAIT_IN))
       reg_err_hs <= w_err_hs;
   end
@@ -782,6 +784,8 @@ module m_usb2_host #(
                               reg_csplit[w_pick_ch], w_c_split[6:0]};
             reg_is_cs     <= reg_csplit[w_pick_ch];
             reg_to        <= 1'b0;
+            // No result yet: an aborted transmit ends without one and is repeated (ERR-010, BUG-088).
+            reg_res       <= LPARA_RES_NONE[2:0];
             reg_mps       <= w_c_mps;
             reg_bab       <= 1'b0;
             reg_prep      <= PARA_USB2_PREP_CYC[3:0];

@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Verification model of the FIFO RAM macro VLSIT_CELL_SRAM_1W1R with a fault injector (t_fi_ram_parity, REQ-FUNC-040).
 // AI-generated candidate (R-117). Same ports and behavior as the cell of 000_Common/rtl_cells; in addition, when the plusarg
-// +par_nth=N is given, the N-th read of the 33-bit RAM (32 data bits + parity bit) returns the word with bit +par_bit
+// +par_nth=N is given, the N-th read of the 33-bit or 65-bit RAM (32 or 64 data bits + parity bit) returns the word with bit +par_bit
 // inverted (default 0), once. Reads of other widths and writes are untouched. It is a simulation-only model that replaces the
 // cell in the file list of the fault build; it is not a force of a design signal (R-258).
 module VLSIT_CELL_SRAM_1W1R #(
@@ -32,8 +32,8 @@ module VLSIT_CELL_SRAM_1W1R #(
   always_ff @(posedge CLKR) begin
     if (!REB) begin
       cnt <= cnt + 1;
-      if (DATA_W == 33 && nth >= 0 && cnt == nth) begin
-        reg_qr <= reg_mem[AR] ^ (33'd1 << bit_no);
+      if ((DATA_W == 33 || DATA_W == 65) && nth >= 0 && cnt == nth) begin
+        reg_qr <= reg_mem[AR] ^ (DATA_W'(1) << bit_no);
         $display("FAULT_INJECTED read %0d address %0d bit %0d", cnt, AR, bit_no);
       end else reg_qr <= reg_mem[AR];
     end

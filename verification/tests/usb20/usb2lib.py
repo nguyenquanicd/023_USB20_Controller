@@ -133,6 +133,21 @@ class Scn:
     def xd(self, pid, payload, tmo=2000):
         self.emit('XD', pid, tmo, len(payload), *payload)
 
+    def xdb(self, pid, payload, wrong=1, tmo=2000):
+        """Data packet with <wrong> corrupted payload bytes and the inverted CRC16 (RAM parity error, REQ-FUNC-040)."""
+        self.emit('XDB', pid, tmo, len(payload), wrong, *payload)
+
+    def qd(self, ch, ep, pid, payload):
+        """Queue the next expected OUT packet of a host channel (checked by xq in the order of its channel)."""
+        self.emit('QD', ch, ep, pid, len(payload), *payload)
+
+    def xq(self, a, tmo=4000):
+        """Expect an OUT token and a data packet that is the first waiting packet of any channel."""
+        self.emit('XQ', a, tmo)
+
+    def qe(self):
+        self.emit('QE')
+
     def xt(self, pid, a, ep, tmo=4000):
         self.emit('XT', pid, a, ep, tmo)
 

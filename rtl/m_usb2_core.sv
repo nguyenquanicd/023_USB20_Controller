@@ -548,6 +548,8 @@ module m_usb2_core #(
   logic w_txr_cancel;
   logic [15:0] w_fifo_src_dat;
   logic w_fifo_src_vld;
+  logic w_fifo_src_bad;
+  logic w_dev_txq_busy;
   logic w_fifo_src_pop;
   logic [LPARA_NQ*17-1:0] w_q_cnt;
   logic w_bp_vld;
@@ -582,6 +584,8 @@ module m_usb2_core #(
   logic reg_acc_seen;
   logic w_fl_rx;
   logic w_fl_tx;
+  logic w_txq_busy;
+  logic w_flrx_vld;
   logic w_acc_edge;
   logic w_lpclr_edge;
   logic [LPARA_NEP1*17-1:0] w_ep_cnt;
@@ -917,6 +921,7 @@ module m_usb2_core #(
         .i_tx_valid      (w_phy_tx_valid),
         .o_tx_ready      (w_phy_tx_ready),
         .o_tx_abort      (w_phy_tx_abort),
+        .i_tx_act        (w_tx_busy),
         .i_link_idle     (w_link_idle),
         .o_rx_data       (w_phy_rx_data),
         .o_rx_valid      (w_phy_rx_valid),
@@ -1033,6 +1038,7 @@ module m_usb2_core #(
     .i_tx_len        (w_tx_len),
     .i_src_dat       (w_src_dat),
     .i_src_vld       (w_src_vld),
+    .i_src_bad       (w_fifo_src_bad),
     .o_src_pop       (w_src_pop),
     .o_tx_busy       (w_tx_busy),
     .o_tx_starve     (w_tx_starve),
@@ -1191,6 +1197,7 @@ module m_usb2_core #(
         .o_txr_len (w_dev_txr_len),
         .o_txr_commit (w_dev_txr_commit),
         .o_txr_cancel (w_dev_txr_cancel),
+        .o_txq_busy   (w_dev_txq_busy),
         .i_rx_free       (w_rx_free),
         .i_plq_free      (w_plq_free),
         .i_ep_cnt        (w_ep_cnt),
@@ -1239,6 +1246,7 @@ module m_usb2_core #(
       assign w_dev_txr_len = 12'd0;
       assign w_dev_txr_commit = 1'b0;
       assign w_dev_txr_cancel = 1'b0;
+      assign w_dev_txq_busy = 1'b0;
       assign w_dev_evt_sof = 1'b0;
       assign w_dev_evt_xfer = 1'b0;
       assign w_dev_frame = 11'd0;
@@ -1394,9 +1402,10 @@ module m_usb2_core #(
     end
   end
 
-  assign w_fl_rx      = w_ph_fifo_ctl[0] & ~reg_flc_seen[0];
-  assign w_fl_tx      = w_ph_fifo_ctl[1] & ~reg_flc_seen[1];
-  assign w_flush_vld  = w_fl_rx | w_fl_tx;
+  // Flush requests of u2_fifo_ctl, one pulse for a command edge. The bit stays set until the FIFO
+  // manager reports that the flush is done.
+  assign w_flush_vld  = w_ph_fifo_ctl[1] & ~reg_flc_seen[1];
+  assign w_flrx_vld   = w_ph_fifo_ctl[0] & ~reg_flc_seen[0];
   // u2_fifo_ctl.tx_sel names a device IN endpoint (0 to 15) or a host region (10h, 11h, or 10h + n
   // for channel n with one queue per channel); the FIFO queues are numbered receive 0, IN endpoint
   // n = n + 1, then the host queues (BUG-025).
@@ -1406,8 +1415,8 @@ module m_usb2_core #(
   // The same queue number from the bus-clock copy of u2_fifo_ctl.
   assign w_txq_bus    = w_bus_fifo_ctl[6] ? (LPARA_HQ_NP[4:0] + ((LPARA_CHQ != 32'd0) ? {1'b0, w_bus_fifo_ctl[5:2]} : {4'd0, w_bus_fifo_ctl[2]})) :
                         ({1'b0, w_bus_fifo_ctl[5:2]} + 5'd1);
-  // Queue of the register-path flush: the receive queue or the selected transmit queue.
-  assign w_flush_q    = w_fl_rx ? 5'd0 : w_txq_phy;
+  // Queue of the register-path flush of a transmit region.
+  assign w_flush_q    = w_txq_phy;
   assign w_lpclr_edge = w_ph_lpbk_sts[24] & ~reg_lpclr_seen;
   assign w_acc_edge   = w_ph_phy_acc[25] & ~reg_acc_seen;
   assign w_reg_start  = w_acc_edge;
@@ -1423,6 +1432,7 @@ module m_usb2_core #(
   assign w_txr_start  = w_dev_txr_start | w_host_txr_start;
   assign w_txr_commit = w_dev_txr_commit | w_host_txr_commit;
   assign w_txr_cancel = w_dev_txr_cancel | w_host_txr_cancel;
+  assign w_txq_busy   = w_dev_txq_busy | w_host_hq_busy;
   assign w_txr_q      = w_role_host ? w_host_txr_q : w_dev_txr_q;
   assign w_txr_len    = w_role_host ? w_host_txr_len : w_dev_txr_len;
   assign w_ep_cnt     = w_q_cnt[17 +: LPARA_NEP1*17];
@@ -1443,6 +1453,9 @@ module m_usb2_core #(
     .i_q_size        (w_q_size),
     .i_flush_vld     (w_flush_vld),
     .i_flush_q       (w_flush_q),
+    .o_flush_done    (w_fl_tx),
+    .i_flrx_vld      (w_flrx_vld),
+    .o_flrx_done     (w_fl_rx),
     .i_rxw_sop       (w_rxw_sop),
     .i_rxw_tag       (w_rxw_tag),
     .i_rxw_n         (w_rxw_n),
@@ -1460,9 +1473,10 @@ module m_usb2_core #(
     .i_src_pop       (w_fifo_src_pop),
     .o_src_dat       (w_fifo_src_dat),
     .o_src_vld       (w_fifo_src_vld),
+    .o_src_bad       (w_fifo_src_bad),
     .o_q_cnt         (w_q_cnt),
-    .i_hq_busy       (w_host_hq_busy),
-    .i_hq_busy_q     (w_host_txr_q),
+    .i_txq_busy      (w_txq_busy),
+    .i_txq_busy_q    (w_txr_q),
     .o_hq_own        (w_hq_own),
     .o_rx_pend       (w_rx_pend),
     .i_bp_vld        (w_bp_vld),
