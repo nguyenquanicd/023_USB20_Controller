@@ -539,6 +539,7 @@ module m_usb2_phyif_ulpi #(
   end
 
   // Receive state: RxActive, RxError, line state, VBUS state, host disconnect, ID and data byte.
+  // RX CMD bit 6 has the polarity of the UTMI+ IdDig: 0 = A plug, 1 = B plug (DEC-076, BUG-094).
   always_ff @(posedge i_clk_phy, negedge i_rst_n_phy) begin : p_ff_rx
     if (!i_rst_n_phy) begin
       reg_rx_active  <= 1'b0;
@@ -561,7 +562,7 @@ module m_usb2_phyif_ulpi #(
       if (w_rx_cmd) begin
         reg_linestate  <= i_ulpi_data[1:0];
         reg_vbus_state <= i_ulpi_data[3:2];
-        reg_iddig      <= ~i_ulpi_data[6];
+        reg_iddig      <= i_ulpi_data[6];
         reg_hostdisc   <= (i_ulpi_data[5:4] == 2'b10);
         reg_rx_active  <= i_ulpi_data[4];
         reg_rx_err   <= (i_ulpi_data[5:4] == 2'b11);
