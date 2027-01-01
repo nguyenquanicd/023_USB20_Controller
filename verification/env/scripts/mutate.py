@@ -164,6 +164,8 @@ MUTANTS = [
      'dev_utmi8_axim_ts1', ['gen_dev_fs.py', 'ts1'], 't_dev_fs_fallback', 'full speed: an answer waits for the guard time although the other side has sent'),
     ('M68', 'BUG-093', 'm_usb2_lnktx.sv', [("LPARA_GAP_LS     = (PARA_USB2_UTMI_W == LPARA_W16) ? 32'd40 : 32'd80", "LPARA_GAP_LS     = (PARA_USB2_UTMI_W == LPARA_W16) ? 32'd5 : 32'd10")],
      'host_utmi8_axim_ts1', ['gen_host_fs_gap.py', 'ls', 'ts1'], 't_host_fs_gap', 'low speed: the gap has the length of full speed'),
+    ('M69', 'BUG-094', 'm_usb2_phyif_ulpi.sv', [('<= i_ulpi_data[6];', '<= ~i_ulpi_data[6];')],
+     'dual_ulpi_axim_ts16', ['gen_dual_role_switch.py', 'ts16', 'ulpi'], 't_dual_role_switch', 'ULPI: the ID bit of the RX CMD is inverted, the roles are swapped'),
 ]
 
 SEEDS = {'M11': '3'}                                    # scenario seed of a mutant (default 1)
