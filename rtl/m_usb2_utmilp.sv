@@ -159,7 +159,8 @@ module m_usb2_utmilp #(
       // Software wake: held until the hand-off.
       default: w_cnt_nxt = '0;
     endcase
-    if (~w_susp_n_sync & ~reg_wake & i_wake_req & ~reg_woke) begin
+    // Promote a line wake if software needs the clock before the line returns to idle.
+    if (~w_susp_n_sync & (~reg_wake | reg_wake_line) & i_wake_req & ~reg_woke) begin
       w_wake_nxt = 1'b1;
       w_line_nxt = 1'b0;
       w_woke_nxt = 1'b1;

@@ -953,10 +953,6 @@ module m_usb2_core #(
         .o_reg_done      (w_reg_done),
         .o_reg_rdata     (w_reg_rdata)
       );
-      logic w_wake_lp;
-      // A soft reset also wakes a sleeping PHY, so that the adapter can write its registers
-      // (DEC-054).
-      assign w_wake_lp = w_wake_csr | w_soft_busy;
       m_usb2_ulpilp u_ulpilp (
         .i_clk_bus   (i_clk_bus),
         .i_rst_n_bus (w_rst_n_bus),
@@ -964,7 +960,7 @@ module m_usb2_core #(
         .i_ulpi_ls   (i_ulpi_data[1:0]),
         .i_ulpi_int  (i_ulpi_data[3]),
         .i_lp_active (w_lp_active),
-        .i_wake_req  (w_wake_lp),
+        .i_wake_req  (w_wake_csr),
         .o_stp_lp    (w_stp_lp),
         .o_lp_sync   ()
       );
@@ -1757,10 +1753,12 @@ module m_usb2_core #(
   // Published words of the status registers.
   assign w_pub_sts      = {23'd0, ~w_iddig, w_vbusvalid, w_linestate, w_suspended, w_attached, w_speed, w_role_host};
   assign w_pub_dsts     = {11'd0, w_spd_lpm_rw, w_spd_lpm_hird, w_l1_state, w_susp_det, w_dev_uframe, w_dev_frame};
-  // Wake request of the always-on ULPI logic from the bus-side CSR bits: the remote wake
-  // request of a device
-  // (with remote wake enabled) and the resume request of a host port.
-  assign w_wake_csr     = (w_bus_dctrl[8] & w_bus_dctrl[9] & ~w_role_bus) | (w_bus_hport[2] & w_role_bus);
+  // Start CLK-PHY for disconnect, disable and reset even when the speed engine is asleep.
+  // Use the bus-side values because the command FIFO cannot advance while CLK-PHY is stopped.
+  // Only explicit, enabled remote wake can request device resume signaling.
+  assign w_wake_csr     = w_soft_busy | ~w_bus_ctrl[0] |
+                          ((~w_bus_dctrl[7] | (w_bus_dctrl[8] & w_bus_dctrl[9])) & ~w_role_bus) |
+                          (w_bus_hport[2] & w_role_bus);
   assign w_pub_hsts     = {13'd0, w_host_frame, w_suspended & w_role_host, w_speed, w_port_en, w_attached & w_role_host};
   assign w_pub_phy_acc  = {5'd0, w_reg_busy, 2'd0, w_reg_rdata, 16'd0};
   assign w_pub_lpbk_sts = {8'd0, w_lpbk_err, w_lpbk_ok};
