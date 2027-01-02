@@ -699,8 +699,8 @@ module m_usb2_dev #(
             reg_pc_i[gen_ep]  <= i_epi_xfer[gen_ep][28:19];
           end
           if (w_hit_setup[gen_ep] & (gen_ep == 0)) begin
-            reg_dpid_i[0] <= 1'b1;
-            reg_nak_i[0]  <= 1'b0;
+            reg_dpid_i[gen_ep] <= 1'b1;
+            reg_nak_i[gen_ep]  <= 1'b0;
           end
           if (w_tk_sof & i_dev_act)
             reg_txn_i[gen_ep] <= 2'd0;
@@ -745,8 +745,8 @@ module m_usb2_dev #(
             reg_pc_o[gen_ep]  <= i_epo_xfer[gen_ep][28:19];
           end
           if (w_hit_setup[gen_ep] & (gen_ep == 0)) begin
-            reg_dpid_o[0] <= 1'b1;
-            reg_nak_o[0]  <= 1'b0;
+            reg_dpid_o[gen_ep] <= 1'b1;
+            reg_nak_o[gen_ep]  <= 1'b0;
           end
           if (w_hit_o_commit[gen_ep]) begin
             reg_xs_o[gen_ep]   <= w_xs_o_nxt;
